@@ -39,18 +39,33 @@ def save(name, data):
     p = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-b:a", "96k", str(out / f"{name}.mp3")], input=data)
     p.check_returncode(); print(name, round(len(data) / 2 / RATE, 1), "秒")
 
-def fade(data, ms=6):
+def overlap(parts, ms=12):
     import array
-    a, n = array.array("h", data), RATE * ms // 1000
-    for i in range(min(n, len(a) // 2)): a[i] = a[i] * i // n; a[-1 - i] = a[-1 - i] * i // n
-    return a.tobytes()
+    n, out = RATE * ms // 1000, array.array("h")
+    for p in parts:
+        a = array.array("h", p)
+        if not out: out = a; continue
+        for i in range(n): out[-n + i] = int(out[-n + i] * (1 - i / n) + a[i] * i / n)
+        out.extend(a[n:])
+    return out.tobytes()
 
 MORAS = []
 for c in NAME: MORAS[-1:] = [MORAS[-1] + c] if MORAS and c in "ャュョァィゥェォ" else MORAS[-1:] + [c]
+
+def kana(text, sid): return "/".join("".join(m.text + ("'" if i + 1 == ph.accent else "") for i, m in enumerate(ph.moras)) + ("、" if ph.pause_mora else "") for ph in synth.create_audio_query(text, sid).accent_phrases)
+for t in [*LINES.values(), NAME]: print("読み", kana(t, 13), "秒")
 
 for who, how in VOICES.items():
     for scene, text in LINES.items(): save(f"{who}-{scene}", say(text, how[scene]))
     h = how["straight"]
     save(f"{who}-name-whole", say(f"{BEFORE}{NAME}{AFTER}", h))  # 名前ごと作った場合（理想）
-    joined = b"".join(fade(pcm(synth.synthesis(tune(synth.create_audio_query_from_kana(f"{m}'", h[0]), h, pre=0, post=0), h[0]))) for m in MORAS)
+    # 1音ずつ：長さと高さをそろえて作り、少し重ねてつなぐ（1音目だけ低くする）
+    pitches = [m.pitch for ph in synth.create_audio_query(NAME, h[0]).accent_phrases for m in ph.moras if m.pitch > 0]
+    high = sum(pitches) / len(pitches); parts = []
+    for k, m in enumerate(MORAS):
+        q = tune(synth.create_audio_query_from_kana(f"{m}'", h[0]), h, pre=0, post=0); mora = q.accent_phrases[0].moras[0]
+        mora.vowel_length = .12; mora.pitch = high - (.15 if k == 0 else 0)
+        if mora.consonant_length: mora.consonant_length = min(mora.consonant_length, .09)
+        parts.append(pcm(synth.synthesis(q, h[0], enable_interrogative_upspeak=False)))
+    joined = overlap(parts)
     save(f"{who}-name-joined", say(BEFORE, h, post=.02) + joined + say(AFTER, h, pre=.02))  # 1音ずつ作ってつないだ場合
