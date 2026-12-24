@@ -5,11 +5,12 @@ import { absWeek } from "../game/seed";
 import { monthAt, withOdds } from "../game/week";
 import type { World } from "../game/types";
 import { planWeek } from "../game/entries";
+import { autoYear } from "./auto";
 import type { ForecastStart } from "./Forecast";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
 
-interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart }
+interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
 
 /** 重賞が多く、18頭立てのGⅠがある週で、愛馬が出ている状態 */
 function raceWeek(): { world: World; own: number } {
@@ -43,9 +44,28 @@ function stableWeek(): { world: World; horseId: string } {
 
 const STABLE: Record<string, "home" | "pick" | "detail"> = { "愛馬": "home", "愛馬-次走選び": "pick", "愛馬-詳細": "detail" };
 
+/** 1年ぶんを進めると撮影が待てないので、8週ぶんの記録をくり返して52週にする */
+function sampleYear(): World {
+  const world = autoYear(1, 8), base = world.log;
+  world.log = Array.from({ length: 52 }, (_, i) => ({ ...base[i % base.length]!, week: i + 1 }));
+  return sampleLog(world);
+}
+
+/** 時計の代わりに、秒と月の感想を決まった値で入れる */
+function sampleLog(world: World): World {
+  const moods = ["面白い", "ふつう", "面白い", "退屈"] as const;
+  world.log.forEach((l, i) => {
+    l.sec = { prep: l.g1 ? 110 + (i % 7) * 5 : 35 + (i % 5) * 3, vote: 5, race: l.g1 ? 124 : 70, result: 18 + (i % 4) * 2 };
+    if (i === 51 || monthAt(l.week + 1) !== monthAt(l.week)) l.mood = moods[monthAt(l.week) % 4]!;
+  });
+  return world;
+}
+
 export function openScene(name: string): Scene | null {
   if (name === "最初") return { screen: "title", world: null };
   if (name === "馬主になる") return { screen: "owner", world: null };
+  if (name === "記録") return { screen: "game", world: sampleYear() };
+  if (name === "設定") return { screen: "title", world: sampleLog(autoYear(1, 8)), settings: true };
   const view = STABLE[name];
   if (view) {
     const { world, horseId } = stableWeek();

@@ -4,12 +4,14 @@ import { CONFIG } from "../config";
 import { Forecast, type ForecastStart } from "./Forecast";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
-import { dispatch, load, preview, reset, useStore } from "./store";
+import { dispatch, load, preview, reset, tick, useStore } from "./store";
+import { Record as YearRecord } from "./Record";
 import { NewOwner, Title } from "./Title";
 import { WatchSelect } from "./WatchSelect";
 
 type Screen = "title" | "owner" | "game";
 const sceneName = import.meta.env.DEV ? new URLSearchParams(location.search).get("scene") : null;
+const auto = import.meta.env.DEV && new URLSearchParams(location.search).get("auto") === "1";
 
 /** 端末の大きさ。844×390 の画面をこの倍率で縮める */
 function useViewport() {
@@ -41,11 +43,16 @@ export function App() {
   const [start, setStart] = useState<ForecastStart>();
   const [raceStart, setRaceStart] = useState<RaceStart>();
   const [resultStart, setResultStart] = useState<ResultStart>();
+  const [settings, setSettings] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
   const weekSec = useWeekSec(world?.owners.length ? `${world.year}-${world.week}` : null);
 
   useEffect(() => {
+    if (import.meta.env.DEV && auto) {
+      void import("./auto").then(({ autoYear }) => { preview(autoYear(1)); setScreen("game"); });
+      return;
+    }
     if (!sceneName) { void load(); return; }
     void import("./scenes").then(({ openScene }) => {
       const scene = openScene(sceneName);
@@ -54,6 +61,7 @@ export function App() {
       setStart(scene.start);
       setRaceStart(scene.race);
       setResultStart(scene.result);
+      setSettings(!!scene.settings);
       setScreen(scene.screen);
       setSceneReady(true);
     });
@@ -63,11 +71,13 @@ export function App() {
   if (portrait) return <div className="portrait">横にしてください</div>;
   if (!loaded) return null;
 
+  const last = world?.log[world.log.length - 1];
   let body;
   if (screen === "owner") body = <NewOwner onDone={(name, silk) => {
     void reset().then(() => { dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
   }} />;
-  else if (screen === "title" || !world?.owners.length) body = <Title world={world} onContinue={() => setScreen("game")} onStart={() => setScreen("owner")} />;
+  else if (screen === "title" || !world?.owners.length) body = <Title world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
+  else if (last?.week === 52 && world.seenRecord !== last.year) body = <YearRecord world={world} year={last.year} />;
   else if (world.phase === "prep") body = <Forecast key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} start={start} />;
   else if (world.phase === "vote") body = <WatchSelect world={world} />;
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;

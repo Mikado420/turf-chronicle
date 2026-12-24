@@ -16,6 +16,9 @@ export const newWorld = (seed: number): World => makeWorld(seed);
 /** 月の最初の週か */
 export const isFirstWeek = (world: World): boolean => world.week === 1 || monthAt(world.week) !== monthAt(world.week - 1);
 
+/** 月の最後の週か */
+export const isLastWeek = (world: World): boolean => world.week >= 52 || monthAt(world.week + 1) !== monthAt(world.week);
+
 const need = (ok: unknown, message: string): void => { if (!ok) throw new Error(message); };
 
 function newGame(world: World, name: string, silk: Owner["silk"]): void {
@@ -58,6 +61,7 @@ function bet(world: World, raceId: string, bets: Bet[]): void {
 export function apply(world: World, action: Action): World {
   const next = structuredClone(world);
   const phase = (p: World["phase"]) => need(next.owners.length && next.phase === p, "今はできません");
+  if (action.sec && next.owners.length) (next.sec ??= {})[next.phase] = (next.sec[next.phase] ?? 0) + action.sec;
   switch (action.type) {
     case "newGame": newGame(next, action.name, action.silk); break;
     case "buy": phase("prep"); buy(next, action.offer, action.name); break;
@@ -106,10 +110,13 @@ export function apply(world: World, action: Action): World {
     case "next": {
       phase("result");
       const bets = Object.values(next.bets).flat();
-      next.log.push({ year: next.year, week: next.week, sec: {}, bet: bets.reduce((a, b) => a + b.amount, 0), points: bets.length, watch: Object.fromEntries(next.races.map(w => [w.race.id, w.watch ?? "skip"])), answered: next.answered.length > 0 });
+      const settled = next.ledger!.bets.flatMap(b => b.settled);
+      next.log.push({ year: next.year, week: next.week, sec: next.sec ?? {}, pay: settled.reduce((a, s) => a + s.pay, 0), hits: settled.filter(s => s.pay > 0 && !s.refund).length, refunds: settled.filter(s => s.refund).length, g1: next.races.some(w => w.race.grade === "G1" || w.race.grade === "Jpn1"), ...(action.mood && { mood: action.mood }), bet: bets.reduce((a, b) => a + b.amount, 0), points: bets.length, watch: Object.fromEntries(next.races.map(w => [w.race.id, w.watch ?? "skip"])), answered: next.answered.length > 0 });
+      delete next.sec;
       endWeek(next);
       break;
     }
+    case "recordSeen": next.seenRecord = next.log[next.log.length - 1]?.year; break;
   }
   return next;
 }

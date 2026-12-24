@@ -1,6 +1,7 @@
 // 結果。左に今週の収支、右にレースごとの3着まで
 import { useMemo, useState } from "react";
-import type { World } from "../game/types";
+import { isLastWeek } from "../game/game";
+import type { Mood, World } from "../game/types";
 import { weekView } from "../game/view";
 import { frame, gradeClass, gradeLabel, weekLabel } from "./format";
 import { ResultRace } from "./ResultRace";
@@ -12,6 +13,8 @@ export interface ResultStart { race?: number }
 export function Result({ world, start = {} }: { world: World; start?: ResultStart }) {
   const views = useMemo(() => weekView(world), [world]);
   const [open, setOpen] = useState<number | null>(start.race ?? null);
+  const [mood, setMood] = useState<Mood>();
+  const ask = isLastWeek(world);
   const ledger = world.ledger!, me = world.owners[0]!;
   const bets = ledger.bets.flatMap(b => b.settled);
   const prizes = ledger.prize.filter(p => world.horses[p.horseId]?.ownerId === me.id);
@@ -42,7 +45,7 @@ export function Result({ world, start = {} }: { world: World; start?: ResultStar
           </div>
         </div>
         <div style={{ padding: "3px var(--R) 0 12px", position: "relative", minHeight: 0 }}>
-          <div className="scroll" style={{ position: "absolute", left: 12, right: "var(--R)", top: 3, bottom: 46 }}>
+          <div className="scroll" style={{ position: "absolute", left: 12, right: "var(--R)", top: 3, bottom: ask ? 80 : 46 }}>
             {world.races.map((w, k) => {
               const view = views[k]!, res = w.result!, settled = ledger.bets.find(b => b.raceId === w.race.id)?.settled ?? [];
               const diff = settled.reduce((a, s) => a + s.pay - s.bet.amount, 0), mine = view.entries.filter(e => e.horse.mine);
@@ -57,7 +60,13 @@ export function Result({ world, start = {} }: { world: World; start?: ResultStar
               );
             })}
           </div>
-          <button className="btn rd" style={{ position: "absolute", left: 12, width: "calc(100% - 12px - var(--R))", bottom: 9, height: 31 }} onClick={() => dispatch({ type: "next" })}>次の週へ</button>
+          <button className="btn rd" style={{ position: "absolute", left: 12, width: "calc(100% - 12px - var(--R))", bottom: 9, height: 31 }} onClick={() => dispatch({ type: "next", mood })}>次の週へ</button>
+          {ask && (
+            <div className="mood" style={{ position: "absolute", left: 12, right: "var(--R)", bottom: 46 }}>
+              <span>この1か月はどうでしたか？</span>
+              {(["退屈", "ふつう", "面白い"] as const).map(m => <button key={m} className={m === mood ? "on" : ""} onClick={() => setMood(m === mood ? undefined : m)}>{m}</button>)}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -26,3 +26,7 @@ html, body { margin: 0; overflow: hidden; }
 .stage .s8 .wk { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .stage .s8 .wk > b { grid-row: 1 / span 6; }
 .stage .s8 .wk .rc2 { min-width: 0; margin: 0; }
+.mood { display: flex; align-items: center; gap: 6px; height: 28px; font-size: 12px; font-weight: 700; }
+.mood span { margin-right: auto; }
+.stage .mood button { width: 62px; height: 26px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+.stage .mood button.on { background: #3150b8; border-color: #3150b8; color: #fff; }

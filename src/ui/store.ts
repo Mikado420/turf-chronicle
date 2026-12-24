@@ -12,6 +12,8 @@ let state: State = { world: null, loaded: false, error: "" };
 let ready: OddsReply | null = null; // 先に計算した倍率
 let dry = false; // 開発用の仮の画面では保存しない
 let saving: Promise<unknown> = Promise.resolve();
+let since = Date.now(); // 段階ごとの秒を測る時計
+export const tick = (): void => { since = Date.now(); };
 const listeners = new Set<() => void>();
 const worker = new Worker(new URL("./odds.worker.ts", import.meta.url), { type: "module" });
 
@@ -50,6 +52,7 @@ worker.onmessage = (e: MessageEvent<OddsReply>) => {
 
 export async function load(): Promise<void> {
   const world = (await get<World>(KEY).catch(() => undefined)) ?? null;
+  tick();
   emit({ world, loaded: true });
   if (world) order(world);
 }
@@ -62,7 +65,9 @@ export function preview(world: World | null): void {
 
 export function dispatch(action: Action, seed = 1): void {
   try {
-    const before = state.world ?? newWorld(seed), world = fill(apply(before, action));
+    const before = state.world ?? newWorld(seed), now = Date.now(), timed = action.type !== "newGame" && action.type !== "recordSeen";
+    const world = fill(apply(before, timed ? { ...action, sec: (now - since) / 1000 } : action));
+    since = now;
     commit(world);
     if (action.type === "newGame" || action.type === "shown" || action.type === "next") order(world);
   } catch (e) {
@@ -72,7 +77,7 @@ export function dispatch(action: Action, seed = 1): void {
 
 export async function reset(): Promise<void> {
   await saving;
-  await del(KEY);
+  if (!dry) await del(KEY);
   ready = null;
   emit({ world: null, error: "" });
 }

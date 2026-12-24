@@ -3,10 +3,12 @@ import { useState } from "react";
 import { CONFIG } from "../config";
 import type { Owner, World } from "../game/types";
 import { gradeClass, gradeLabel, gradedOf, weekLabel } from "./format";
+import { Settings } from "./Settings";
 import { COLORS, PATTERNS, SilkArt } from "./Silk";
 
-export function Title({ world, onContinue, onStart }: { world: World | null; onContinue: () => void; onStart: () => void }) {
+export function Title({ world, onContinue, onStart, settings = false }: { settings?: boolean; world: World | null; onContinue: () => void; onStart: () => void }) {
   const [ask, setAsk] = useState(false);
+  const [config, setConfig] = useState(settings);
   const started = !!world?.owners.length;
   return (
     <div className="ph s4" style={{ background: "#16351f url(./title.jpg) -104px 0/844px 390px no-repeat" }}>
@@ -29,7 +31,9 @@ export function Title({ world, onContinue, onStart }: { world: World | null; onC
         </div>
         {started && <button className="btn rd" style={{ height: 52, fontSize: 20, marginTop: 8 }} onClick={onContinue}>続きから</button>}
         <button className={started ? "btn bl" : "btn rd"} style={{ height: started ? 38 : 52, fontSize: started ? 15 : 20, marginTop: 8 }} onClick={() => (started ? setAsk(true) : onStart())}>始める</button>
+        <button className="btn wh" style={{ position: "absolute", right: "var(--R)", bottom: 10, width: 90, height: 28, fontSize: 12, background: "#fff" }} onClick={() => setConfig(true)}>設定</button>
       </div>
+      {config && <Settings world={world} close={() => setConfig(false)} />}
       {ask && (
         <div className="dialog"><div>
           最初から始めると、今の記録は消えます。
