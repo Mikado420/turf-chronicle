@@ -1,7 +1,7 @@
 import { CONFIG as C } from "../config"; import type { Bet } from "./types"; import type { Odds, SimResult } from "./sim";
 export const weekStart = (m: number) => Math.max(C.medal.floor, m + C.medal.weekly);
-/** その週に賭けられる合計。10枚の1点は必ず賭けられる */
-export const betLimit = (m: number) => Math.max(C.medal.minBet, Math.floor((m * C.medal.betRate) / 10) * 10);
+/** その週に賭けられる合計。10枚の1点は賭けられるが、手持ちは超えない */
+export const betLimit = (m: number) => Math.max(0, Math.min(Math.floor(m / 10) * 10, Math.max(C.medal.minBet, Math.floor((m * C.medal.betRate) / 10) * 10)));
 /** 賞金の内訳。keep=前回の賞金以降にたまった預託料（超えた分は請求しない） */
 export function prize(prize1: number, place: number, keep: number) { const gross = Math.round(prize1 * (C.prizeShare[place - 1] ?? 0)), cut = Math.round(gross * C.medal.cut), fee = Math.min(gross - cut, keep); return { gross, cut, fee, net: gross - cut - fee }; }
 /** 着順。同着は同じ順位。中止は null */

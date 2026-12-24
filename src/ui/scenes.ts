@@ -13,11 +13,11 @@ import type { ResultStart } from "./Result";
 interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
 
 /** 重賞が多く、18頭立てのGⅠがある週で、愛馬が出ている状態 */
-function raceWeek(): { world: World; own: number } {
+function raceWeek(at?: number): { world: World; own: number } {
   const world = apply(apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK }), { type: "buy", offer: 0, name: "アサギリロード" });
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   const big = RACES.filter(r => r.grade === "G1" && r.max === 18).sort((a, b) => count(b.week) - count(a.week) || a.week - b.week)[0]!;
-  world.week = big.week;
+  world.week = at ?? big.week;
   planWeek(world);
   world.races.forEach(w => withOdds(world, w));
   const main = world.races[world.races.length - 1]!, own = 6;
@@ -78,7 +78,7 @@ export function openScene(name: string): Scene | null {
     return { screen: "game", world };
   }
   if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "レース", "結果", "結果-レース"].includes(name)) return null;
-  const { world, own } = raceWeek();
+  const wk = Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || undefined);
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
   world.marks[id] = { [own]: "○", 2: "◎", 10: "▲", 0: "△" };

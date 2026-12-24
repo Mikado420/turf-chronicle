@@ -103,6 +103,7 @@ function plan(p, seed, risk, E) { const r = rng((seed ^ 0xacc1de) >>> 0), D = p.
     else if (u < (x += E.fib * ok)) L.push({ i, type: "fib", at: D * (.5 + .35 * a) }); else if (u < (x += E.bleed * ok)) L.push({ i, type: "bleed", at: D * (.5 + .4 * a) });
     else if (u < (x += E.bump)) L.push({ i, type: "bump", at: a < .35 ? 15 + 120 * b : a < .6 ? D - 900 + 400 * b : D - 420 + 330 * b, w: r() }); else if (u < (x += E.shoe)) L.push({ i, type: "shoe", at: D * a * .7 }); } return L; }
 /** 1レースを走らせる。trace=trueなら0.5秒ごとの全馬の位置も返す（中継と2D表示に使う） */
+const START = .3; // 発走の合図までの間。出る早さの差は、1コマ（0.5秒）より細かく反映する
 export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: true でアクシデントあり（{ risk: [...] } で馬ごとの倍率）。倍率の計算では使わない
   const r = rng(seed), { c, n, dirt } = p, D = c.D, dt = C.dt, F = () => new Float64Array(n);
   const s = F(), d = F(), v = F(), e = F(), t0 = F(), sig = F(), vm = F(), gap = F(), Xk = F(), lane = F(), tk = F(), fin = F(), t600 = F(), side = F(), gap2 = F(), chase = F(), s0 = F(), v0 = F(), limit = F(), late = new Uint8Array(n);
@@ -112,7 +113,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
     const day = p.wave[i] * C.wave + C.leg * normal(r), pf = clamp(p.pref[i] + C.prefSd * normal(r), -.3, 3.4);
     sig[i] = p.sig[i] * (1 + day); e[i] = p.e0[i] * (1 + day + C.legE * normal(r)); vm[i] = p.vm[i] * (1 + day * .35 + C.legV * normal(r));
     d[i] = 1 + i * 1.15; ord[i] = i; lane[i] = 1 + Math.abs(normal(r)) * 1.3 + (dirt ? C.dirtOut : 0);
-    const u = r(), pl = clamp(C.lateP * Math.exp(-.7 * p.gate[i]), .02, .6); t0[i] = .12 * r() - .04 * p.gate[i];
+    const u = r(), pl = clamp(C.lateP * Math.exp(-.7 * p.gate[i]), .02, .6); t0[i] = START + .12 * r() - .04 * p.gate[i];
     if (u < pl * .12) { t0[i] += .9 + .8 * r(); late[i] = 2; } else if (u < pl) { t0[i] += .2 + .45 * r(); late[i] = 1; }
     gap[i] = sp * Math.max(0, 3 - pf) / 3; gap2[i] = gap[i] + (sp * clamp(3 - 1.35 - normal(r), 0, 3.2) / 3 - gap[i]) * C.drift * clamp((D - 1400) / 1000, 0, 1); limit[i] = p.ve[i] * (1 + day * .3);
     chase[i] = pf > 1.2 && pf < 2.75 && r() < C.chase ? 1 : 0;
@@ -134,12 +135,12 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
     for (let a = 1; a < n; a++) { const i = ord[a]; let b = a - 1; while (b >= 0 && s[ord[b]] < s[i]) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = i; }
     // 先頭に立つ気のある馬を基準にする。並びが決まったあとは、実際に先頭の馬
     let L = ord[0]; if (acd) for (let b = 0; b < n; b++) if (!out[ord[b]]) { L = ord[b]; break; }
-    if (s[L] < C.settle) { let m = 1e9; for (let b = 0; b < n; b++) { const j = ord[b], q = s[ord[0]] - s[j]; if (q > 18) break; if (t < t0[j] || out[j]) continue; const w = gap[j] + q * 1.6 + (d[j] - 1) * C.wide; if (w < m) { m = w; L = j; } } }
+    if (s[L] < C.settle) { let m = 1e9; for (let b = 0; b < n; b++) { const j = ord[b], q = s[ord[0]] - s[j]; if (q > 18) break; if (t + dt <= t0[j] || out[j]) continue; const w = gap[j] + q * 1.6 + (d[j] - 1) * C.wide; if (w < m) { m = w; L = j; } } }
     const sL = s[L], vL = v[L]; s0.set(s); v0.set(v); // 全馬を同じ瞬間の位置で判断させる
     if (tr) tr.push({ t: (t - C.runup) * c.scale, s: Float32Array.from(s), d: Float32Array.from(d), v: Float32Array.from(v), e: Float32Array.from(e, (x, i) => x / p.e0[i]) });
     const ramp = t < C.ramp * 3 ? 1 - .62 * Math.exp(-t / (C.ramp * .62)) * 1 : 1;
     for (let a = 0; a < n; a++) {
-      const i = ord[a]; if (t < t0[i]) continue;
+      const i = ord[a]; if (t + dt <= t0[i]) continue;
       if (acd) { for (const x of acd) if (x.i === i && !x.done && s[i] >= x.at) { x.done = 1; hit(x, i, t); } }
       if (out[i] === 1) { // 異常で止まる：速度を落としながら外へ出る
         const y = t - tOut[i]; v[i] = Math.max(0, v[i] - (y < 2.5 ? .9 : 2.2) * dt); s[i] += v[i] * dt; d[i] += 1.4 * dt; if (y > 2.5) gone[i] = 1; if (v[i] <= .1 && !fin[i]) { fin[i] = 1e6 - s[i]; left--; } continue; }
@@ -185,7 +186,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
         if (to > 0 ? outF : to < 0 ? inF : 0) mv = Math.sign(to) * (spread ? 1.3 : .8); else if (to !== 0 && kicking && bg < 4.2 && tgt > v0[blk] + .3) box[i] += dt; // 横に馬がいて出られない
       } else if (!spread && inF && d[i] > lane[i]) mv = -(s[i] < 60 ? 0 : s[i] < 500 ? C.cut : .5);
       if (blk >= 0 && bg < 6 && tgt > v0[blk] - .02) { const room = bg - 2.75; if (room < 1.5) tgt = Math.min(tgt, v0[blk] + room * .5); }
-      const acc = v[i] < 14.5 ? (19.5 - v[i]) / C.gateT : (s[i] < 350 ? .8 : p.acc[i]), dv = clamp(tgt - v[i], -(e[i] <= 0 ? .16 : .55) * dt, acc * dt);
+      const acc = v[i] < 14.5 ? (19.5 - v[i]) / C.gateT : (s[i] < 350 ? .8 : p.acc[i]), first = s[i] === 0 && v[i] === 0 ? Math.min(1, (t + dt - t0[i]) / dt) : 1, dv = clamp(tgt - v[i], -(e[i] <= 0 ? .16 : .55) * dt, acc * dt) * first;
       const v1 = Math.max(0, v[i] + dv);
       // 使った力
       let P = nd * Math.pow(v1 / 17, C.k) * (1 + (C.bend - .05 * p.nimble[i]) * k * 150 * .10);
@@ -207,7 +208,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
   }
   const order = Array.from(ord).sort((a, b) => fin[a] - fin[b]), E = ev ? ev.rates || EV : EV; let inquiry = null; const ties = [];
   if (acd) {
-    for (let i = 0; i < n; i++) { if (t0[i] > .42) log.push({ i, type: "late", t: 0, s: 0, w: t0[i] }); if (box[i] >= 5 && !out[i]) log.push({ i, type: "boxed", t: 0, s: D - 300, w: box[i] }); }
+    for (let i = 0; i < n; i++) { if (t0[i] - START > .42) log.push({ i, type: "late", t: 0, s: 0, w: t0[i] - START }); if (box[i] >= 5 && !out[i]) log.push({ i, type: "boxed", t: 0, s: D - 300, w: box[i] }); }
     // 直線の接触で、ぶつけた馬が僅差で先着したら審議。不利がなければ先着していたと言える差なら降着
     for (const x of log) if (x.type === "bump" && D - x.s < 430 && !out[x.i] && !out[x.by]) { const g = (fin[x.i] - fin[x.by]) * (c.scale || 1), a = order.indexOf(x.by); if (g > 0 && g < E.inquiry + .1 * x.w && a < 5) { const dem = g < E.demote * (.4 + x.w); inquiry = { by: x.by, i: x.i, demoted: dem, was: a + 1 }; if (dem) { order.splice(a, 1); order.splice(order.indexOf(x.i) + 1, 0, x.by); } break; } }
     for (let k = 1; k < n; k++) { const a = order[k - 1], b = order[k]; if (!out[a] && !out[b] && Math.abs(fin[b] - fin[a]) * (c.scale || 1) < E.tie && !(inquiry && inquiry.demoted && (inquiry.by === a || inquiry.by === b))) ties.push([a, b]); }

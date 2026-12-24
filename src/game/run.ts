@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { raceById, rank } from "../core/calendar";
-import { injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
+import { afterRun, injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
 import { placesOf, prize } from "../core/money";
 import { prepare, simulate } from "../core/sim";
 import type { Note, RunRecord } from "../core/types";
@@ -71,7 +71,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
     if (result.events.some(x => x.i === i && x.type === "bleed")) rest = Math.max(rest, I.bleedRest[Math.min(h.bleedCount++, I.bleedRest.length - 1)]!);
     if (result.events.some(x => x.i === i && x.type === "fib")) rest = Math.max(rest, I.fibRest);
     if (rest) h.restUntil = Math.max(h.restUntil, abs + rest);
-    h.fatigue += rank(race.grade) === 1 ? CONFIG.fatigue.runG1 : CONFIG.fatigue.run;
+    afterRun(h, rank(race.grade) === 1);
     h.lastRun = abs;
     if (place) {
       h.earnings += prize(race.prize1, place, 0).gross;

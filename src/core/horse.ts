@@ -19,7 +19,9 @@ export function toRunner(h: Horse, race: Race, year: number, week: number, w?: n
 /** 1週進める。abs=通しの週（年×52＋週）、gap=次走までの週 */
 export function stepWeek(h: Horse, abs: number, gap: number, r: R): void {
   const F = C.fatigue, p: Policy = h.policy ?? "slow", before = h.fatigue; h.fatigue += abs - h.lastRun <= F.afterWeeks ? F.restAfter : F.rest; if (h.kind === "player") h.fatigue += F.policy[p]!; if (gap >= F.idleGap) h.fatigue += F.idle; h.fatigue = Math.min(100, Math.max(0, h.fatigue));
-  const k = C.wave.keep; h.wave = h.wave * k + Math.sqrt(1 - k * k) * normal(r); h.bodyDiff += Math.round((before - h.fatigue) / 6 + normal(r) * 1.5); }
+  const k = C.wave.keep; h.wave = h.wave * k + Math.sqrt(1 - k * k) * normal(r); const g = Math.round((before - h.fatigue) / 6 + normal(r) * 1.5); h.body += g; h.bodyDiff += g; }
+/** レースのあと。疲れを足し、馬体重の増減を今回の体重から数え直す */
+export function afterRun(h: Horse, g1: boolean): void { const f = g1 ? C.fatigue.runG1 : C.fatigue.run, d = -Math.round((Math.min(100, h.fatigue + f) - h.fatigue) / 6); h.fatigue += f; h.body += d; h.bodyDiff = d; }
 /** 月の終わりの育て方の上乗せ。fit=方針が馬に合っているか、tired=疲れが60を超えた週があったか */
 export function trainMonth(h: Horse, fit: boolean, tired: boolean): void { const g = C.growth; h.trained = Math.min(g.trainMax, h.trained + (tired ? 0 : fit ? g.trainFit : g.trainMiss)); }
 export type Injury = "none" | "light" | "heavy" | "retire";

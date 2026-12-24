@@ -53,12 +53,12 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
     <div className="A" style={{ height: 36, gap: 12 }}>
       <div className="w">
         {views.map((v, i) => (
-          <span key={v.race.id} className={i === tab ? "on" : ""} onClick={() => { setTab(i); setSide({ kind: "buy" }); }}>{v.race.name}<i className={gradeClass(v.race.grade)}>{gradeLabel(v.race.grade)}</i></span>
+          <span key={v.race.id} className={i === tab ? "on" : ""} ref={e => { if (i === tab) e?.scrollIntoView({ block: "nearest", inline: "nearest" }); }} onClick={() => { setTab(i); setSide({ kind: "buy" }); }}>{v.race.name}<i className={gradeClass(v.race.grade)}>{gradeLabel(v.race.grade)}</i></span>
         ))}
       </div>
       <button style={{ marginLeft: "auto", background: "#4163cd", borderRadius: 4, padding: "3px 12px 4px", color: "#fff", whiteSpace: "nowrap" }} onClick={() => setPage({ view: "home" })}>愛馬<Badge n={waiting(world)} /></button>
       <span className="t">締切まで<b>{clock(left)}</b></span>
-      <span className="pace">このペースなら1年<br />約{Math.floor(year / 60)}時間{year % 60}分</span>
+      {views.length <= 3 && <span className="pace">このペースなら1年<br />約{Math.floor(year / 60)}時間{year % 60}分</span>}
     </div>
   );
   const ready = () => dispatch({ type: "close" });

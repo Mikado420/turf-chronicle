@@ -30,3 +30,6 @@ html, body { margin: 0; overflow: hidden; }
 .mood span { margin-right: auto; }
 .stage .mood button { width: 62px; height: 26px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
 .stage .mood button.on { background: #3150b8; border-color: #3150b8; color: #fff; }
+/* 重賞の多い週（最大7つ）は、見出しだけ横に動かせる */
+.stage .A .w { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.stage .A .w span { flex: none; }

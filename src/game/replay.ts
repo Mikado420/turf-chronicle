@@ -35,7 +35,15 @@ export function positions(r: Replay, t: number): { s: number[]; d: number[] } {
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m]!.t <= t) lo = m; else hi = m - 1; }
   const a = F[lo]!, b = F[lo + 1] ?? a, k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
   const mix = (x: number[], y: number[]) => x.map((v, i) => v + (y[i]! - v) * k);
-  return { s: mix(a.s, b.s), d: mix(a.d, b.d) };
+  return { s: spreadOut(mix(a.s, b.s), t), d: mix(a.d, b.d) };
+}
+
+const OPEN = 6; // 発走から、計算どおりの差に開くまでの秒
+/** 計算では先頭の馬だけが1コマ早く加速するので、発走直後は真ん中の馬より前の差を縮めて見せる（着順は変わらない） */
+function spreadOut(s: number[], t: number): number[] {
+  if (t >= OPEN) return s;
+  const run = s.filter(v => !Number.isNaN(v)).sort((a, b) => a - b), mid = run[run.length >> 1] ?? 0, k = Math.max(0, t) / OPEN;
+  return s.map(v => (v > mid ? mid + (v - mid) * k : v));
 }
 
 /** 中止・落馬した時刻。まだ走っていれば null */
