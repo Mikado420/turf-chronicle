@@ -32,7 +32,9 @@ def spoken(kind, text):
             for k, v in reading["expand"].items(): t = t.replace(k, v)
             t = re.sub("S$", "ステークス", t); t = re.sub("C$", "カップ", t); t = re.sub("H$", "ハンデキャップ", t); t = re.sub("F$", "フィリーズ", t); t = re.sub("T$", "トロフィー", t)
         return t + "です"
-    return reading["call"].get(text, text)
+    return reading[kind].get(text, text)
+def query(text, hot):  # "kana:" で始まる読みは、抑揚まで指定した書き方
+    return synth.create_audio_query_from_kana(text[5:], STYLE[hot][0]) if text.startswith("kana:") else synth.create_audio_query(text, STYLE[hot][0])
 def kana(q): return "/".join("".join(m.text + ("'" if i + 1 == p.accent else "") for i, m in enumerate(p.moras)) + ("、" if p.pause_mora else "") for p in q.accent_phrases)
 
 old = json.loads((out / "made.json").read_text()) if (out / "made.json").exists() else {}  # 前に読ませた書き方。変わった物は作り直す
@@ -45,7 +47,7 @@ with ThreadPoolExecutor(4) as pool:
     jobs = []
     for id, hot, kind, text in data["lines"]:
         if (out / f"{id}.mp3").exists() and old.get(id, text) == say[id]: continue
-        q = tune(synth.create_audio_query(say[id], STYLE[hot][0]), hot); made += 1
+        q = tune(query(say[id], hot), hot); made += 1
         if kind != "name" or hot: log.write(f"{kind}\t{text}\t{kana(q)}\n")
         jobs.append(pool.submit(mp3, id, level(pcm(q, hot))))
     for j in jobs: j.result()
@@ -53,7 +55,8 @@ with ThreadPoolExecutor(4) as pool:
 # 1音ずつの声：先頭に合図の音を置き、1音ごとに同じ間隔で並べる。1音目用（低め）と、2音目から用
 SLOT, HEAD, HOLD = int(.32 * RATE), int(.3 * RATE), .12
 for hot in (0, 1):
-    if (out / f"units{hot}.mp3").exists(): continue
+    info = out / f"units{hot}.json"
+    if info.exists() and json.loads(info.read_text()).get("units") == data["units"]: continue
     base = [m.pitch for t in ("アサギリロード", "ハルカゼポスト", "ミナモフラワー") for p in synth.create_accent_phrases(t, STYLE[hot][0]) for m in p.moras if m.pitch > 0]; high = sum(base) / len(base)
     a = array.array("h", [0] * (HEAD + SLOT * len(data["units"]) * 2)); size = []
     for i in range(48): a[2400 + i] = 28000 if i % 8 < 4 else -28000  # 0.1秒の所に合図
@@ -66,6 +69,6 @@ for hot in (0, 1):
                 p = level(pcm(q, hot))[:SLOT - 480]; n = len(p); at = HEAD + SLOT * (k + low * len(data["units"])); a[at:at + n] = p
             except Exception as e: print("作れない音", u, e)
             size.append(round(n / RATE, 3))
-    mp3(f"units{hot}", a, "64k"); (out / f"units{hot}.json").write_text(json.dumps({"slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
+    mp3(f"units{hot}", a, "64k"); info.write_text(json.dumps({"units": data["units"], "slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
 (out / "made.json").write_text(json.dumps(say, ensure_ascii=False))
 (out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); print("結果", made, "個を作った。全部で", len(want))
