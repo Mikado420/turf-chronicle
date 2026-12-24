@@ -1,0 +1,10 @@
+// 使い方：node accidents.mjs 24000　アクシデントの起きる割合と、起きた馬の成績を出す
+import { rng, prepare, simulate, scratches, CFG } from "../src/core/sim/race-sim.js"; import { field } from "../src/core/sim/field.js";
+const C = CFG, T = [["東京", "turf", 2400], ["中山", "turf", 1600, "outer"], ["中山", "dirt", 1800], ["東京", "dirt", 1600], ["小倉", "turf", 1200], ["阪神", "turf", 1800, "outer"]], N = +process.argv[2] || 6000, c = {}, w = {}, pl = {}; let H = 0, any = 0, inq = 0, dem = 0, tie1 = 0, tie = 0, sc = 0, big = 0, same = 0, bad = 0;
+for (let k = 0; k < N; k++) { const a = T[k % T.length], race = { course: a[0], surface: a[1], distance: a[2], track: a[3] }, n = 15, p = prepare(field(rng(k), n, race, 70, 5), race, C), R = simulate(p, k, false, C, true); H += n; sc += scratches(n, k).length; const S = new Set();
+  for (const x of R.events) { const key = x.type + x.i; if (S.has(key)) continue; S.add(key); c[x.type] = (c[x.type] || 0) + 1; if (R.order[0] === x.i) w[x.type] = (w[x.type] || 0) + 1; pl[x.type] = (pl[x.type] || 0) + R.order.indexOf(x.i) + 1; }
+  if (R.events.some(x => ["stop", "fall", "fib", "bleed", "bump"].includes(x.type)) || R.inquiry) any++; if (R.inquiry) { inq++; if (R.inquiry.demoted) dem++; } if (R.ties.length) tie++; if (R.ties.some(t => t[0] === R.order[0])) tie1++;
+  R.status.forEach((z, i) => { if (z !== "ok" && R.order.indexOf(i) < n - R.status.filter(q => q !== "ok").length) bad++; if (z === "ok" && !(R.time[i] < 300)) bad++; });
+  if (!R.events.some(x => !["late", "boxed"].includes(x.type))) { const Q = simulate(p, k, false, C); if (Q.order.join() !== R.order.join() && !R.inquiry) same++; } }
+for (const k in c) console.log(k, (c[k] / H * 100).toFixed(3) + "%/頭", "年間(2600頭)", (c[k] / H * 2600).toFixed(1), "勝率", ((w[k] || 0) / c[k] * 100).toFixed(1), "平均着順", (pl[k] / c[k]).toFixed(1));
+console.log("審議", (inq / N * 100).toFixed(2) + "%", "降着", (dem / N * 100).toFixed(3) + "%", "同着", (tie / N * 100).toFixed(2), "1着同着", (tie1 / N * 100).toFixed(2), "取消除外", (sc / H * 100).toFixed(2), "大きな出来事のあるレース", (any / N * 100).toFixed(1) + "%", "変わってはいけないのに変わった", same, "順位の誤り", bad);

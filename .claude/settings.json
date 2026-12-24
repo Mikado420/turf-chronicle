@@ -1,0 +1,28 @@
+{
+  "model": "sonnet",
+  "effortLevel": "medium",
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(node tools/auto.mjs *)",
+      "Bash(node tools/bets.mjs *)",
+      "Edit(./**)"
+    ],
+    "deny": [
+      "Read(./package-lock.json)",
+      "Read(./dist/**)",
+      "Read(./src/data/*.json)",
+      "Read(./src/ui/base.css)",
+      "Read(./src/core/sim/*.js)",
+      "Read(./node_modules/**)"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_FORK_SUBAGENT": "0",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2"
+  }
+}

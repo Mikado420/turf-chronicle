@@ -1,0 +1,13 @@
+import { rng, normal, prepare, simulate, CFG } from "../src/core/sim/race-sim.js"; import { field } from "../src/core/sim/field.js"; import { odds, ODDS } from "../src/core/sim/odds.js";
+const C = CFG;
+const N = +process.argv[2] || 300, SM = +process.argv[4] || 200, r = rng(+process.argv[5] || 21), RS = [["中山", "turf", 1600, "outer"], ["東京", "turf", 2400], ["中山", "turf", 1200, "outer"], ["小倉", "turf", 2000], ["中山", "dirt", 1800], ["東京", "dirt", 1600], ["阪神", "turf", 1600, "outer"], ["東京", "turf", 2000]];
+const pop = Array(18).fill(0), bk = [[1, 1.4], [1.5, 1.9], [2, 2.9], [3, 3.9], [4, 4.9], [5, 6.9], [7, 9.9], [10, 14.9], [15, 19.9], [20, 29.9], [30, 49.9], [50, 99.9], [100, 1e6]].map(b => ({ b, n: 0, w: 0, ret: 0 })), acc = {}; const add = (k, v) => { (acc[k] ||= [0, 0, 0]); acc[k][0]++; acc[k][1] += v; if (v) acc[k][2]++; };
+let to = 0, m = 0; for (let k = 0; k < N; k++) { const a = RS[k % RS.length], race = { course: a[0], surface: a[1], distance: a[2], track: a[3] }, n = 12 + (r() * 6 | 0), hs = field(r, n, race, 68, 5), bias = hs.map(() => ODDS.publicSd * normal(r)), t = performance.now(), O = odds(hs, race, k + 5, { bias, samples: SM }, C); to += performance.now() - t;
+  const p = prepare(hs, race, C), R = simulate(p, k * 7 + 1, false, C), w = R.order[0], t3 = R.order.slice(0, 3), ord = O.prob.map((x, i) => i).sort((x, y) => O.prob[y] - O.prob[x]); pop[ord.indexOf(w)]++; m++;
+  for (let i = 0; i < n; i++) { add("単でたらめ", i === w ? O.win[i] : 0); add("複でたらめ", t3.includes(i) ? O.place[i] : 0); const b = bk.find(b => O.win[i] >= b.b[0] && O.win[i] < b.b[1] + .1); if (b) { b.n++; if (i === w) { b.w++; b.ret += O.win[i]; } } for (let j = i + 1; j < n; j++) add("馬連でたらめ", (i === w || j === w) && (i === R.order[1] || j === R.order[1]) ? O.quinella[i + "-" + j] : 0); }
+  add("1番人気 単", ord[0] === w ? O.win[ord[0]] : 0); add("1番人気 複", t3.includes(ord[0]) ? O.place[ord[0]] : 0);
+  // 調子の波まで読めた人：世間の見方より良くなっている馬のうち、いちばん割の良い1頭（15倍以下）
+  const edge = hs.map((h, i) => O.win[i] <= 15 ? h.wave * 2.3 - bias[i] : -99), e = edge.indexOf(Math.max(...edge)); if (edge[e] > 0) add("ずれと調子を全部読めた人 単", e === w ? O.win[e] : 0);
+  const g = hs.map((h, i) => O.win[i] <= 15 ? h.wave * 2.3 * .5 + normal(r) * 2 : -99), q = g.indexOf(Math.max(...g)); add("調子を半分くらい読める人 単", q === w ? O.win[q] : 0); }
+console.log("人気別", pop.slice(0, 8).map(x => (x / m * 100).toFixed(1)).join(" ")); for (const b of bk) console.log(` ${b.b[0]}-${b.b[1]}倍 勝率 ${(b.w / b.n * 100).toFixed(1)}% (${b.n}頭) 戻り ${(b.ret / b.n * 100).toFixed(0)}%`);
+for (const k in acc) console.log(k, `戻り ${(acc[k][1] / acc[k][0] * 100).toFixed(0)}% 的中 ${(acc[k][2] / acc[k][0] * 100).toFixed(1)}%`); console.log("倍率の計算", (to / N).toFixed(0), "ms/レース");

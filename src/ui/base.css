@@ -1,0 +1,160 @@
+/* 見本から取り出した共通の見た目。読まなくてよい（使い方は src/ui/README.md）。直すときは該当の行だけ検索する */
+@import "@fontsource/roboto/400.css";@import "@fontsource/roboto/500.css";@import "@fontsource/roboto/700.css";@import "@fontsource/noto-sans-jp/400.css";@import "@fontsource/noto-sans-jp/700.css";
+*{box-sizing:border-box;margin:0;padding:0}html,body,#root{height:100%;overflow:hidden}body{color:#222;font-family:Roboto,"Noto Sans JP",sans-serif;font-size:13px;background:#fff}button{font:inherit;color:inherit;border:0;background:none}
+i,em{font-style: normal; text-decoration: none;}
+a{color: rgb(11, 51, 157); font-weight: 700;}
+.A{height: 35px; background: rgb(49, 80, 184); color: rgb(255, 255, 255); display: flex; align-items: center; gap: 6px; padding: 0 var(--R) 0 var(--L); font-weight: 700; font-size: 13px;}
+.A .t{font-size: 12px; font-weight: 500; margin-left: 8px; white-space: nowrap;}
+.A .t b{font-size: 20px; margin-left: 6px; vertical-align: -1.5px;}
+.tf{color: rgb(76, 175, 80);}
+.gI{background: rgb(49, 80, 184); color: rgb(255, 255, 255); font-weight: 700; border-radius: 9px; font-size: 10.5px; padding: 0px 9px; line-height: 16px; display: inline-block;}
+.gII,.w .gII{background: rgb(200, 50, 60);}
+.gIII,.w .gIII{background: rgb(79, 174, 74);}
+table{border-collapse: collapse; width: 100%;}
+th{background: rgb(233, 233, 233); border: 1px solid rgb(204, 204, 204); font-size: 11.5px; font-weight: 500; color: rgb(51, 51, 51); line-height: 1.2; padding: 2px; height: 30px;}
+td{border: 1px solid rgb(217, 217, 217); padding: 0px; text-align: center;}
+td:first-child,th:first-child{border-left: 0px;}
+.n{color: rgb(255, 255, 255); font-weight: 700; font-size: 13px; width: calc(var(--L) + 26px); padding-left: var(--L) !important;}
+.w1{background: rgb(255, 255, 255) !important; color: rgb(34, 34, 34) !important;}
+.w3{background: rgb(221, 60, 60) !important;}
+.w4{background: rgb(45, 80, 167) !important;}
+.ck{display: inline-flex; width: 29px; height: 29px; border: 1px solid rgb(153, 153, 153); border-radius: 7px; align-items: center; justify-content: center; background: rgb(255, 255, 255); vertical-align: middle;}
+.ck svg{width: 19px;}
+.ck.m{font-family: "Noto Sans JP"; font-size: 20px; line-height: 27px; font-weight: 400; border-color: rgb(102, 102, 102);}
+.nm a{font-size: 15px; line-height: 20px;}
+.red,.pl2{color: rgb(200, 50, 60) !important;}
+.od b{font-size: 14.5px; display: block; line-height: 18px;}
+.od small,.wt small{font-size: 11px; color: rgb(51, 51, 51); line-height: 14px; display: block;}
+.wt b{font-size: 13.5px; line-height: 17px; display: block;}
+.sq{display: inline-block; width: 23px; height: 21px; line-height: 19px; border: 1px solid rgb(185, 195, 200); background: rgb(238, 242, 244); font-weight: 700; font-size: 13.5px; text-align: center;}
+.sq.r1{background: rgb(255, 240, 138); border-color: rgb(216, 194, 74);}
+.sq.r2{background: rgb(211, 235, 255); border-color: rgb(156, 195, 226);}
+.sq.r3{background: rgb(255, 217, 214); border-color: rgb(234, 162, 156);}
+.no{display: inline-block; min-width: 22px; height: 21px; line-height: 21px; color: rgb(255, 255, 255); font-weight: 700; font-size: 12.5px; text-align: center;}
+.w{display: flex; gap: 3px; height: 36px; align-items: flex-end;}
+.w span{height: 30px; line-height: 29px; padding: 0px 13px; border-radius: 4px 4px 0px 0px; font-size: 12.5px; background: rgb(65, 99, 205); white-space: nowrap;}
+.w .on{background: rgb(255, 255, 255); color: rgb(34, 34, 34);}
+.w .gI{margin-left: 5px; font-size: 9.5px; padding: 0px 7px; line-height: 14px; height: 14px; border-radius: 7px; vertical-align: 1px; color: rgb(255, 255, 255);}
+.w span .gI:not(.gII):not(.gIII){background: rgb(49, 80, 184);}
+.H{height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 var(--R) 0 var(--L); border-bottom: 1px solid rgb(221, 221, 221); font-size: 12.5px; white-space: nowrap;}
+.H h1{font-size: 18px;}
+.H .in{margin-left: auto; display: flex; gap: 6px;}
+.H .in span{background: rgb(238, 243, 255); border-radius: 4px; padding: 4px 9px; font-weight: 700; color: rgb(43, 63, 134);}
+.G{position: absolute; inset: 78px 0px 0px; display: grid; grid-template-columns: 572px 1fr;}
+.rn3{display: flex; padding: 0px 0px 0px 4px;}
+.rn3 p{text-align: left; font-size: 10.5px; line-height: 14px; color: rgb(68, 68, 68);}
+.rn3 p b{display: block; font-size: 10.5px; letter-spacing: -0.075em; color: rgb(11, 51, 157);}
+.rn3 .sq{width: 20px; flex: 0 0 auto;}
+.R{border-left: 1px solid rgb(204, 204, 204); background: rgb(246, 246, 246); padding: 9px var(--R) 0 11px; position: relative;}
+.nt{font-size: 11px; line-height: 15px; color: rgb(51, 51, 51); display: inline-block;}
+.w2{background: rgb(34, 34, 34) !important;}
+.w6{background: rgb(87, 173, 71) !important;}
+.nm div{display: flex; justify-content: space-between; font-size: 11.5px; color: rgb(68, 68, 68); line-height: 16px;}
+.my{background: rgb(232, 89, 12); color: rgb(255, 255, 255); font-size: 10px; font-weight: 700; border-radius: 2px; padding: 0px 4px; margin-left: 5px; line-height: 14px; display: inline-block; vertical-align: 2px;}
+.btn{height: 33px; border-radius: 3px; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0px 16px; white-space: nowrap;}
+.bl{background: rgb(49, 80, 184); color: rgb(255, 255, 255);}
+.rd{background: rgb(239, 83, 80); color: rgb(255, 255, 255);}
+.R h2{font-size: 14px; display: flex; justify-content: space-between; align-items: center;}
+.ls{background: rgb(255, 255, 255); border: 1px solid rgb(221, 221, 221); border-radius: 4px; margin-top: 7px;}
+.ls div{display: flex; align-items: center; height: 32px; padding: 0px 9px; border-top: 1px solid rgb(238, 238, 238); font-weight: 700; font-size: 13px; gap: 5px;}
+.ls div:first-child{border: 0px;}
+.ls i{width: 34px;}
+.ls em{margin-left: auto;}
+.bg{display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px;}
+.bg span{height: 29px; line-height: 27px; text-align: center; border: 1px solid rgb(187, 187, 187); border-radius: 3px; background: rgb(255, 255, 255); font-weight: 700; font-size: 12.5px;}
+.bg .on{background: rgb(49, 80, 184); color: rgb(255, 255, 255); border-color: rgb(49, 80, 184);}
+.w7{background: rgb(222, 139, 40) !important;}
+.mk{font-size: 18px; line-height: 1; font-family: "Noto Sans JP";}
+.no.w1{border: 1px solid rgb(187, 187, 187); line-height: 19px;}
+.box{border: 1px solid rgb(204, 204, 204); border-radius: 3px; overflow: hidden;}
+.box .t0{background: rgb(233, 233, 233); font-size: 12px; font-weight: 700; padding: 4px 10px; display: flex; justify-content: space-between;}
+.lb{font-size: 12.5px; font-weight: 700; margin: 12px 0px 5px; display: block;}
+.in{border: 1px solid rgb(170, 170, 170); border-radius: 4px; height: 36px; line-height: 34px; padding: 0px 12px; font-size: 16px; font-weight: 700; background: rgb(255, 255, 255); white-space: nowrap;}
+.sw{display: flex; gap: 7px;}
+.sw i{width: 30px; height: 30px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.2); display: block;}
+.sw i.on{outline: 3px solid rgb(49, 80, 184); outline-offset: 1px;}
+.ab4{display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid rgb(221, 221, 221); border-radius: 3px; text-align: center; overflow: hidden;}
+.ab4 i{display: block; background: rgb(233, 233, 233); font-size: 10.5px; line-height: 17px;}
+.ab4 b{font-size: 14px; line-height: 24px; white-space: nowrap;}
+.ab4 span + span{border-left: 1px solid rgb(221, 221, 221);}
+.hs{display: flex; gap: 9px; padding: 8px 10px 8px var(--L); border-bottom: 1px solid rgb(221, 221, 221); height: 78px; align-items: center; position: relative;}
+.hs.on{background: rgb(232, 238, 255); box-shadow: rgb(49, 80, 184) 5px 0px inset;}
+.hs .im{width: 76px; height: 54px; border-radius: 4px; background-size: cover; background-position: center center; flex: 0 0 auto;}
+.hs a{font-size: 14.5px;}
+.hs small{display: block; font-size: 11.5px; color: rgb(68, 68, 68); line-height: 16px;}
+.bdg{background: rgb(239, 83, 80); color: rgb(255, 255, 255); font-size: 10.5px; font-weight: 700; border-radius: 9px; padding: 1px 8px;}
+.box .t0 span{font-weight: 500;}
+.cd{display: grid; grid-template-columns: 22px 58px 1fr 62px 138px; align-items: center; height: 37px; border-top: 1px solid rgb(227, 227, 227); font-size: 12px; padding: 0px 10px; white-space: nowrap;}
+.cd .o{width: 16px; height: 16px; border: 1.5px solid rgb(153, 153, 153); border-radius: 50%;}
+.cd.on{background: rgb(238, 243, 255);}
+.cd.on .o{border: 5px solid rgb(49, 80, 184);}
+.cd a,.sum b{font-size: 13.5px;}
+.pl{display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;}
+.pl span{height: 31px; line-height: 29px; text-align: center; border: 1px solid rgb(187, 187, 187); border-radius: 3px; background: rgb(255, 255, 255); font-weight: 700; font-size: 12.5px;}
+.pl .on{background: rgb(49, 80, 184); border-color: rgb(49, 80, 184); color: rgb(255, 255, 255);}
+.fl{display: flex; gap: 5px; align-items: center; padding: 6px 10px 6px var(--L); border-bottom: 1px solid rgb(221, 221, 221); height: 41px;}
+.fl span{height: 28px; line-height: 26px; border: 1px solid rgb(204, 204, 204); border-radius: 14px; padding: 0px 11px; font-size: 12.5px; font-weight: 700; color: rgb(85, 85, 85); background: rgb(255, 255, 255);}
+.fl .on{background: rgb(59, 66, 96); border-color: rgb(59, 66, 96); color: rgb(255, 255, 255);}
+.wk{display: flex; align-items: stretch; border-bottom: 1px solid rgb(227, 227, 227); padding: 4px 8px 4px var(--L); min-height: 49px; gap: 6px;}
+.wk > b{width: 50px; align-self: center; font-size: 13px; white-space: nowrap;}
+.rc2{border: 1px solid rgb(204, 204, 204); border-radius: 4px; padding: 3px 9px 2px; background: rgb(255, 255, 255); min-width: 196px; position: relative; white-space: nowrap;}
+.rc2 a{font-size: 13px; line-height: 18px; display: block;}
+.rc2 small{font-size: 11px; color: rgb(68, 68, 68); line-height: 15px; display: flex; gap: 6px; align-items: center;}
+.rc2 .gI{font-size: 9px; line-height: 12px; padding: 0px 5px;}
+.rc2.sel{background: rgb(227, 235, 255); border: 2px solid rgb(49, 80, 184); padding: 2px 8px 1px;}
+.rc2 em{position: absolute; right: -1px; top: -1px; background: rgb(232, 89, 12); color: rgb(255, 255, 255); font-size: 10px; font-weight: 700; padding: 0px 5px; line-height: 15px; border-radius: 0px 4px;}
+.kv{display: grid; grid-template-columns: 76px 1fr; font-size: 12.5px; line-height: 24px; border-top: 1px solid rgb(227, 227, 227);}
+.kv i{color: rgb(102, 102, 102);}
+.kv b{font-weight: 700;}
+.wh{background: rgb(255, 255, 255); border: 1px solid rgb(187, 187, 187); color: rgb(51, 51, 51);}
+.w5{background: rgb(227, 201, 63) !important;}
+.w8{background: rgb(222, 99, 124) !important;}
+.sum{display: flex; justify-content: space-between; font-size: 12.5px; line-height: 25px; border-top: 1px solid rgb(227, 227, 227);}
+.rw{border: 1px solid rgb(204, 204, 204); border-radius: 4px; padding: 3px 11px 4px; margin-top: 5px; position: relative;}
+.rw h3{font-size: 14px; color: rgb(11, 51, 157); line-height: 20px; display: flex; align-items: center; gap: 6px;}
+.rw .o3{display: flex; gap: 13px; font-size: 12px; margin-top: 2px; white-space: nowrap;}
+.rw .o3 > span{display: flex; align-items: center; gap: 5px;}
+.pm{position: absolute; right: 11px; top: 2px; text-align: right; font-size: 11.5px; color: rgb(85, 85, 85); line-height: 22px; display: flex; flex-direction: row-reverse; gap: 8px; align-items: baseline;}
+.pm b{font-size: 17px;}
+.mi{color: rgb(47, 95, 184) !important;}
+.fr{width: 100%; font-size: 12.5px;}
+.fr td{height: 22px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgb(230, 230, 230) currentcolor currentcolor; border-image: none; text-align: right; padding: 0px 8px;}
+.fr td:first-child{text-align: left; font-weight: 700;}
+.fr th{height: 20px; border: 0px; background: rgb(233, 233, 233); text-align: right; padding: 0px 8px;}
+.fr th:first-child{text-align: left;}
+.mk.h{color: rgb(208, 2, 27);}
+.py{width: 100%;}
+.py th{border-width: 0px 0px 1px; border-style: none none solid; border-color: currentcolor currentcolor rgb(255, 255, 255); border-image: none; color: rgb(255, 255, 255); text-align: left; padding-left: 7px; font-weight: 700; width: 58px; font-size: 12px; height: 25px;}
+.py td{border: 1px solid rgb(227, 227, 232); font-size: 13px; height: 25px;}
+.py td:nth-child(2){text-align: left; padding-left: 8px; font-weight: 700; font-size: 14px; letter-spacing: 0.03em;}
+.py td:nth-child(3){text-align: right; padding-right: 7px; font-weight: 700;}
+.t1 th{background: rgb(85, 94, 176);}
+.t1 td{background: rgb(235, 241, 255);}
+.t2 th{background: rgb(202, 83, 81);}
+.t2 td{background: rgb(255, 237, 235);}
+.t4 th{background: rgb(136, 90, 152);}
+.t4 td{background: rgb(248, 233, 255);}
+.t5 th{background: rgb(86, 158, 169);}
+.t5 td{background: rgb(233, 250, 254);}
+.hit{background: rgb(208, 2, 27); color: rgb(255, 255, 255); font-size: 10px; font-weight: 700; border-radius: 2px; padding: 1px 4px; margin-left: 6px; letter-spacing: 0px; vertical-align: 1px;}
+.al td{height: 33px; white-space: nowrap;}
+.al td:first-child{padding-left: var(--L); width: 76px; font-weight: 700; font-size: 14px;}
+.ph.s0{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s1{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s2{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s3{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s4{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s5{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s6{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s7{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s8{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s10{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s11{width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.ph.s9{box-shadow: rgb(187, 187, 187) 0px 0px 0px 1px; width: 844px; height: 390px; border-radius: 34px; overflow: hidden; background: rgb(255, 255, 255); position: relative; --L: 40px; --R: 40px;}
+.s0 .nm{text-align: left; padding: 0px 7px !important;padding: 0px 5px !important;}
+.s2 .nm{text-align: left; padding: 0px 7px !important;padding: 0px 5px !important;}
+.s1 .nm{text-align: left; padding: 0px 7px !important;}
+.s0 .rn3 div{width: 80px; display: flex; align-items: center; gap: 3px; white-space: nowrap;}
+.s2 .rn3 div{width: 80px; display: flex; align-items: center; gap: 3px; white-space: nowrap;}
+.s1 .rn3 div{width: 82px; display: flex; align-items: center; gap: 3px; white-space: nowrap;}
+.ph{width:100%!important;height:100%!important;border-radius:0!important;box-shadow:none!important;--L:max(16px,env(safe-area-inset-left));--R:max(16px,env(safe-area-inset-right))}

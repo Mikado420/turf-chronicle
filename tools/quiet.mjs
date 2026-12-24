@@ -1,0 +1,3 @@
+// 長い出力をClaudeに読ませないための包み。成功なら最後の数行、失敗なら誤りの部分だけを出す
+import { spawnSync } from "node:child_process"; const [cmd, ...a] = process.argv.slice(2), r = spawnSync("npx", ["--no-install", cmd, ...a], { encoding: "utf8", maxBuffer: 1 << 28 }), L = (r.stdout + r.stderr).replace(/\x1b\[[0-9;]*m/g, "").split("\n").filter(x => x.trim());
+if (r.status === 0) console.log(L.slice(cmd === "vite-node" ? -40 : -4).join("\n") || `${cmd}: 問題なし`); else { const e = L.filter(x => /error|Error|FAIL|×|AssertionError|expected|received|❯ .*:\d+/i.test(x)); console.log((e.length ? e : L).slice(0, 40).map(x => x.slice(0, 220)).join("\n")); if (e.length > 40) console.log(`…ほか${e.length - 40}行`); } process.exit(r.status ?? 1);

@@ -1,0 +1,32 @@
+{
+  "name": "turf-chronicle",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "node tools/quiet.mjs tsc --noEmit && node tools/quiet.mjs vitest run --reporter=dot",
+    "test": "node tools/quiet.mjs vitest run --reporter=dot",
+    "sim": "node tools/quiet.mjs vite-node tools/sim.ts",
+    "shot": "node tools/shot.mjs",
+    "calc": "node tools/check.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-jp": "^5.3.2",
+    "@fontsource/roboto": "^5.3.1",
+    "idb-keyval": "^6.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

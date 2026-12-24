@@ -1,0 +1,18 @@
+# 保存されるたびに、スマホで遊べるページを作り直す（gh-pages ブランチに置く）
+name: 遊べるページを作る
+on: { push: { branches-ignore: [gh-pages] }, workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: play, cancel-in-progress: true }
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          cd dist && touch .nojekyll && git init -q -b gh-pages && git add -A
+          git -c user.name=play -c user.email=play@localhost commit -q -m "${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
