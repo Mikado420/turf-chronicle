@@ -1,5 +1,5 @@
 // phase で画面を切り替える。開発中だけ /?scene=名前 で、仮の進み具合の画面を開ける
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CONFIG } from "../config";
 import { Forecast, type ForecastStart } from "./Forecast";
 import { RaceView, type RaceStart } from "./RaceView";
@@ -7,6 +7,7 @@ import { Result, type ResultStart } from "./Result";
 import { dispatch, load, preview, reset, tick, useStore } from "./store";
 import { Record as YearRecord } from "./Record";
 import { NewOwner, Title } from "./Title";
+import { check, resumed, updateGate } from "./update";
 import { WatchSelect } from "./WatchSelect";
 
 type Screen = "title" | "owner" | "game";
@@ -66,6 +67,18 @@ export function App() {
       setSceneReady(true);
     });
   }, []);
+  // 更新：続きの途中で読み直したときは、そのまま戻る。切り替えてよいのは、最初の画面と、週が変わった直後だけ
+  const turn = world ? `${world.year}-${world.week}-${world.phase}` : "";
+  useLayoutEffect(() => { if (loaded && !sceneName && resumed() && world?.owners.length) { tick(); setScreen("game"); } }, [loaded]);
+  useEffect(() => {
+    if (!loaded || sceneName) return;
+    const playing = screen === "game", hold = screen === "owner" || (playing && (world?.phase === "vote" || world?.phase === "race"));
+    const fresh = screen === "title" || (playing && world?.phase === "prep");
+    updateGate({ safe: fresh, playing, hold });
+    if (playing && world?.phase === "result") check(); // 結果を見ている間に、新しい版を探しておく
+    const id = setTimeout(() => updateGate({ safe: screen === "title", playing, hold }), 1500);
+    return () => clearTimeout(id);
+  }, [loaded, screen, turn]);
   useEffect(() => { if (sceneReady && sceneName) document.body.dataset.scene = sceneName; }, [sceneReady]);
 
   if (portrait) return <div className="portrait">横にしてください</div>;

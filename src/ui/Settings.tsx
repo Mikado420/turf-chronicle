@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { World } from "../game/types";
 import { reset } from "./store";
+import { BUILT } from "./update";
 
 function download(world: World): void {
   const data = { seed: world.seed, year: world.year, week: world.week, log: world.log };
@@ -22,6 +23,7 @@ export function Settings({ world, close }: { world: World | null; close: () => v
         <button className="btn bl" style={button} disabled={!started} onClick={() => download(world!)}>記録をJSONで書き出す</button>
         <button className="btn rd" style={button} disabled={!started} onClick={() => setAsk(true)}>最初からやり直す</button>
         <button className="btn wh" style={button} onClick={close}>戻る</button>
+        <div style={{ textAlign: "center", fontSize: 12, color: "#666", marginTop: 18 }}>この版：{BUILT}　新しい版は自動で入ります</div>
       </div>
       {ask && (
         <div className="dialog"><div>

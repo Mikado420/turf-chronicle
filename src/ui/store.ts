@@ -14,6 +14,8 @@ let dry = false; // 開発用の仮の画面では保存しない
 let saving: Promise<unknown> = Promise.resolve();
 let since = Date.now(); // 段階ごとの秒を測る時計
 export const tick = (): void => { since = Date.now(); };
+/** 書きかけの記録が終わるのを待つ */
+export const whenSaved = (): Promise<unknown> => saving;
 const listeners = new Set<() => void>();
 const worker = new Worker(new URL("./odds.worker.ts", import.meta.url), { type: "module" });
 
