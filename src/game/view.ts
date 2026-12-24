@@ -70,7 +70,7 @@ export function weekView(world: World): RaceView[] {
       race: w.race, going: w.going, watch: w.watch ?? "skip", places: od?.places, quinella: od?.quinella,
       entries: w.entries.map((e, i) => ({
         n: i + 1, horse: horseView(world, world.horses[e.horseId]!), weight: e.weight, hint: e.hint, mark: world.marks[w.race.id]?.[i] ?? "",
-        out: w.excluded.includes(i) || (late && w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
+        out: late && (w.excluded.includes(i) || w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
       })),
     };
   });

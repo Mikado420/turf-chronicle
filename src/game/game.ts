@@ -46,7 +46,7 @@ function bet(world: World, raceId: string, bets: Bet[]): void {
   for (const b of bets) {
     need(b.amount >= CONFIG.medal.minBet && b.amount % 10 === 0, "賭けは10枚刻みです");
     need(b.horses.length === (b.type === "quinella" ? 2 : 1) && new Set(b.horses).size === b.horses.length, "買い目が正しくありません");
-    need(b.horses.every(i => Number.isInteger(i) && i >= 0 && i < w!.entries.length && !w!.excluded.includes(i)), "その馬は買えません");
+    need(b.horses.every(i => Number.isInteger(i) && i >= 0 && i < w!.entries.length), "その馬は買えません");
   }
   const others = Object.entries(world.bets).filter(([id]) => id !== raceId).flatMap(([, v]) => v);
   need([...others, ...bets].reduce((a, b) => a + b.amount, 0) <= betLimit(world.owners[0]!.medals), "上限を超えています");

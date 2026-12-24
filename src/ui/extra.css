@@ -1,0 +1,19 @@
+/* base.css に足りない分だけ。画面は 844×390 のまま、端末に合わせて縮める */
+html, body { margin: 0; overflow: hidden; }
+.stage { position: fixed; left: 50%; top: 50%; width: 844px; height: 390px; overflow: hidden; }
+.portrait { position: fixed; inset: 0; display: grid; place-items: center; background: #13244c; color: #fff; font-size: 20px; font-weight: 700; }
+:where(.stage button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.stage button.btn) { color: #fff; display: flex; align-items: center; justify-content: center; width: 100%; }
+.stage .btn.wh { color: #222; border: 1px solid #bbb; }
+.stage button:disabled { opacity: .45; cursor: default; }
+.stage a { cursor: pointer; }
+.scroll { overflow: auto; min-height: 0; }
+.stage th { position: sticky; top: 0; z-index: 1; cursor: pointer; }
+.pace { font-size: 9.5px; font-weight: 500; line-height: 12px; text-align: right; white-space: nowrap; opacity: .85; }
+.err { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 9; background: #c8323c; color: #fff; border-radius: 4px; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+.dialog { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #0008; }
+.dialog > div { width: 300px; background: #fff; color: #222; border-radius: 6px; padding: 16px; text-align: center; font-size: 14px; line-height: 24px; }
+.dialog .two { display: flex; gap: 10px; margin-top: 12px; }
+.dialog .two .btn { height: 36px; }
+.stage .rn3 > div { min-width: 0; overflow: hidden; }
+.stage .rn3 p, .stage .rn3 p b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -10,6 +10,7 @@ export interface State { world: World | null; loaded: boolean; error: string }
 
 let state: State = { world: null, loaded: false, error: "" };
 let ready: OddsReply | null = null; // 先に計算した倍率
+let dry = false; // 開発用の仮の画面では保存しない
 let saving: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
 const worker = new Worker(new URL("./odds.worker.ts", import.meta.url), { type: "module" });
@@ -21,6 +22,7 @@ function emit(patch: Partial<State>): void {
 
 function commit(world: World): void {
   emit({ world, error: "" });
+  if (dry) return;
   saving = saving.then(() => set(KEY, world)).catch(() => emit({ error: "保存できませんでした" }));
 }
 
@@ -50,6 +52,12 @@ export async function load(): Promise<void> {
   const world = (await get<World>(KEY).catch(() => undefined)) ?? null;
   emit({ world, loaded: true });
   if (world) order(world);
+}
+
+/** 仮の進み具合を表示する（開発中の確認用） */
+export function preview(world: World | null): void {
+  dry = true;
+  emit({ world, loaded: true, error: "" });
 }
 
 export function dispatch(action: Action, seed = 1): void {
