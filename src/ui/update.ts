@@ -5,6 +5,7 @@ export const BUILT = typeof __BUILT__ === "undefined" ? "開発中" : __BUILT__;
 const RESUME = "turf-resume", EVERY = 10 * 60 * 1000;
 let reg: ServiceWorkerRegistration | undefined, asked = 0;
 let safe = false, held = false, playing = false; // 今の画面のこと
+let paused = false; // 設定を開いている間
 let switching = false, changed = false; // 切り替えを頼んだ／切り替わった（あとは読み直すだけ）
 let saved: () => Promise<unknown> = async () => {};
 
@@ -14,7 +15,7 @@ export function resumed(): boolean {
 }
 
 /** 今なら読み直してよいか。レース中と、文字を入れている間は待つ */
-const free = (): boolean => !held && !(document.activeElement instanceof HTMLInputElement) && (safe || switching || document.hidden);
+const free = (): boolean => !held && !paused && !(document.activeElement instanceof HTMLInputElement) && (safe || switching || document.hidden);
 
 function turn(): void {
   if (!free()) return;
@@ -29,6 +30,9 @@ function turn(): void {
 
 /** 今の画面で切り替えてよいか。hold=アプリを閉じている間も待つ（レース中など） */
 export function updateGate(o: { safe: boolean; playing: boolean; hold: boolean }): void { ({ safe, playing, hold: held } = o); turn(); }
+
+/** 設定を開いている間は、読み直さない */
+export function pauseUpdates(on: boolean): void { paused = on; if (!on) turn(); }
 
 export function check(): void {
   if (!reg || Date.now() - asked < 5000) return;

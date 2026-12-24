@@ -84,5 +84,14 @@ export async function reset(): Promise<void> {
   emit({ world: null, error: "" });
 }
 
+/** 読み込んだ記録と入れ替える */
+export async function restore(world: World): Promise<void> {
+  ready = null;
+  tick();
+  commit(world);
+  order(world);
+  await saving;
+}
+
 const subscribe = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
 export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
