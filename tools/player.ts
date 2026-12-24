@@ -1,7 +1,7 @@
 // 自動で遊ぶ4つの方針。テストと npm run sim で使う
 import { CONFIG } from "../src/config";
 import { betLimit } from "../src/core/money";
-import { apply, newWorld } from "../src/game/game";
+import { apply, isFirstWeek, newWorld } from "../src/game/game";
 import { choices } from "../src/game/next";
 import type { World } from "../src/game/types";
 import { mine, withOdds } from "../src/game/week";
@@ -27,7 +27,7 @@ function prepare(world: World, play: Play): World {
     const top = play === "毎回出す" ? [...list].sort((a, b) => a.ahead - b.ahead || a.score - b.score)[0] : list[0];
     const go = play === "毎回出す" || h.fatigue <= CONFIG.fatigue.start;
     if (play === "毎回出す" && h.nextRace) continue;
-    world = apply(world, { type: "answer", horseId: h.id, next: go ? (h.nextRace ?? top?.race.id ?? null) : null });
+    world = apply(world, { type: "answer", horseId: h.id, next: go ? (h.nextRace ?? top?.race.id ?? null) : null, ...(play === "上手" && isFirstWeek(world) && { policy: "aim" as const }) }); // 上手は月の始めに「次走に合わせる」を選ぶ
   }
   if (play === "1番人気に50%" && world.races.length) {
     const w = withOdds(world, world.races[world.races.length - 1]!), fav = w.odds!.pop.indexOf(1);

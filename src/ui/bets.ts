@@ -9,7 +9,7 @@ export const BET_LABEL = { win: "単勝", place: "複勝", quinella: "馬連" } 
 
 /** 次の印。ほかの馬で埋まっている印は飛ばす。marks の鍵は 0 からの番号 */
 export function nextMark(marks: Record<number, Mark>, n: number): Mark {
-  for (let k = MARKS.indexOf(marks[n] ?? "") + 1; k < MARKS.length - 1; k++) {
+  for (let k = marks[n] ? MARKS.indexOf(marks[n]!) + 1 : 0; k < MARKS.length - 1; k++) {
     const m = MARKS[k]!;
     if (Object.entries(marks).filter(([i, v]) => +i !== n && v === m).length < LIMIT[m]!) return m;
   }

@@ -1,5 +1,6 @@
 // 1手ごとの進行。apply は渡された world を変えず、新しい world を返す
 import { CONFIG } from "../config";
+import { conditionRaces } from "../core/calendar";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
 import { planWeek } from "./entries";
@@ -89,8 +90,8 @@ export function apply(world: World, action: Action): World {
         need(choices(next, h!).some(c => c.race.id === action.next), "そのレースには出られません");
         h!.nextRace = action.next;
       }
-      // 同じ返事の繰り返しは数えない（条件戦が先へ延びないように）
-      if ((action.next === null || action.next !== before) && !next.answered.includes(h!.id)) next.answered.push(h!.id);
+      // 条件戦は、同じ返事の繰り返しを数えない（先へ延びないように）
+      if ((action.next === null || action.next !== before || !conditionRaces().some(r => r.id === before)) && !next.answered.includes(h!.id)) next.answered.push(h!.id);
       break;
     }
     case "close":

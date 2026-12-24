@@ -1,6 +1,6 @@
 // 次走の候補と点数（調教師の考え）。能力を使うが、返すのはレースと理由の種類だけ
 import { CONFIG } from "../config";
-import { ageOf, classOf, conditionRaces, eligible, monthOf, racesOfWeek } from "../core/calendar";
+import { ageOf, classOf, conditionRaces, eligible, monthOf, racesOfWeek, wins } from "../core/calendar";
 import { statsNow } from "../core/horse";
 import type { Horse, Race } from "../core/types";
 import { absWeek } from "./seed";
@@ -16,7 +16,7 @@ export function choices(world: World, h: Horse): Choice[] {
   if (h.retired) return [];
   const abs = absWeek(world), stats = Object.values(statsNow(h, world.year, world.week)), level = stats.reduce((a, b) => a + b, 0) / stats.length;
   const { minDistance, maxDistance } = h.aptitude, center = (minDistance + maxDistance) / 2, out: Choice[] = [];
-  const conditions = conditionRaces().filter(r => r.grade === classOf(h));
+  const conditions = wins(h) > 3 ? [] : conditionRaces().filter(r => r.grade === classOf(h)); // 4勝したら重賞だけ
   for (let ahead = 1; ahead <= 52; ahead++) {
     const week = ((world.week - 1 + ahead) % 52) + 1, year = world.year + (world.week + ahead > 52 ? 1 : 0);
     if (abs + ahead < h.restUntil) continue;

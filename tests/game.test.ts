@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { RACES } from "../src/core/calendar";
 import { apply } from "../src/game/game";
+import { needsAnswer } from "../src/game/stable";
 import { horseView, marketView, recommend, stableView, weekView } from "../src/game/view";
 import type { World } from "../src/game/types";
+import { mine, monthAt } from "../src/game/week";
+import { nextMark } from "../src/ui/bets";
 import { POLICIES, playWeek, start } from "../tools/player";
 
 const base = start(7);
 const run = (world: World, weeks: number, play: (typeof POLICIES)[number]) => { for (let i = 0; i < weeks; i++) world = playWeek(world, play); return world; };
+
+it("印のない馬を押すと◎から順に付き、最後は空に戻る", () => {
+  expect(nextMark({}, 0)).toBe("◎");
+  expect(nextMark({ 0: "◎" }, 1)).toBe("○");
+  expect(nextMark({ 0: "◎" }, 0)).toBe("○");
+  expect(nextMark({ 0: "△" }, 0)).toBe("");
+});
 
 describe("週の進行", () => {
   it("始めは3,000枚、牧場に3頭（3,000枚以下）、買うまで進めない", () => {
@@ -37,6 +48,15 @@ describe("週の進行", () => {
     for (const type of ["close", "run", "shown", "next"] as const) { a = apply(a, { type }); b = apply(load(b), { type }); }
     expect(load(b)).toEqual(load(a));
     expect(() => apply(b, { type: "next" })).toThrow();
+  });
+  it("月の始めに同じ重賞のまま伝えても、返事待ちが消える", () => {
+    let world = run(base, 1, "何もしない");
+    const id = mine(world, world.owners[0]!)[0]!.id;
+    while (monthAt(world.week) === monthAt(world.week - 1)) world = run(world, 1, "何もしない");
+    const next = RACES.find(r => r.week > world.week)!.id;
+    world = { ...world, answered: [], horses: { ...world.horses, [id]: { ...world.horses[id]!, nextRace: next } } };
+    expect(needsAnswer(world, id)).toBe(true);
+    expect(needsAnswer(apply(world, { type: "answer", horseId: id, next }), id)).toBe(false);
   });
   it("画面に渡す形に隠す値がない", () => {
     const world = run(base, 20, "毎回出す");
