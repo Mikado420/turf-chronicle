@@ -4,7 +4,7 @@ import type { Bet, Horse, Policy, Race, RunRecord, TraitKey } from "../core/type
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
-export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; slots: number; market: Offer[] } // keep=馬ごとの、たまった預託料
+export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; slots: number; sires?: Record<string, string>; market: Offer[] } // keep=馬ごとの、たまった預託料
 export interface Offer { horse: Horse; price: number; comment: string; sire: string }
 export interface Entry { horseId: string; weight: number; hint?: { kind: "tired" | "good" | "bad" | "neutral"; text: string } } // 番号は配列の位置（馬番＝位置＋1）
 export interface OddsTable { places: number; win: number[]; place: number[]; quinella: Record<string, number>; pop: number[] } // pop=人気順

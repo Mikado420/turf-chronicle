@@ -38,6 +38,7 @@ function buy(world: World, offer: number, name: string): void {
   o.market.splice(offer, 1);
   world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "slow", lastRun: absWeek(world) - CONFIG.fatigue.idleGap };
   o.keep[x!.horse.id] = 0;
+  (o.sires ??= {})[x!.horse.id] = x!.sire;
 }
 
 function bet(world: World, raceId: string, bets: Bet[]): void {
@@ -79,7 +80,8 @@ export function apply(world: World, action: Action): World {
       }
       const before = h!.nextRace;
       if (action.next === null) delete h!.nextRace;
-      else {
+      else if (action.next !== before) {
+        // 今週走る次走は候補に出ないので、変えないときは確かめない
         need(choices(next, h!).some(c => c.race.id === action.next), "そのレースには出られません");
         h!.nextRace = action.next;
       }

@@ -13,7 +13,7 @@ export const CONFIG = {
   ratingSteps: [[6, 1], [3, 2], [0, 3]] as [number, number][], // [出走数以上, 評価の幅（段階）]
   growth: { types: { early: [0.3, 3.8], normal: [0.55, 4.8], late: [0.15, 5.8] } as Record<string, [number, number]>, debut: 2.45, drop: 13, pow: 1.4, decline: 1.5, trainMax: 4, trainFit: 0.2, trainMiss: 0.05, trainTired: 60 },
   wave: { keep: 0.6, aim: 0.4 }, // 調子の波（標準偏差1）。aim=次走に合わせる
-  fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, policy: { speed: 2, stamina: 2, slow: -1, aim: 1 } as Record<string, number>, idle: -3, idleGap: 5, start: 30 },
+  fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, policy: { speed: 2, stamina: 2, slow: -1, aim: 1 } as Record<string, number>, idle: -3, idleGap: 5, start: 30, warn: 50 },
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
   body: { male: 480, female: 455, sd: 14 },
   market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5, noise: 0.15, femaleOff: 0.9, refresh: 4, firstMax: 3000 },

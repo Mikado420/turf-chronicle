@@ -4,15 +4,17 @@ import { CONFIG } from "../config";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
 import type { World } from "../game/types";
+import { waiting } from "../game/stable";
 import { weekView } from "../game/view";
 import { nextMark, sum } from "./bets";
 import { BuyPanel, Scratched } from "./BuyPanel";
 import { Detail } from "./Detail";
 import { GOING, clock, directionLabel, gradeClass, gradeLabel, surfaceLabel } from "./format";
 import { HorseTable } from "./HorseTable";
+import { Badge, Stable, type Page } from "./Stable";
 import { dispatch } from "./store";
 
-export interface ForecastStart { race?: number; detail?: number; left?: number }
+export interface ForecastStart { race?: number; detail?: number; left?: number; page?: Page }
 type Side = { kind: "buy" } | { kind: "detail"; n: number } | { kind: "scratch" };
 
 export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec: number; start?: ForecastStart }) {
@@ -22,6 +24,8 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   const [deadline] = useState(() => Date.now() + (start.left ?? CONFIG.popup.prepSec) * 1000);
   const [left, setLeft] = useState(start.left ?? CONFIG.popup.prepSec);
   const [returned, setReturned] = useState<Record<string, Bet[]>>({});
+  // 愛馬の画面は上に重ねる。馬がいなければ牧場から始める
+  const [page, setPage] = useState<Page | null>(() => start.page ?? (Object.values(world.horses).some(h => h.ownerId === world.owners[0]!.id && !h.retired) ? null : { view: "ranch" }));
   useEffect(() => {
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
@@ -44,7 +48,7 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   useEffect(() => { if (told(tab)) setSide({ kind: "scratch" }); else if (side.kind === "scratch") setSide({ kind: "buy" }); }, [toldKey, tab]);
 
   const me = world.owners[0]!, year = Math.round((weekSec * 52) / 60);
-  const own = views.flatMap((v, i) => v.entries.filter(e => e.horse.mine).map(e => ({ i, n: e.n - 1 })))[0];
+  const stable = page && <div className="over"><Stable world={world} page={page} left={left} onPage={setPage} /></div>;
   const bar = (
     <div className="A" style={{ height: 36, gap: 12 }}>
       <div className="w">
@@ -52,14 +56,14 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
           <span key={v.race.id} className={i === tab ? "on" : ""} onClick={() => { setTab(i); setSide({ kind: "buy" }); }}>{v.race.name}<i className={gradeClass(v.race.grade)}>{gradeLabel(v.race.grade)}</i></span>
         ))}
       </div>
-      <button disabled={!own} style={{ marginLeft: "auto", background: "#4163cd", borderRadius: 4, padding: "3px 12px 4px", color: "#fff", whiteSpace: "nowrap" }} onClick={() => { if (own) { setTab(own.i); setSide({ kind: "detail", n: own.n }); } }}>愛馬</button>
+      <button style={{ marginLeft: "auto", background: "#4163cd", borderRadius: 4, padding: "3px 12px 4px", color: "#fff", whiteSpace: "nowrap" }} onClick={() => setPage({ view: "home" })}>愛馬<Badge n={waiting(world)} /></button>
       <span className="t">締切まで<b>{clock(left)}</b></span>
       <span className="pace">このペースなら1年<br />約{Math.floor(year / 60)}時間{year % 60}分</span>
     </div>
   );
   const ready = () => dispatch({ type: "close" });
   if (!view || !week) {
-    return <div className="ph s0">{bar}<div style={{ position: "absolute", left: 0, right: 0, top: 100, textAlign: "center" }}>今週の重賞はありません<button className="btn rd" style={{ width: 240, height: 40, margin: "16px auto" }} onClick={ready}>準備完了</button></div></div>;
+    return <div className="ph s0">{bar}<div style={{ position: "absolute", left: 0, right: 0, top: 100, textAlign: "center" }}>今週の重賞はありません<button className="btn rd" style={{ width: 240, height: 40, margin: "16px auto" }} onClick={ready}>準備完了</button></div>{stable}</div>;
   }
 
   const notice = told(tab);
@@ -86,6 +90,7 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
           : side.kind === "scratch" ? <Scratched entries={entries} bets={bets} returned={returned[id] ?? []} onClose={() => setSide({ kind: "buy" })} />
           : <BuyPanel key={`b${id}`} entries={entries} marks={marks} bets={bets} medals={me.medals} limit={limit} onBets={b => dispatch({ type: "bet", raceId: id, bets: b })} onReady={ready} />}
       </div>
+      {stable}
     </div>
   );
 }

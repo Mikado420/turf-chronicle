@@ -17,3 +17,12 @@ html, body { margin: 0; overflow: hidden; }
 .dialog .two .btn { height: 36px; }
 .stage .rn3 > div { min-width: 0; overflow: hidden; }
 .stage .rn3 p, .stage .rn3 p b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.over { position: absolute; inset: 0; z-index: 5; background: #fff; }
+.stage .ab5 { grid-template-columns: repeat(5, 1fr); margin-top: 8px; }
+.stage .fl.months span { padding: 0 6px; white-space: nowrap; }
+.warn { border: 2px solid #c8323c; border-radius: 4px; color: #c8323c; font-size: 12px; font-weight: 700; line-height: 16px; padding: 3px 8px; margin-top: 6px; }
+.stage .fl.months { gap: 2px; padding-left: 6px; padding-right: 6px; }
+.stage .fl.months span { padding: 0 4px; margin: 0; min-width: 0; font-size: 12px; }
+.stage .s8 .wk { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.stage .s8 .wk > b { grid-row: 1 / span 6; }
+.stage .s8 .wk .rc2 { min-width: 0; margin: 0; }

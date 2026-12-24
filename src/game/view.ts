@@ -39,6 +39,8 @@ export function horseView(world: World, h: Horse, full = false): HorseView {
     view.trainer = names.trainer[(mix(h.id, "trainer") >>> 0) % names.trainer.length]!;
     view.report = report(world, h);
     view.policy = h.policy;
+    view.price = h.price;
+    view.sire = world.owners.find(o => o.id === h.ownerId)?.sires?.[h.id];
     if (h.nextRace) view.next = raceById(h.nextRace)?.name;
     if (h.restUntil > absWeek(world)) view.restUntil = h.restUntil;
     view.opinion = recommend(world, h.id)[0]?.text ?? pick(lines.next.rest, h.id, absWeek(world));
