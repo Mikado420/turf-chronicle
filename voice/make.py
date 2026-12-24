@@ -35,15 +35,17 @@ def spoken(kind, text):
     return reading["call"].get(text, text)
 def kana(q): return "/".join("".join(m.text + ("'" if i + 1 == p.accent else "") for i, m in enumerate(p.moras)) + ("、" if p.pause_mora else "") for p in q.accent_phrases)
 
+old = json.loads((out / "made.json").read_text()) if (out / "made.json").exists() else {}  # 前に読ませた書き方。変わった物は作り直す
+say = {id: spoken(kind, text) for id, _, kind, text in data["lines"]}
 want = {l[0] for l in data["lines"]}; made = 0
 for f in out.glob("*.mp3"):
     if not f.stem.startswith("units") and f.stem not in want: f.unlink()
-log = open(out / "kana.txt", "a")
+log = open(out / "kana.txt", "w")  # 今回作った物の読み
 with ThreadPoolExecutor(4) as pool:
     jobs = []
     for id, hot, kind, text in data["lines"]:
-        if (out / f"{id}.mp3").exists(): continue
-        q = tune(synth.create_audio_query(spoken(kind, text), STYLE[hot][0]), hot); made += 1
+        if (out / f"{id}.mp3").exists() and old.get(id, text) == say[id]: continue
+        q = tune(synth.create_audio_query(say[id], STYLE[hot][0]), hot); made += 1
         if kind != "name" or hot: log.write(f"{kind}\t{text}\t{kana(q)}\n")
         jobs.append(pool.submit(mp3, id, level(pcm(q, hot))))
     for j in jobs: j.result()
@@ -65,4 +67,5 @@ for hot in (0, 1):
             except Exception as e: print("作れない音", u, e)
             size.append(round(n / RATE, 3))
     mp3(f"units{hot}", a, "64k"); (out / f"units{hot}.json").write_text(json.dumps({"slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
+(out / "made.json").write_text(json.dumps(say, ensure_ascii=False))
 (out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); print("結果", made, "個を作った。全部で", len(want))
