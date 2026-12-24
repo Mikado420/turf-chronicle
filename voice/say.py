@@ -15,8 +15,9 @@ VOICES = {
 LINES = {
     "mid": "向こう正面に入りました。先頭はシラナミハーモニー、1馬身のリード。2番手にハルカゼポスト、その内に3番、トワイライトロード。",
     "straight": "さあ最後の直線！先頭はシラナミハーモニー！外からハルカゼポスト！ハルカゼポストが伸びてきた！残り200！",
-    "goal": "並んだ、並んだ！ハルカゼポスト、かわした！ハルカゼポスト、先頭でゴールイン！",
+    "goal": "並んだ、並んだ！ハルカゼポスト、交わした！ハルカゼポスト、先頭でゴールイン！",
 }
+SPOKEN = "道路標識"  # 名前ごと作るときは、抑揚が正しくなる書き方で読ませる
 NAME, BEFORE, AFTER = "ドウロヒョウシキ", "外から", "が伸びてきた！"
 
 synth = Synthesizer(Onnxruntime.load_once(filename=str(next((root / "onnxruntime/lib").glob("libvoicevox_onnxruntime.so*")))), OpenJtalk(str(next((root / "dict").glob("open_jtalk*")))))
@@ -53,14 +54,14 @@ MORAS = []
 for c in NAME: MORAS[-1:] = [MORAS[-1] + c] if MORAS and c in "ャュョァィゥェォ" else MORAS[-1:] + [c]
 
 def kana(text, sid): return "/".join("".join(m.text + ("'" if i + 1 == ph.accent else "") for i, m in enumerate(ph.moras)) + ("、" if ph.pause_mora else "") for ph in synth.create_audio_query(text, sid).accent_phrases)
-for t in [*LINES.values(), NAME]: print("読み", kana(t, 13), "秒")
+for t in [*LINES.values(), BEFORE + SPOKEN + AFTER]: print("読み", kana(t, 13), "秒")
 
 for who, how in VOICES.items():
     for scene, text in LINES.items(): save(f"{who}-{scene}", say(text, how[scene]))
     h = how["straight"]
-    save(f"{who}-name-whole", say(f"{BEFORE}{NAME}{AFTER}", h))  # 名前ごと作った場合（理想）
+    save(f"{who}-name-whole", say(f"{BEFORE}{SPOKEN}{AFTER}", h))  # 名前ごと作った場合（理想）
     # 1音ずつ：長さと高さをそろえて作り、少し重ねてつなぐ（1音目だけ低くする）
-    pitches = [m.pitch for ph in synth.create_audio_query(NAME, h[0]).accent_phrases for m in ph.moras if m.pitch > 0]
+    pitches = [m.pitch for ph in synth.create_audio_query(SPOKEN, h[0]).accent_phrases for m in ph.moras if m.pitch > 0]
     high = sum(pitches) / len(pitches); parts = []
     for k, m in enumerate(MORAS):
         q = tune(synth.create_audio_query_from_kana(f"{m}'", h[0]), h, pre=0, post=0); mora = q.accent_phrases[0].moras[0]
