@@ -6,12 +6,14 @@ import type { WeekRace } from "../game/types";
 import type { RaceView as View } from "../game/view";
 import { BET_LABEL } from "./bets";
 import { CANVAS, type Dot } from "./course";
+import { setSound, useSound } from "./sound/audio";
 import { directionLabel, gradeClass, gradeLabel, surfaceLabel } from "./format";
 
 const panel = { position: "absolute", background: "#fffffff2", color: "#222", borderRadius: 4, padding: "4px 8px", fontSize: 12, lineHeight: "18px" } as const;
 interface Props { r: Replay; t: number; over: boolean; view: View; week: WeekRace; bets: Bet[]; dots: Dot[]; notice: string[]; cue?: string; canvas: RefObject<HTMLCanvasElement | null>; next: () => void; skip: () => void; to3d: () => void }
 
 export function Flat({ r, t, over, view, week, bets, dots, notice, cue, canvas, next, skip, to3d }: Props) {
+  const { mute } = useSound();
   const name = (i: number) => view.entries[i]!.horse.name, order = standings(r, t), finished = over || t >= r.end;
   const rank = (finished ? week.result!.order.filter(i => r.status[i] === "ok") : order).slice(0, 5), lead = order.find(i => stoppedAt(r, i, t) === null);
   const remain = lead === undefined || (t >= r.time[lead]! && r.status[lead] === "ok") ? 0 : Math.max(0, Math.ceil((r.D - positions(r, t).s[lead]!) / 10) * 10);
@@ -23,6 +25,7 @@ export function Flat({ r, t, over, view, week, bets, dots, notice, cue, canvas, 
         <span style={{ fontSize: 11.5 }}>{view.race.course} {surfaceLabel(view.race.surface)}{view.race.distance}m {directionLabel(r.left ? "left" : "right")}</span>
         <b style={{ marginLeft: "auto", fontSize: 18 }}>{finished ? "確定" : remain > 0 ? `残り ${remain}m` : "ゴール"}</b>
         {!finished && <button className="btn wh" style={{ width: 60, height: 25, fontSize: 12, marginLeft: 14, background: "#fff" }} onClick={to3d}>3D</button>}
+        <button className="btn wh" style={{ width: 80, height: 25, fontSize: 12, background: "#fff", marginLeft: finished ? 14 : 0 }} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>
         <button className="btn wh" style={{ width: 80, height: 25, fontSize: 12, background: "#fff" }} onClick={skip}>結果へ</button>
       </div>
       <div style={{ ...panel, right: 10, top: 40, width: 200 }}>

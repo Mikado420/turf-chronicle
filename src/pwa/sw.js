@@ -1,8 +1,8 @@
 // ホーム画面のアプリ用。ビルドのときに tools/pwa.mjs が VERSION と FILES を入れて dist/sw.js にする。
 // 新しい版は裏で全部そろえてから待ち、画面側（src/ui/update.ts）の合図で切り替わる
 const VERSION = "__VERSION__", FILES = __FILES__; // FILES=最初にそろえる物。assets/ は中身が変わると名前も変わる
-const SHELL = "turf-shell-" + VERSION, ASSETS = "turf-assets", here = p => new URL(p, self.registration.scope).href;
-const fixed = p => p.startsWith("assets/");
+const SHELL = "turf-shell-" + VERSION, ASSETS = "turf-assets", VOICE = "turf-voice-1", here = p => new URL(p, self.registration.scope).href;
+const fixed = p => p.startsWith("assets/"), voice = p => p.startsWith("voice/"); // 実況の声は使った物だけ残す。読みを直して作り直したら、turf-voice の番号を上げる
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const shell = await caches.open(SHELL), assets = await caches.open(ASSETS);
@@ -17,7 +17,7 @@ self.addEventListener("install", e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener("activate", e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith("turf-shell-") && k !== SHELL) await caches.delete(k);
+  for (const k of await caches.keys()) if ((k.startsWith("turf-shell-") && k !== SHELL) || (k.startsWith("turf-voice-") && k !== VOICE)) await caches.delete(k);
   const keep = new Set(FILES.map(here)), assets = await caches.open(ASSETS);
   for (const r of await assets.keys()) if (!keep.has(r.url) && !/\.woff2?$/.test(r.url)) await assets.delete(r);
   await self.clients.claim();
@@ -31,10 +31,10 @@ self.addEventListener("fetch", e => {
   const path = url.pathname.slice(scope.pathname.length);
   e.respondWith((async () => {
     if (request.mode === "navigate") return (await (await caches.open(SHELL)).match(here("index.html"))) ?? fetch(request);
-    const hit = await (await caches.open(fixed(path) ? ASSETS : SHELL)).match(here(path));
+    const hit = await (await caches.open(fixed(path) ? ASSETS : voice(path) ? VOICE : SHELL)).match(here(path));
     if (hit) return hit;
     const r = await fetch(request);
-    if (r.ok && fixed(path)) { const copy = r.clone(); e.waitUntil(caches.open(ASSETS).then(c => c.put(here(path), copy))); } // 書体は、使った物だけ残す
+    if (r.ok && (fixed(path) || voice(path))) { const copy = r.clone(); e.waitUntil(caches.open(voice(path) ? VOICE : ASSETS).then(c => c.put(here(path), copy))); } // 書体は、使った物だけ残す
     return r;
   })());
 });

@@ -10,6 +10,8 @@ import { HorseDetail } from "./HorseDetail";
 import { NextRace } from "./NextRace";
 import { Ranch } from "./Ranch";
 import { runsOf } from "./HorseTable";
+import { useNameState } from "./sound/names";
+import { tryName } from "./sound/voice";
 import { dispatch } from "./store";
 
 export interface Page { view: "home" | "pick" | "detail" | "ranch"; horseId?: string }
@@ -52,6 +54,7 @@ export function Stable({ world, page, left, onPage }: { world: World; page: Page
                   <a onClick={e => { e.stopPropagation(); onPage({ view: "detail", horseId: h.id }); }}>{h.name}</a>
                   <small>{h.sex}{h.age}　{runsOf(h).length}戦{h.wins}勝</small>
                   <small>{needsAnswer(world, h.id) ? <span className="bdg">返事待ち</span> : plan ? `次走　${dayLabel(plan.week)} ${plan.race.name}` : h.restUntil ? "休養中" : "次走　未定"}</small>
+                  <NameVoice name={h.name} />
                 </div>
               </div>
             );
@@ -62,6 +65,14 @@ export function Stable({ world, page, left, onPage }: { world: World; page: Page
       </div>
     </div>
   );
+}
+
+/** 実況で呼ぶ声ができているか。押すと聴ける */
+function NameVoice({ name }: { name: string }) {
+  const s = useNameState(name);
+  if (s === undefined) return null;
+  if (s === "making") return <small style={{ color: "#777" }}>実況の声を作っています…</small>;
+  return <small><button style={{ all: "unset", cursor: "pointer", color: "#3150b8", padding: "2px 0" }} onClick={e => { e.stopPropagation(); void tryName(name); }}>▶ 実況の声を聴く{s === "ready" ? "" : "（仮の声）"}</button></small>;
 }
 
 /** 右側：調教師の報告、次走、今月の方針 */

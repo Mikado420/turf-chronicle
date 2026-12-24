@@ -5,13 +5,14 @@ import type { World } from "../game/types";
 import { marketView } from "../game/view";
 import { runsOf } from "./HorseTable";
 import { Ratings } from "./Ratings";
+import { useSound } from "./sound/audio";
 import { dispatch, useStore } from "./store";
 
 export function Ranch({ world, owned, onBought }: { world: World; owned: number; onBought: (id: string) => void }) {
   const me = world.owners[0]!, offers = marketView(world), full = owned >= me.slots;
   const [buying, setBuying] = useState<number>();
   const [name, setName] = useState("");
-  const { error } = useStore();
+  const { error } = useStore(), { names } = useSound();
   const valid = /^[ァ-ヴー]{2,9}$/.test(name), used = Object.values(world.horses).some(h => h.name === name);
   const offer = buying === undefined ? undefined : offers[buying];
   const buy = () => {
@@ -50,6 +51,7 @@ export function Ranch({ world, owned, onBought }: { world: World; owned: number;
             <div style={{ fontSize: 12 }}>馬の名前（カタカナ2〜9文字）</div>
             <input aria-label="馬の名前" value={name} maxLength={9} autoFocus onChange={e => setName(e.target.value)} style={{ width: "100%", boxSizing: "border-box", fontSize: 16, padding: "4px 8px" }} />
             <div style={{ fontSize: 12, height: 20, color: "#c8323c" }}>{used ? "同じ名前の馬がいます" : name && !valid ? "カタカナ2〜9文字で入れてください" : error}</div>
+            {names && <div style={{ fontSize: 11, lineHeight: "15px", color: "#555", marginTop: 2 }}>実況で呼ぶ声を作るため、名前だけを外部のサービス（tts.quest）に送ります。設定でやめられます</div>}
             <div className="two">
               <button className="btn wh" onClick={() => setBuying(undefined)}>やめる</button>
               <button className="btn rd" disabled={!valid || used} onClick={buy}>{offer.price!.toLocaleString()}枚で迎える</button>

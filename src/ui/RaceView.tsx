@@ -13,6 +13,9 @@ import { CANVAS, draw, drawPack } from "./course";
 import { frame } from "./format";
 import { Flat } from "./RaceFlat";
 import { keep3d, silkOf, stage3d, stageHorse, want3d } from "./stage3d";
+import { setSound, useSound } from "./sound/audio";
+import { ambience } from "./sound/race";
+import { caster } from "./sound/voice";
 import { dispatch } from "./store";
 
 const top = (g: string) => Number(g === "G1" || g === "Jpn1");
@@ -52,7 +55,8 @@ interface OneProps { world: World; week: WeekRace; view: View; bets: Bet[]; used
 function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip }: OneProps) {
   const r = useMemo(() => replay(week)!, [week]);
   const size = view.entries.length, name = (i: number) => view.entries[i]!.horse.name;
-  const cues = useMemo(() => captions(r, week.seed, name, used), [r]);
+  const mine0 = view.entries.findIndex(e => e.horse.mine);
+  const cues = useMemo(() => captions(r, week.seed, { name, race: week.race.name, mine: mine0 < 0 ? undefined : mine0 }, used), [r]);
   const dots = useMemo(() => view.entries.map(e => ({ n: e.n, frame: frame(e.n, size), mine: e.horse.mine })), [view]);
   const silks = useMemo(() => view.entries.map(e => silkOf(e, world.owners[0])), [view]);
   const parts = useMemo(() => segments(r, week.watch === "full" ? "full" : "digest"), [r]);
@@ -63,6 +67,21 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
   const clock = useRef(at ?? (on3d ? -WAIT : 0)), camRef = useRef(cam), film = useRef<HTMLDivElement>(null), flat = useRef<HTMLCanvasElement>(null), pack = useRef<HTMLCanvasElement>(null), shown = useRef(-9);
   camRef.current = cam;
   const mine = view.entries.findIndex(e => e.horse.mine), honmei = view.entries.findIndex(e => e.mark === "◎"), sel = [mine, honmei, bets[0]?.horses[0] ?? -1, r.order[0]!].find(i => i >= 0 && r.alive.includes(i))!;
+
+  // 音：時計に合わせて、実況・歓声・足音を鳴らす
+  const { mute } = useSound(), noise = useRef<{ voice: ReturnType<typeof caster>; air: ReturnType<typeof ambience> } | null>(null);
+  const goal = useMemo(() => Math.min(r.end, ...r.order.filter(i => r.status[i] === "ok").map(i => r.time[i]!)), [r]);
+  useEffect(() => {
+    if (at !== undefined) return;
+    const voice = caster(cues, name, i => view.entries[i]!.horse.mine), air = ambience({ dirt: week.race.surface === "dirt", big: top(week.race.grade) ? 1.15 : 0.9 });
+    noise.current = { voice, air };
+    return () => { noise.current = null; voice.stop(); air.stop(); };
+  }, [r]);
+  const hear = (c: number, ear: string, p: { s: number[]; v: number[] }) => {
+    const n = noise.current; if (!n) return;
+    const lead = Math.max(...r.alive.map(i => p.s[i]!)), run = r.alive.filter(i => p.v[i]! > 0);
+    n.voice.at(c); n.air.at({ t: c, remain: Math.max(0, r.D - lead), end: goal, ear, speed: c < 0 || !run.length ? 0 : run.reduce((a, i) => a + p.v[i]!, 0) / run.length, talking: n.voice.busy() });
+  };
 
   /** 時計を dt 秒進める。ダイジェストでは、次の区間へ飛ぶ */
   const advance = (dt: number) => {
@@ -76,7 +95,9 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
   const look = (c: number): Frame => {
     const p = smooth(r, c), lead = Math.max(...r.alive.filter(i => stoppedAt(r, i, c) === null).map(i => p.s[i]!), 0);
     const g = pack.current?.getContext("2d"); if (g) { g.setTransform(2, 0, 0, 2, 0, 0); drawPack(g, r, c, p, dots); }
-    return { ...p, out: outOf(r, c), shot: camRef.current === "auto" ? director(r, c, lead) : camRef.current };
+    const shot = camRef.current === "auto" ? director(r, c, lead) : camRef.current;
+    hear(c, shot, p);
+    return { ...p, out: outOf(r, c), shot };
   };
 
   // 3D：舞台を借りて、レースを組み立ててから時計を動かす
@@ -105,6 +126,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
     const tick = (now: number) => {
       const c = at ?? advance(last ? Math.min(0.25, (now - last) / 1000) : 0); last = now;
       const g = flat.current?.getContext("2d"); if (g) { g.setTransform(2, 0, 0, 2, 0, 0); draw(g, r, Math.min(c, r.end), dots); }
+      if (at === undefined) hear(c, "flat", smooth(r, c));
       if (at === undefined) id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
@@ -128,6 +150,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
       <div className="tools">
         {stage && !over && CAMS.filter(([id]) => id !== "me" || sel !== undefined).map(([id, label]) => <button key={id} className={cam === id ? "on" : ""} onClick={() => setCam(id)}>{id === "me" && mine !== sel ? `${sel + 1}番` : label}</button>)}
         {stage && !over && <button onClick={() => turn(false, true)}>2D</button>}
+        <button aria-pressed={!mute} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>
         <button onClick={skip}>結果へ</button>
       </div>
       {over && <button className="btn rd" style={{ position: "absolute", right: 14, bottom: 14, width: 130, height: 36, textShadow: "none" }} onClick={next}>次へ</button>}

@@ -7,6 +7,8 @@ import { Result, type ResultStart } from "./Result";
 import { dispatch, load, preview, reset, tick, useStore } from "./store";
 import { Record as YearRecord } from "./Record";
 import { NewOwner, Title } from "./Title";
+import { useSound } from "./sound/audio";
+import { wantNames } from "./sound/names";
 import { check, resumed, updateGate } from "./update";
 import { WatchSelect } from "./WatchSelect";
 
@@ -79,6 +81,9 @@ export function App() {
     const id = setTimeout(() => updateGate({ safe: screen === "title", playing, hold }), 1500);
     return () => clearTimeout(id);
   }, [loaded, screen, turn]);
+  // 愛馬の名前の声を、裏で作っておく
+  const mine = world?.owners.length ? Object.values(world.horses).filter(h => h.ownerId === world.owners[0]!.id && !h.retired).map(h => h.name).join("|") : "", make = useSound().names;
+  useEffect(() => { if (loaded && !sceneName && mine) void wantNames(mine.split("|")); }, [loaded, mine, make]);
   useEffect(() => { if (sceneReady && sceneName) document.body.dataset.scene = sceneName; }, [sceneReady]);
 
   if (portrait) return <div className="portrait">横にしてください</div>;

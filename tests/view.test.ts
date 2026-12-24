@@ -17,7 +17,10 @@ test("再生したレースの着順が RaceResult と同じ", () => {
       if (!res.inquiry?.demoted) expect(seen).toEqual(finish);
       const digest = segments(r, "digest");
       expect(digest.every(([a, b], i) => a < b && (i === 0 || a >= digest[i - 1]![1]))).toBe(true);
-      expect(captions(r, x.seed, String, {}).length).toBeGreaterThan(3);
+      const cues = captions(r, x.seed, { name: String, race: x.race.name }, {}), goal = Math.min(...r.alive.filter(i => r.status[i] === "ok").map(i => r.time[i]!));
+      expect(cues.length).toBeGreaterThan(8);
+      expect(cues.every((c, i) => i === 0 || c.t > cues[i - 1]!.t)).toBe(true);
+      expect(cues.filter(c => c.must && Math.abs(c.t - goal) < 0.5).length).toBe(1); // ゴールの文は、ゴールの時刻に1つ
       races++;
     }
     world = playWeek(world, "何もしない");
