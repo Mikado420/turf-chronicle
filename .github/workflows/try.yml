@@ -1,0 +1,13 @@
+name: tts.quest を試す
+on: { push: { branches: [voice] } }
+permissions: { contents: write }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p /tmp/out && python3 voice/try.py
+          cd /tmp/out && echo "VOICEVOX:玄野武宏" > CREDITS.txt && git init -q -b voice-samples && git add -A && git -c user.name=voice -c user.email=voice@localhost commit -q -m "tts.quest の見本"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-samples
