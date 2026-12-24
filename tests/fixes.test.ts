@@ -1,8 +1,9 @@
 // 総点検のあとに見つかった誤りが戻らないようにする
 import { expect, test } from "vitest";
-import { betLimit } from "../src/core/money";
+import { betLimit, settle } from "../src/core/money";
 import { prepare, rng, simulate, type SimRace } from "../src/core/sim";
 import { field } from "../src/core/sim/field.js";
+import type { Odds } from "../src/core/sim";
 import { positions, replay } from "../src/game/replay";
 import { autoYear } from "../src/ui/auto";
 import { openScene } from "../src/ui/scenes";
@@ -32,4 +33,11 @@ test("観戦では、発走から1秒で飛び出して見える馬がいない"
 test("手持ちより多くは賭けられない", () => {
   for (const m of [-10, 0, 5, 10, 19, 500, 3000]) expect(betLimit(m)).toBeLessThanOrEqual(Math.max(0, m));
   expect(betLimit(10)).toBe(10);
+});
+
+test("払い戻しは、賭けた枚数×倍率と1枚もずれない", () => {
+  for (let x = 11; x < 3000; x++) for (const amount of [10, 100, 330]) {
+    const od = { places: 3, win: [x / 10], place: [x / 10], quinella: {} } as unknown as Odds;
+    expect(settle([{ type: "win", horses: [0], amount }], [1], od)[0]!.pay).toBe((amount / 10) * x);
+  }
 });
