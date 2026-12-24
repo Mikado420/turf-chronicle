@@ -93,7 +93,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
       s.setPixels(px()); s.warm(look(clock.current));
       if (at !== undefined) { s.step(0, look(at)); s.step(1 / 60, look(at + 1 / 60)); setStage(s); setTimeout(() => { s.step(0, look(at)); delete document.body.dataset.wait; }, 60); return; }
       setStage(s); delete document.body.dataset.wait;
-      s.start(dt => { s.setPixels(px()); return look(advance(dt)); });
+      s.start(dt => { if (!live || !film.current) return null; s.setPixels(px()); return look(advance(dt)); });
     }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; if (live) turn(false, false); });
     return () => { live = false; delete document.body.dataset.wait; st?.stop(); };
   }, [on3d, r]);
