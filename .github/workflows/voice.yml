@@ -1,0 +1,27 @@
+# 実況の声（VOICEVOX:玄野武宏）を作り、voice-data ブランチに置く。足りない物だけ作り、終わったら遊べるページを作り直す
+name: 実況の声を作る
+on: { push: { branches: [main, voice], paths: ["voice/**", ".github/workflows/voice.yml"] }, workflow_dispatch: {} }
+permissions: { contents: write, actions: write }
+concurrency: { group: voice }
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env: { V: 0.17.1, GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          curl -sSfL https://github.com/VOICEVOX/voicevox_core/releases/download/$V/download-linux-x64 -o /tmp/download && chmod +x /tmp/download
+          echo y | /tmp/download -o /tmp/vv --only onnxruntime dict >/dev/null
+          for m in 4 10; do echo y | /tmp/download -o /tmp/vv --only models --models-pattern $m.vvm >/dev/null; done
+          gh release download $V -R VOICEVOX/voicevox_core -p '*manylinux*x86_64.whl' -D /tmp/whl && pip install -q /tmp/whl/*.whl
+          git clone -q --depth 1 -b voice-data "https://github.com/${{ github.repository }}" /tmp/out || mkdir -p /tmp/out
+          rm -rf /tmp/out/.git && python voice/make.py /tmp/vv /tmp/out
+      - run: |
+          cd /tmp/out && git init -q -b voice-data && git add -A && git -c user.name=voice -c user.email=voice@localhost commit -q -m "実況の声"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-data
+      - if: github.ref == 'refs/heads/main'
+        run: gh workflow run play.yml --ref main -R "${{ github.repository }}"

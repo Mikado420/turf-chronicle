@@ -1,0 +1,68 @@
+# 実況の声を VOICEVOX:玄野武宏 で作る。引数：VOICEVOX一式、出力先（前に作った物があれば、足りない物だけ作る）
+import array, io, json, os, re, subprocess, sys, wave
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+
+root, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+here = Path(__file__).parent; data, reading = json.loads((here / "list.json").read_text()), json.loads((here / "readings.json").read_text())
+RATE, STYLE = 24000, {0: (11, 1.15, 0, 1.05), 1: (39, 1.35, .02, 1.25)}  # 道中＝ノーマル、直線＝喜び。話速・高さ・抑揚
+synth = Synthesizer(Onnxruntime.load_once(filename=str(next((root / "onnxruntime/lib").glob("libvoicevox_onnxruntime.so*")))), OpenJtalk(str(next((root / "dict").glob("open_jtalk*")))))
+for f in (4, 10):
+    with VoiceModelFile.open(root / f"models/vvms/{f}.vvm") as m: synth.load_voice_model(m)
+
+def tune(q, hot, pad=.03):
+    _, q.speed_scale, q.pitch_scale, q.intonation_scale = STYLE[hot]; q.pre_phoneme_length = q.post_phoneme_length = pad
+    q.output_sampling_rate, q.output_stereo = RATE, False
+    return q
+def pcm(q, hot):
+    with wave.open(io.BytesIO(synth.synthesis(q, STYLE[hot][0], enable_interrogative_upspeak=False))) as w: return array.array("h", w.readframes(w.getnframes()))
+def level(a, to=3600):  # 声のある所の大きさをそろえる
+    loud = [x for x in (sum(v * v for v in a[i:i + 480]) / 480 for i in range(0, len(a) - 480, 480)) if x > 40000] or [to * to]
+    g = to / (sum(loud) / len(loud)) ** .5
+    return array.array("h", (int(max(-31000, min(31000, v * g))) for v in a))
+def mp3(name, a, rate="48k"):
+    p = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-b:a", rate, str(out / f"{name}.mp3")], input=a.tobytes()); p.check_returncode()
+
+def spoken(kind, text):
+    if kind == "race":
+        t = text.removesuffix("です")
+        if t in reading["text"]: t = reading["text"][t]
+        else:
+            for k, v in reading["expand"].items(): t = t.replace(k, v)
+            t = re.sub("S$", "ステークス", t); t = re.sub("C$", "カップ", t); t = re.sub("H$", "ハンデキャップ", t); t = re.sub("F$", "フィリーズ", t); t = re.sub("T$", "トロフィー", t)
+        return t + "です"
+    return reading["call"].get(text, text)
+def kana(q): return "/".join("".join(m.text + ("'" if i + 1 == p.accent else "") for i, m in enumerate(p.moras)) + ("、" if p.pause_mora else "") for p in q.accent_phrases)
+
+want = {l[0] for l in data["lines"]}; made = 0
+for f in out.glob("*.mp3"):
+    if not f.stem.startswith("units") and f.stem not in want: f.unlink()
+log = open(out / "kana.txt", "a")
+with ThreadPoolExecutor(4) as pool:
+    jobs = []
+    for id, hot, kind, text in data["lines"]:
+        if (out / f"{id}.mp3").exists(): continue
+        q = tune(synth.create_audio_query(spoken(kind, text), STYLE[hot][0]), hot); made += 1
+        if kind != "name" or hot: log.write(f"{kind}\t{text}\t{kana(q)}\n")
+        jobs.append(pool.submit(mp3, id, level(pcm(q, hot))))
+    for j in jobs: j.result()
+
+# 1音ずつの声：先頭に合図の音を置き、1音ごとに同じ間隔で並べる。1音目用（低め）と、2音目から用
+SLOT, HEAD, HOLD = int(.32 * RATE), int(.3 * RATE), .12
+for hot in (0, 1):
+    if (out / f"units{hot}.mp3").exists(): continue
+    base = [m.pitch for t in ("アサギリロード", "ハルカゼポスト", "ミナモフラワー") for p in synth.create_accent_phrases(t, STYLE[hot][0]) for m in p.moras if m.pitch > 0]; high = sum(base) / len(base)
+    a = array.array("h", [0] * (HEAD + SLOT * len(data["units"]) * 2)); size = []
+    for i in range(48): a[2400 + i] = 28000 if i % 8 < 4 else -28000  # 0.1秒の所に合図
+    for low in (0, 1):
+        for k, u in enumerate(data["units"]):
+            n = 0
+            try:
+                q = tune(synth.create_audio_query_from_kana(f"{u}'", STYLE[hot][0]), hot, 0); m = q.accent_phrases[0].moras[0]; m.vowel_length, m.pitch = HOLD, high - (.15 if low else 0)
+                if m.consonant_length: m.consonant_length = min(m.consonant_length, .09)
+                p = level(pcm(q, hot))[:SLOT - 480]; n = len(p); at = HEAD + SLOT * (k + low * len(data["units"])); a[at:at + n] = p
+            except Exception as e: print("作れない音", u, e)
+            size.append(round(n / RATE, 3))
+    mp3(f"units{hot}", a, "64k"); (out / f"units{hot}.json").write_text(json.dumps({"slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
+(out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); print("結果", made, "個を作った。全部で", len(want))
