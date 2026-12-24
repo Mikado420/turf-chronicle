@@ -1,6 +1,7 @@
 {
  "done": [
-  "01"
+  "01",
+  "02"
  ],
  "lock": {
   "tests/core.test.ts": "5daf0d14a017a4c6",
@@ -11,6 +12,11 @@
  "log": [
   {
    "n": "01",
+   "fails": 0,
+   "memo": []
+  },
+  {
+   "n": "02",
    "fails": 0,
    "memo": []
   }

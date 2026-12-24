@@ -1,0 +1,156 @@
+// 週の始め、締め切り（全レースの計算と精算）、週の終わり
+import { CONFIG } from "../config";
+import { ageOf, carried, conditionRaces, eligible, monthOf, racesOfWeek } from "../core/calendar";
+import { trainMonth } from "../core/horse";
+import { prize, settle, weekStart } from "../core/money";
+import type { Horse, Race, TraitKey } from "../core/types";
+import { computeOdds, planWeek } from "./entries";
+import { refreshMarket } from "./market";
+import { choices } from "./next";
+import { makeFictional, newYear } from "./rivals";
+import { finishRace, runRace, stepWorld } from "./run";
+import { absWeek, seeded } from "./seed";
+import type { Owner, WeekRace, World } from "./types";
+
+const GRADED = ["G1", "Jpn1", "G2", "Jpn2", "G3", "Jpn3"];
+export const monthAt = (week: number): number => { for (let w = week; w >= 1; w--) { const r = racesOfWeek(w)[0]; if (r) return monthOf(r); } return 1; };
+export const mine = (world: World, owner: Owner): Horse[] => Object.values(world.horses).filter(h => h.ownerId === owner.id && !h.retired);
+export const players = (world: World): Horse[] => world.owners.flatMap(o => mine(world, o));
+
+/** 倍率を入れる。すでにあれば何もしない */
+export function withOdds(world: World, w: WeekRace): WeekRace {
+  if (!w.odds) Object.assign(w, computeOdds(w, world));
+  return w;
+}
+
+/** 今週の番組と出走馬、預託料、牧場、手当、報告をそろえる */
+export function startWeek(world: World, allowance = true): void {
+  const abs = absWeek(world), month = monthAt(world.week);
+  const inMonth = Array.from({ length: 52 }, (_, i) => i + 1).filter(w => monthAt(w) === month);
+  const k = inMonth.indexOf(world.week), n = inMonth.length, fee = CONFIG.medal.keepPerMonth;
+  const due = Math.floor((fee * (k + 1)) / n) - Math.floor((fee * k) / n);
+  let given = 0, topUp = 0;
+  for (const o of world.owners) {
+    if (allowance) {
+      const after = weekStart(o.medals);
+      given = CONFIG.medal.weekly; topUp = after - o.medals - given; o.medals = after;
+    }
+    for (const h of mine(world, o)) o.keep[h.id] = (o.keep[h.id] ?? 0) + due;
+    if (abs % CONFIG.market.refresh === 0) refreshMarket(world, o);
+  }
+  world.phase = "prep";
+  world.marks = {}; world.bets = {}; world.answered = []; world.condition = [];
+  world.notices = world.pending ?? []; world.pending = [];
+  planWeek(world);
+  const own = new Set(players(world).map(h => h.id));
+  for (const w of world.races) w.watch = w.race.grade === "G1" || w.race.grade === "Jpn1" ? "full" : w.race.trial || w.entries.some(e => own.has(e.horseId)) ? "digest" : "skip";
+  const me = world.owners[0];
+  world.ledger = { prize: [], bets: [], allowance: given, topUp, before: me?.medals ?? 0, after: me?.medals ?? 0 };
+}
+
+/** 愛馬の1走の後始末：賞金、枠、個性、ケガの報告 */
+function afterRun(world: World, h: Horse, race: Race, place: number | null): void {
+  const o = world.owners.find(x => x.id === h.ownerId)!;
+  if (place) {
+    const p = prize(race.prize1, place, o.keep[h.id] ?? 0);
+    if (p.gross > 0) { o.keep[h.id] = 0; world.ledger!.prize.push({ horseId: h.id, race: race.name, place, ...p }); }
+  }
+  if (place === 1 && GRADED.includes(race.grade)) o.slots = Math.min(CONFIG.stable.max, Math.max(o.slots, race.grade === "G1" || race.grade === "Jpn1" ? 3 : 2));
+  if (h.retired) world.pending!.push({ horseId: h.id, kind: "retire" });
+  else {
+    const last = h.records[h.records.length - 1]!, weeks = h.restUntil - absWeek(world);
+    if (last.status !== "scratch" && last.status !== "exclude" && weeks > CONFIG.scratchRest) world.pending!.push({ horseId: h.id, kind: "injury", weeks });
+  }
+}
+
+/** 個性が効く条件で3走し、値が±1を超えるものは分かる（最大2つ） */
+function learnTraits(world: World, h: Horse, w: WeekRace): void {
+  const hits: Record<TraitKey, boolean> = { gate: true, temper: w.race.distance >= 2000, nimble: ["中山", "福島", "小倉", "函館", "札幌"].includes(w.race.course), hand: w.race.direction.includes("左"), wet: w.going > 0, pack: w.entries.length >= 12 };
+  const seen = ((world.traitRuns ??= {})[h.id] ??= {});
+  for (const key of Object.keys(hits) as TraitKey[]) {
+    if (hits[key]) seen[key] = (seen[key] ?? 0) + 1;
+    if ((seen[key] ?? 0) >= 3 && Math.abs(h.traits[key]) > 1 && h.traitsKnown.length < 2 && !h.traitsKnown.includes(key)) h.traitsKnown.push(key);
+  }
+}
+
+function runAndFinish(world: World, w: WeekRace): void {
+  const result = w.result ?? runRace(w, world);
+  finishRace(w, world, result);
+  w.entries.forEach((e, i) => {
+    const h = world.horses[e.horseId]!;
+    if (h.kind !== "player" || !h.ownerId) return;
+    if (!w.scratched.includes(i) && !w.excluded.includes(i)) learnTraits(world, h, w);
+    afterRun(world, h, w.race, result.place[i] ?? null);
+  });
+}
+
+/** 条件戦。相手はこの1走だけの馬 */
+function runCondition(world: World, h: Horse, base: Race): void {
+  const abs = absWeek(world), r = seeded(world.seed, abs, "condition", h.id);
+  const race: Race = { ...base, week: world.week, label: racesOfWeek(world.week)[0]?.label ?? base.label };
+  const used = new Set(Object.values(world.horses).map(x => x.name));
+  const others = Array.from({ length: CONFIG.rivals.minField - 1 }, (_, i) => makeFictional({ age: ageOf(h, world.year), id: `c${abs}-${h.id}-${i}`, used, year: world.year, surface: race.surface, distance: race.distance, level: CONFIG.classLevel[race.grade]! }, r));
+  for (const x of others) world.horses[x.id] = x;
+  const field = [...others];
+  field.splice(Math.floor(r() * (field.length + 1)), 0, h);
+  const w: WeekRace = { race, going: 0, seed: Math.floor(r() * 2 ** 31), entries: field.map(x => ({ horseId: x.id, weight: carried(x, race, world.year) })), scratched: [], scratchAt: 0, excluded: [] };
+  runAndFinish(world, w);
+  const i = w.entries.findIndex(e => e.horseId === h.id), rec = h.records[h.records.length - 1]!;
+  world.condition.push({ horseId: h.id, race, place: w.result!.place[i] ?? 0, margin: rec.margin });
+  for (const x of others) delete world.horses[x.id];
+}
+
+/** 締め切り。賭け金を引き、結果と精算を作る。払い戻しと賞金は payOut で手持ちに入る */
+export function closeWeek(world: World): void {
+  const conditions = conditionRaces(), abs = absWeek(world);
+  // この週に返事をした条件戦は、次の週に走る
+  const due = players(world).flatMap(h => {
+    const race = conditions.find(c => c.id === h.nextRace);
+    return race && !world.answered.includes(h.id) ? [{ h, race }] : [];
+  });
+  for (const h of players(world)) if (!h.nextRace && !world.answered.includes(h.id)) {
+    const top = choices(world, h)[0];
+    if (top) h.nextRace = top.race.id;
+  }
+  const me = world.owners[0]!, ledger = world.ledger!;
+  ledger.before = me.medals;
+  for (const w of world.races) {
+    const bets = world.bets[w.race.id] ?? [];
+    if (bets.length) withOdds(world, w);
+    runAndFinish(world, w);
+    if (!bets.length) continue;
+    const settled = settle(bets, w.result!.place, (w.oddsAfterScratch ?? w.odds) as unknown as Parameters<typeof settle>[2], [...w.scratched, ...w.excluded]);
+    ledger.bets.push({ raceId: w.race.id, settled });
+    me.medals -= bets.reduce((a, b) => a + b.amount, 0);
+  }
+  for (const { h, race } of due) {
+    delete h.nextRace;
+    if (!h.retired && h.restUntil <= abs && eligible(h, race, world.year)) runCondition(world, h, race);
+  }
+  // 今週の重賞に出られなかった馬は、次走を決め直す
+  for (const h of players(world)) if (world.races.some(w => w.race.id === h.nextRace)) delete h.nextRace;
+  ledger.after = me.medals + ledger.bets.flatMap(b => b.settled).reduce((a, s) => a + s.pay, 0) + ledger.prize.filter(p => world.horses[p.horseId]!.ownerId === me.id).reduce((a, p) => a + p.net, 0);
+  world.phase = "vote";
+}
+
+export function payOut(world: World): void {
+  const ledger = world.ledger!;
+  world.owners[0]!.medals = ledger.after;
+  world.phase = "result";
+}
+
+/** 次の週へ。月末の調教、8歳の引退、年替わり */
+export function endWeek(world: World): void {
+  const month = monthAt(world.week);
+  stepWorld(world);
+  if (world.week >= 52 || monthAt(world.week + 1) !== month) for (const h of players(world)) {
+    const long = h.aptitude.maxDistance >= 2000, short = h.aptitude.minDistance < 1800;
+    trainMonth(h, (h.policy === "speed" && short) || (h.policy === "stamina" && long) || h.policy === "aim", h.fatigue > CONFIG.growth.trainTired);
+  }
+  if (world.week >= 52) {
+    for (const h of players(world)) if (ageOf(h, world.year) >= 8) { h.retired = true; (world.pending ??= []).push({ horseId: h.id, kind: "retire" }); }
+    newYear(world);
+  } else world.week++;
+  startWeek(world);
+}
+

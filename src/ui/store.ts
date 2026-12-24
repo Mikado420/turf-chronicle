@@ -1,0 +1,73 @@
+// 画面の状態。1手ごとに IndexedDB に保存する
+import { useSyncExternalStore } from "react";
+import { del, get, set } from "idb-keyval";
+import { apply, newWorld } from "../game/game";
+import type { Action, World } from "../game/types";
+import type { OddsReply, OddsRequest } from "./odds.worker";
+
+const KEY = "turf-chronicle";
+export interface State { world: World | null; loaded: boolean; error: string }
+
+let state: State = { world: null, loaded: false, error: "" };
+let ready: OddsReply | null = null; // 先に計算した倍率
+let saving: Promise<unknown> = Promise.resolve();
+const listeners = new Set<() => void>();
+const worker = new Worker(new URL("./odds.worker.ts", import.meta.url), { type: "module" });
+
+function emit(patch: Partial<State>): void {
+  state = { ...state, ...patch };
+  for (const f of listeners) f();
+}
+
+function commit(world: World): void {
+  emit({ world, error: "" });
+  saving = saving.then(() => set(KEY, world)).catch(() => emit({ error: "保存できませんでした" }));
+}
+
+const keyOf = (w: World) => `${w.seed}-${w.year}-${w.week}`;
+
+/** 今の週の倍率が用意できていれば入れる */
+function fill(world: World): World {
+  if (!ready || ready.key !== keyOf(world) || world.races.every(w => w.odds)) return world;
+  const tables = ready.tables;
+  return { ...world, races: world.races.map(w => { const t = tables.find(x => x.raceId === w.race.id); return t ? { ...w, odds: t.odds, oddsAfterScratch: t.oddsAfterScratch } : w; }) };
+}
+
+function order(world: World): void {
+  const next = world.phase === "result";
+  if (!world.owners.length || (!next && (world.phase !== "prep" || world.races.every(w => w.odds)))) return;
+  worker.postMessage({ world, next } satisfies OddsRequest);
+}
+
+worker.onmessage = (e: MessageEvent<OddsReply>) => {
+  ready = e.data;
+  if (!state.world) return;
+  const world = fill(state.world);
+  if (world !== state.world) commit(world);
+};
+
+export async function load(): Promise<void> {
+  const world = (await get<World>(KEY).catch(() => undefined)) ?? null;
+  emit({ world, loaded: true });
+  if (world) order(world);
+}
+
+export function dispatch(action: Action, seed = 1): void {
+  try {
+    const before = state.world ?? newWorld(seed), world = fill(apply(before, action));
+    commit(world);
+    if (action.type === "newGame" || action.type === "shown" || action.type === "next") order(world);
+  } catch (e) {
+    emit({ error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+export async function reset(): Promise<void> {
+  await saving;
+  await del(KEY);
+  ready = null;
+  emit({ world: null, error: "" });
+}
+
+const subscribe = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
+export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
