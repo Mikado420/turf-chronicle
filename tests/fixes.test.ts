@@ -53,9 +53,9 @@ test("3Dの位置は計算と同じ：ゴールの順と時刻がずれない", 
       const a = smooth(r, r.time[i]!).s[i]!;
       expect(Math.abs(a - r.D)).toBeLessThan(0.6);
     }
-    for (let t = 8; t < r.end - 1; t += 0.7) {
+    for (let t = 8; t < r.frames.at(-1)!.t; t += 0.7) {
       const a = positions(r, t), b = smooth(r, t);
-      for (const i of r.alive) { expect(Math.abs(a.s[i]! - b.s[i]!)).toBeLessThan(2); expect(Math.abs(a.d[i]! - b.d[i]!)).toBeLessThan(0.4); }
+      for (const i of r.alive) { expect(Math.abs(a.s[i]! - b.s[i]!)).toBeLessThan(1); expect(Math.abs(a.d[i]! - b.d[i]!)).toBeLessThan(0.4); }
     }
   }
 });
