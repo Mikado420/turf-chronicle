@@ -2,8 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "../config";
 import { Forecast, type ForecastStart } from "./Forecast";
+import { RaceView, type RaceStart } from "./RaceView";
+import { Result, type ResultStart } from "./Result";
 import { dispatch, load, preview, reset, useStore } from "./store";
 import { NewOwner, Title } from "./Title";
+import { WatchSelect } from "./WatchSelect";
 
 type Screen = "title" | "owner" | "game";
 const sceneName = import.meta.env.DEV ? new URLSearchParams(location.search).get("scene") : null;
@@ -36,6 +39,8 @@ export function App() {
   const { world, loaded, error } = useStore();
   const [screen, setScreen] = useState<Screen>("title");
   const [start, setStart] = useState<ForecastStart>();
+  const [raceStart, setRaceStart] = useState<RaceStart>();
+  const [resultStart, setResultStart] = useState<ResultStart>();
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
   const weekSec = useWeekSec(world?.owners.length ? `${world.year}-${world.week}` : null);
@@ -47,6 +52,8 @@ export function App() {
       if (!scene) { void load(); return; }
       preview(scene.world);
       setStart(scene.start);
+      setRaceStart(scene.race);
+      setResultStart(scene.result);
       setScreen(scene.screen);
       setSceneReady(true);
     });
@@ -62,12 +69,9 @@ export function App() {
   }} />;
   else if (screen === "title" || !world?.owners.length) body = <Title world={world} onContinue={() => setScreen("game")} onStart={() => setScreen("owner")} />;
   else if (world.phase === "prep") body = <Forecast key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} start={start} />;
-  else {
-    // 観戦の選択・レース・結果は、次の作業で作る
-    const step = { vote: "run", race: "shown", result: "next" } as const;
-    const type = step[world.phase];
-    body = <div className="ph s5"><button className="btn rd" style={{ width: 240, height: 44, margin: "170px auto" }} onClick={() => dispatch({ type })}>次へ（準備中の画面）</button></div>;
-  }
+  else if (world.phase === "vote") body = <WatchSelect world={world} />;
+  else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;
+  else body = <Result world={world} start={resultStart} />;
   return (
     <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
       {body}

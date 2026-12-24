@@ -24,7 +24,9 @@ export function runRace(w: WeekRace, world: World): RaceResult {
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const horses = alive.map(i => world.horses[w.entries[i]!.horseId]!);
   const runners = horses.map((h, k) => toRunner(h, w.race, world.year, world.week, w.entries[alive[k]!]!.weight));
-  const res = simulate(prepare(runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk: horses.map(stopRisk) });
+  const risk = horses.map(stopRisk);
+  w.input = structuredClone({ runners, risk });
+  const res = simulate(prepare(runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk });
   const spread = <T>(v: T[], empty: () => T): T[] => { const a = Array.from({ length: n }, empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
   const back = (k: number) => alive[k]!;
 

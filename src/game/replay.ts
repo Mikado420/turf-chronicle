@@ -1,0 +1,65 @@
+// 終わったレースを同じ種で走らせ直し、観戦で使う位置だけを取り出す（新しい動きは作らない）
+import { course, prepare, simulate, type SimEvent } from "../core/sim";
+import type { WeekRace } from "./types";
+
+/** s と d の並びは 0 からの馬番。出ていない馬は NaN */
+export interface Replay {
+  D: number; run: number; R: number; left: boolean; straight: number;
+  corner3: number; corner4: number; // 通過する地点（進んだ距離）
+  alive: number[]; order: number[]; time: number[]; status: ("ok" | "stop" | "fall")[]; events: SimEvent[];
+  frames: { t: number; s: number[]; d: number[] }[]; end: number;
+}
+
+export function replay(w: WeekRace): Replay | null {
+  if (!w.input || !w.result) return null;
+  const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
+  const race = { ...w.race, going: w.going }, { runners, risk } = structuredClone(w.input);
+  const res = simulate(prepare(runners, race), w.seed, true, undefined, { risk });
+  const spread = <T>(v: ArrayLike<T>, empty: T): T[] => { const a = Array<T>(n).fill(empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
+  const c = course(race), back = (k: number) => alive[k]!;
+  // 直線の長さは、向こう正面がある長い距離の形から取る
+  const far = course({ ...race, distance: 4000 }).corners, at = (no: number) => far.find(x => x[0] === no)![1];
+  const passed = (no: number, fallback: number) => { const m = c.corners.filter(x => x[0] === no).map(x => x[1]); return c.D - (m.length ? Math.min(...m) : fallback); };
+  const time = spread(res.time, 0), status = spread(res.status, "ok" as const), frames = res.trace!.map(f => ({ t: f.t, s: spread(f.s, NaN), d: spread(f.d, NaN) }));
+  return {
+    D: c.D, run: c.run, R: c.R, left: c.left, straight: Math.max(c.run, at(2) - at(3)), corner3: passed(3, c.run + Math.PI * c.R), corner4: passed(4, 600),
+    alive, order: res.order.map(back), time, status, events: res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) })), frames,
+    end: Math.max(frames[frames.length - 1]!.t, ...alive.filter(i => status[i] === "ok").map(i => time[i]!)) + 1,
+  };
+}
+
+/** 時刻 t の位置。コマの間は直線でつなぐ */
+export function positions(r: Replay, t: number): { s: number[]; d: number[] } {
+  const F = r.frames;
+  let lo = 0, hi = F.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m]!.t <= t) lo = m; else hi = m - 1; }
+  const a = F[lo]!, b = F[lo + 1] ?? a, k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
+  const mix = (x: number[], y: number[]) => x.map((v, i) => v + (y[i]! - v) * k);
+  return { s: mix(a.s, b.s), d: mix(a.d, b.d) };
+}
+
+/** 中止・落馬した時刻。まだ走っていれば null */
+export function stoppedAt(r: Replay, i: number, t: number): number | null {
+  if (r.status[i] === "ok") return null;
+  const at = r.events.find(e => e.i === i && (e.type === "stop" || e.type === "fall"))?.t ?? 0;
+  return t >= at ? at : null;
+}
+
+/** 時刻 t の順位。ゴールした馬は到達順、残りは進んだ距離の順。中止した馬は入れない */
+export function standings(r: Replay, t: number): number[] {
+  const { s } = positions(r, t), done = (i: number) => r.status[i] === "ok" && t >= r.time[i]!;
+  return r.alive.filter(i => stoppedAt(r, i, t) === null).sort((a, b) =>
+    done(a) && done(b) ? r.time[a]! - r.time[b]! || r.order.indexOf(a) - r.order.indexOf(b) : done(a) ? -1 : done(b) ? 1 : s[b]! - s[a]!);
+}
+
+/** 進んだ距離が s になった時刻（先頭の馬で見る） */
+export function timeAt(r: Replay, s: number): number {
+  return r.frames.find(f => r.alive.some(i => f.s[i]! >= s))?.t ?? r.end;
+}
+
+/** 見せる区間（レースの秒）。ダイジェストは発走4秒、中盤5秒、第4コーナーからゴールまで */
+export function segments(r: Replay, watch: "digest" | "full"): [number, number][] {
+  if (watch === "full") return [[0, r.end]];
+  const last = timeAt(r, r.corner4), mid = Math.max(4, Math.min(last - 5, last / 2 - 2.5));
+  return [[0, 4], [mid, Math.min(last, mid + 5)], [last, r.end]];
+}
