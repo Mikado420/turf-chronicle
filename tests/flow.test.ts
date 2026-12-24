@@ -9,6 +9,7 @@ test("見せる走りは、結果を変えずに、急な加速・蛇行・重�
     for (const x of apply(world, { type: "close" }).races) {
       const r = replay(x)!, ok = r.alive.filter(i => r.status[i] === "ok"), end = Math.min(...ok.map(i => r.time[i]!));
       for (const i of ok) expect(Math.abs(smooth(r, r.time[i]!).s[i]! - r.D)).toBeLessThan(0.2); // ゴールの時刻は計算のまま
+      for (const e of r.events) if (e.type === "boxed") expect(e.t).toBeGreaterThan(end * 0.6);
       const P: { s: number[]; d: number[] }[] = []; for (let t = 10; t < end; t += 0.5) P.push(smooth(r, t));
       for (const i of ok) {
         let turns = 0, sign = 0, run = 0;
