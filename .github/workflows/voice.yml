@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           B=https://github.com/VOICEVOX/voicevox_core/releases/download/$V
           curl -sSfL $B/download-linux-x64 -o /tmp/download && chmod +x /tmp/download
           echo y | /tmp/download -o /tmp/vv --only onnxruntime dict
