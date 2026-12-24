@@ -1,5 +1,6 @@
-// 終わったレースを同じ種で走らせ直し、観戦で使う位置だけを取り出す（新しい動きは作らない）
+// 終わったレースを同じ種で走らせ直し、観戦で使う位置を取り出す。着順やタイムは計算のまま、見せる走りだけを flow.ts でなめらかに直す
 import { course, prepare, simulate, type SimEvent } from "../core/sim";
+import { flow } from "./flow";
 import type { WeekRace } from "./types";
 
 /** s と d の並びは 0 からの馬番。出ていない馬は NaN */
@@ -10,7 +11,7 @@ export interface Replay {
   frames: { t: number; s: number[]; d: number[] }[]; end: number;
 }
 
-export function replay(w: WeekRace): Replay | null {
+export function replay(w: WeekRace, plain = false): Replay | null { // plain=true は、直す前の計算どおりの位置（確認用）
   if (!w.input || !w.result) return null;
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const race = { ...w.race, going: w.going }, { runners, risk } = structuredClone(w.input);
@@ -20,11 +21,12 @@ export function replay(w: WeekRace): Replay | null {
   // 直線の長さは、向こう正面がある長い距離の形から取る
   const far = course({ ...race, distance: 4000 }).corners, at = (no: number) => far.find(x => x[0] === no)?.[1] ?? 0;
   const passed = (no: number, fallback: number) => { const m = c.corners.filter(x => x[0] === no).map(x => x[1]); return c.D - (m.length ? Math.min(...m) : fallback); };
-  const time = spread(res.time, 0), status = spread(res.status, "ok" as const), frames = res.trace!.map(f => ({ t: f.t, s: spread(f.s, NaN), d: spread(f.d, NaN) }));
+  const time = spread(res.time, 0), status = spread(res.status, "ok" as const), events = res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) }));
+  const raw = res.trace!.map(f => ({ t: f.t, s: spreadOut(spread(f.s, NaN), f.t), d: spread(f.d, NaN) })), frames = plain ? raw : flow(raw, { D: c.D, alive, time, status, events });
   return {
     D: c.D, left: c.left, ...(far.length ? { run: c.run, R: c.R, straight: Math.max(c.run, at(2) - at(3)) } : { run: c.D + 30, R: 60, straight: c.D + 90 }), // 直線だけのコースは、長い直線の輪として描く
     corner3: passed(3, Math.min(c.D, c.run + Math.PI * Math.max(0, c.R))), corner4: passed(4, 600),
-    alive, order: res.order.map(back), time, status, events: res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) })), frames,
+    alive, order: res.order.map(back), time, status, events, frames,
     end: Math.max(frames[frames.length - 1]!.t, ...alive.filter(i => status[i] === "ok").map(i => time[i]!)) + 1,
   };
 }
@@ -36,7 +38,7 @@ export function positions(r: Replay, t: number): { s: number[]; d: number[] } {
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m]!.t <= t) lo = m; else hi = m - 1; }
   const a = F[lo]!, b = F[lo + 1] ?? a, k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
   const mix = (x: number[], y: number[]) => x.map((v, i) => v + (y[i]! - v) * k);
-  return { s: spreadOut(mix(a.s, b.s), t), d: mix(a.d, b.d) };
+  return { s: mix(a.s, b.s), d: mix(a.d, b.d) };
 }
 
 const OPEN = 6; // 発走から、計算どおりの差に開くまでの秒
@@ -59,7 +61,7 @@ export function smooth(r: Replay, t: number): { s: number[]; d: number[]; v: num
     };
     const [x, w] = curve("s"); s.push(x); v.push(Math.max(0, w)); d.push(curve("d")[0]);
   }
-  return { s: spreadOut(s, t), d, v };
+  return { s, d, v };
 }
 
 /** 中止・落馬した時刻。まだ走っていれば null */
