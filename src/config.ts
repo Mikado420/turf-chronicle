@@ -17,7 +17,13 @@ export const CONFIG = {
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
   body: { male: 480, female: 455, sd: 14 },
   market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5, noise: 0.15, femaleOff: 0.9, refresh: 4, firstMax: 3000 },
-  rivals: { total: 600, byAge: { 2: 100, 3: 170, 4: 330 }, minGap: 3, legendRunsPerYear: 6, legendShare: { 1: 0.8, 2: 0.5, 3: 0.2 } as Record<number, number>, fillLevel: 72 },
+  rivals: { total: 600, byAge: { 2: 100, 3: 170, 4: 330 }, minGap: 3, legendRunsPerYear: 6, legendShare: { 1: 0.8, 2: 0.5, 3: 0.2 } as Record<number, number>, fillLevel: 72,
+    levels: [["G3", 0.6], ["G2", 0.28], ["G1", 0.12]] as [string, number][], levelSd: 3, legendSd: 3, dirt: 0.35, lastAge: 8,
+    centers: [1200, 1600, 2000, 2400, 3000], centerTurf: [0.2, 0.27, 0.3, 0.15, 0.08], centerDirt: [0.3, 0.4, 0.3, 0, 0], reach: 400,
+    pref: [0.25, 0.35, 0.32, 0.08], prefJitter: 0.3, offSurface: [0.7, 0.92], femaleTail: 0.4, // pref=追込・差し・先行・逃げ
+    fit: 0.95, maxFatigue: 45, minField: 8, fieldFill: 0.8, legendTry: { 1: 1, 2: 0.2, 3: 0.08 } as Record<number, number>, legendReserve: { until: 47, runs: 2 } }, // legendTry=名馬がその格に出ようとする割合。legendReserve=年末のGⅠのために、その週までは残しておく出走数
+  hint: { count: [4, 6], tired: 50, wave: 1 }, scratchNotice: [20, 120], scratchRest: 3, biasSd: 1.3,
+  margins: [[0.02, "ハナ"], [0.05, "アタマ"], [0.08, "クビ"], [0.13, "1/2"], [0.18, "3/4"], [0.22, "1"]] as [number, string][], marginStep: 0.17, marginMax: 10,
   goingRate: { base: [0.70, 0.18, 0.08, 0.04], wet: [0.55, 0.27, 0.12, 0.06], wetMonths: [6, 7, 9] },
   conditionRaces: [["中山", "turf", "outer", 1200], ["東京", "turf", "single", 1600], ["中山", "turf", "inner", 2000], ["東京", "turf", "single", 2400], ["中山", "dirt", "single", 1200], ["東京", "dirt", "single", 1400], ["中山", "dirt", "single", 1800]] as [string, "turf" | "dirt", string, number][],
   conditionPrize: { maiden: 600, c1: 800, c2: 1200, c3: 1800 } as Record<string, number>,

@@ -1,0 +1,101 @@
+import { CONFIG } from "../config";
+import { raceById, rank } from "../core/calendar";
+import { injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
+import { placesOf, prize } from "../core/money";
+import { prepare, simulate } from "../core/sim";
+import type { Note, RunRecord } from "../core/types";
+import { planWeek } from "./entries";
+import { newYear } from "./rivals";
+import { absWeek, seeded } from "./seed";
+import type { RaceResult, WeekRace, World } from "./types";
+
+const NOTES: Note[] = ["bleed", "fib", "demoted", "bump", "hampered", "boxed", "late", "shoe"]; // 重い順。stop と fall は status に入る
+
+/** 前の馬との秒差を着差の文字にする */
+export function marginText(sec: number): string {
+  const M = CONFIG.margins, m = M.find(x => sec < x[0]);
+  if (m) return m[1];
+  const n = 2 + Math.floor((sec - M[M.length - 1]![0]) / CONFIG.marginStep + 1e-9);
+  return n > CONFIG.marginMax ? "大差" : String(n);
+}
+
+/** 取消・除外を抜いて走らせ、番号を元の馬番に戻す。抜けた馬は order に入らず place が null */
+export function runRace(w: WeekRace, world: World): RaceResult {
+  const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
+  const horses = alive.map(i => world.horses[w.entries[i]!.horseId]!);
+  const runners = horses.map((h, k) => toRunner(h, w.race, world.year, world.week, w.entries[alive[k]!]!.weight));
+  const res = simulate(prepare(runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk: horses.map(stopRisk) });
+  const spread = <T>(v: T[], empty: () => T): T[] => { const a = Array.from({ length: n }, empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
+  const back = (k: number) => alive[k]!;
+
+  const margin: string[] = Array(alive.length).fill("");
+  let slowest = 0;
+  res.order.forEach((k, at) => {
+    if (res.status[k] !== "ok") return;
+    const t = res.time[k]!, prev = res.order[at - 1];
+    if (prev !== undefined) margin[k] = res.ties.some(x => x[0] === prev && x[1] === k) ? "同着" : res.inquiry?.demoted && k === res.inquiry.by ? "降着" : marginText(Math.max(0, t - slowest));
+    slowest = Math.max(slowest, t);
+  });
+  const ok = alive.map((_, k) => k).filter(k => res.status[k] === "ok"), last3fRank = alive.map((_, k) => res.status[k] === "ok" ? 1 + ok.filter(j => res.last3f[j]! < res.last3f[k]!).length : 0);
+  return {
+    order: res.order.map(back), place: spread(placesOf(res), () => null), time: spread(res.time, () => 0), margin: spread(margin, () => ""),
+    last3f: spread(res.last3f, () => 0), last3fRank: spread(last3fRank, () => 0), corners: spread(alive.map((_, k) => res.pos.map(p => p[k]!)), () => []),
+    status: spread(res.status, () => "ok"), events: res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) })),
+    inquiry: res.inquiry && { ...res.inquiry, i: back(res.inquiry.i), by: back(res.inquiry.by) }, ties: res.ties.map(([a, b]) => [back(a), back(b)]),
+  };
+}
+
+/** 結果を全馬に反映する（成績・賞金・疲れ・ケガ・優先出走権） */
+export function finishRace(w: WeekRace, world: World, result: RaceResult): void {
+  w.result = result;
+  const { race } = w, abs = absWeek(world), r = seeded(w.seed, "finish"), I = CONFIG.injury;
+  const best = Math.min(...result.order.filter(i => result.place[i] === 1).map(i => result.time[i]!));
+  w.entries.forEach((e, i) => {
+    const h = world.horses[e.horseId]!, out = w.scratched.includes(i) ? "scratch" : w.excluded.includes(i) ? "exclude" : null;
+    const status: RunRecord["status"] = out ?? result.status[i]!, place = result.place[i]!;
+    const note = NOTES.find(k => k === "demoted" ? result.inquiry?.demoted && demotedHorse(result) === i : result.events.some(x => x.i === i && x.type === k));
+    h.records.push({
+      raceId: race.id, name: race.name, grade: race.grade, year: world.year, week: world.week, surface: race.surface, distance: race.distance, place, status,
+      margin: place ? Math.max(0, result.time[i]! - best) : 0, corners: result.corners[i]!, last3f: result.last3f[i]!, last3fRank: result.last3fRank[i]!,
+      ...(status === "ok" && note && { note }),
+    });
+    h.rights = h.rights.filter(x => x !== race.id);
+    if (h.nextRace === race.id) delete h.nextRace;
+    if (out) { h.restUntil = Math.max(h.restUntil, abs + CONFIG.scratchRest); return; }
+
+    const stopped = status !== "ok", injury = injuryAfterRace(h, stopped, r); // 疲れを足す前の値で決める
+    let rest = injury.rest;
+    if (injury.type === "retire") h.retired = true;
+    if (result.events.some(x => x.i === i && x.type === "bleed")) rest = Math.max(rest, I.bleedRest[Math.min(h.bleedCount++, I.bleedRest.length - 1)]!);
+    if (result.events.some(x => x.i === i && x.type === "fib")) rest = Math.max(rest, I.fibRest);
+    if (rest) h.restUntil = Math.max(h.restUntil, abs + rest);
+    h.fatigue += rank(race.grade) === 1 ? CONFIG.fatigue.runG1 : CONFIG.fatigue.run;
+    h.lastRun = abs;
+    if (place) {
+      h.earnings += prize(race.prize1, place, 0).gross;
+      if (race.trial && place <= race.trial.top && !h.rights.includes(race.trial.race)) h.rights.push(race.trial.race);
+    }
+  });
+}
+/** 降着になった馬＝不利を与えた側 */
+const demotedHorse = (x: RaceResult) => x.inquiry!.by;
+
+/** 全馬を、次の週の初めの状態に進める（年と週の数字は変えない） */
+export function stepWorld(world: World): void {
+  const next = absWeek(world) + 1, r = seeded(world.seed, next, "step");
+  for (const h of Object.values(world.horses)) if (!h.retired) stepWeek(h, next, gapToNext(world, h), r);
+}
+/** 次走までの週。愛馬で次走がなければ長い休み、ライバルは次走を決めていないので 0 */
+function gapToNext(world: World, h: World["horses"][string]): number {
+  if (h.kind !== "player") return 0;
+  const race = h.nextRace && raceById(h.nextRace);
+  return race ? (race.week - world.week + 52) % 52 : 52;
+}
+
+/** 倍率なしで1週を終え、次の週へ進める（世界を温めるときと検査に使う） */
+export function autoWeek(world: World, races = planWeek(world)): WeekRace[] {
+  for (const w of races) finishRace(w, world, runRace(w, world));
+  stepWorld(world);
+  if (world.week >= 52) newYear(world); else world.week++;
+  return races;
+}
