@@ -18,11 +18,12 @@ export function replay(w: WeekRace): Replay | null {
   const spread = <T>(v: ArrayLike<T>, empty: T): T[] => { const a = Array<T>(n).fill(empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
   const c = course(race), back = (k: number) => alive[k]!;
   // 直線の長さは、向こう正面がある長い距離の形から取る
-  const far = course({ ...race, distance: 4000 }).corners, at = (no: number) => far.find(x => x[0] === no)![1];
+  const far = course({ ...race, distance: 4000 }).corners, at = (no: number) => far.find(x => x[0] === no)?.[1] ?? 0;
   const passed = (no: number, fallback: number) => { const m = c.corners.filter(x => x[0] === no).map(x => x[1]); return c.D - (m.length ? Math.min(...m) : fallback); };
   const time = spread(res.time, 0), status = spread(res.status, "ok" as const), frames = res.trace!.map(f => ({ t: f.t, s: spread(f.s, NaN), d: spread(f.d, NaN) }));
   return {
-    D: c.D, run: c.run, R: c.R, left: c.left, straight: Math.max(c.run, at(2) - at(3)), corner3: passed(3, c.run + Math.PI * c.R), corner4: passed(4, 600),
+    D: c.D, left: c.left, ...(far.length ? { run: c.run, R: c.R, straight: Math.max(c.run, at(2) - at(3)) } : { run: c.D + 30, R: 60, straight: c.D + 90 }), // 直線だけのコースは、長い直線の輪として描く
+    corner3: passed(3, Math.min(c.D, c.run + Math.PI * Math.max(0, c.R))), corner4: passed(4, 600),
     alive, order: res.order.map(back), time, status, events: res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) })), frames,
     end: Math.max(frames[frames.length - 1]!.t, ...alive.filter(i => status[i] === "ok").map(i => time[i]!)) + 1,
   };
@@ -44,6 +45,21 @@ function spreadOut(s: number[], t: number): number[] {
   if (t >= OPEN) return s;
   const run = s.filter(v => !Number.isNaN(v)).sort((a, b) => a - b), mid = run[run.length >> 1] ?? 0, k = Math.max(0, t) / OPEN;
   return s.map(v => (v > mid ? mid + (v - mid) * k : v));
+}
+
+/** 3Dと観戦用の、なめらかな位置と速さ。0.5秒ごとの点を曲線でつなぎ、ゴールのあとはそのまま走らせる */
+export function smooth(r: Replay, t: number): { s: number[]; d: number[]; v: number[] } {
+  const F = r.frames, n = F.length, step = F[1]!.t - F[0]!.t, u = (t - F[0]!.t) / step, i = Math.min(n - 1, Math.max(0, Math.floor(u)));
+  const at = (k: number) => F[Math.min(n - 1, Math.max(0, k))]!, s: number[] = [], d: number[] = [], v: number[] = [];
+  for (let h = 0; h < F[0]!.s.length; h++) {
+    if (u >= n - 1) { const last = at(n - 1).s[h]!, w = Math.max(0, last - at(n - 2).s[h]!) / step; s.push(last + w * (t - at(n - 1).t)); d.push(at(n - 1).d[h]!); v.push(w); continue; }
+    const curve = (key: "s" | "d") => {
+      const p0 = at(i - 1)[key][h]!, p1 = at(i)[key][h]!, p2 = at(i + 1)[key][h]!, p3 = at(i + 2)[key][h]!, k = Math.max(0, u - i), m1 = i ? (p2 - p0) / 2 : 0, m2 = i + 2 < n ? (p3 - p1) / 2 : p2 - p1, a = 2 * p1 - 2 * p2 + m1 + m2, b = -3 * p1 + 3 * p2 - 2 * m1 - m2;
+      return [((a * k + b) * k + m1) * k + p1, u < 0 ? 0 : ((3 * a * k + 2 * b) * k + m1) / step] as const;
+    };
+    const [x, w] = curve("s"); s.push(x); v.push(Math.max(0, w)); d.push(curve("d")[0]);
+  }
+  return { s: spreadOut(s, t), d, v };
 }
 
 /** 中止・落馬した時刻。まだ走っていれば null */

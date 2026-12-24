@@ -1,4 +1,5 @@
 // 画面に渡す形。隠す値（能力、個性、調子、疲れ、成長）はここで言葉と評価に変える
+import coats from "../data/coats.json";
 import lines from "../data/lines.json";
 import names from "../data/names.json";
 import { ageOf, raceById, wins } from "../core/calendar";
@@ -7,6 +8,13 @@ import type { Horse, Race } from "../core/types";
 import { choices, type Reason } from "./next";
 import { absWeek, mix } from "./seed";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
+
+// 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
+const COAT_RATE: [string, number][] = [["鹿毛", 0.47], ["栗毛", 0.72], ["黒鹿毛", 0.86], ["青鹿毛", 0.915], ["青毛", 0.925], ["栃栗毛", 0.93], ["芦毛", 1]];
+export function coatOf(h: Horse): string {
+  const u = (mix(h.id, "coat") % 10007) / 10007;
+  return (h.kind === "legend" && (coats as Record<string, string>)[h.name]) || COAT_RATE.find(c => u < c[1])![0];
+}
 
 type Text = string | string[];
 const pick = (v: Text, ...seed: (string | number)[]): string => (Array.isArray(v) ? v[(mix(...seed) >>> 0) % v.length]! : v);
@@ -29,7 +37,7 @@ export function horseView(world: World, h: Horse, full = false): HorseView {
   const mine = !!h.ownerId && world.owners.some(o => o.id === h.ownerId);
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageOf(h, world.year), style: STYLES[Math.min(3, Math.round(h.pref))]!, body: h.body, bodyDiff: h.bodyDiff,
-    coat: (((mix(h.id, "coat") >>> 0) % 3) + 1) as 1 | 2 | 3, records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
   };
   if (!full && !mine) return view;
   const s = statsNow(h, world.year, world.week);

@@ -1,0 +1,28 @@
+/* 中継の画面（企画書10章）。書体は M PLUS 1p・Barlow Condensed・Michroma */
+.live { position: absolute; inset: 0; overflow: hidden; background: #101a14; color: #fff; font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; font-weight: 700; text-shadow: 0 1px 3px #000c; }
+.live canvas.film { position: absolute; inset: 0; width: 844px; height: 390px; display: block; }
+.live .num { font-family: "Barlow Condensed", sans-serif; font-weight: 600; }
+.live .band { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: linear-gradient(#0a141000, #0a1410c9 48%, #0a1410ee); }
+.live .band > * { position: absolute; }
+.live .title { left: 44px; bottom: 14px; width: 130px; text-align: center; font-size: 14px; line-height: 19px; font-weight: 500; white-space: nowrap; }
+.live .title .num { font-size: 23px; line-height: 25px; }
+.live .title small, .live .last small { font-size: 11.5px; }
+.live .picks { left: 186px; bottom: 13px; display: grid; gap: 3px; }
+.live .picks div { display: grid; grid-template-columns: 17px 25px 20px 38px; align-items: center; height: 21px; font-size: 13px; }
+.live .picks .n, .live .goal .n { font-family: Michroma, sans-serif; font-weight: 400; text-shadow: none; height: 20px; line-height: 20px; text-align: center; font-size: 11.5px; }
+.live .picks .n, .live .goal .n { color: #fff; }
+.live .picks .num { font-size: 17px; text-align: right; }
+.live .cue { position: absolute; left: 90px; right: 90px; text-align: center; font-size: 17px; line-height: 24px; pointer-events: none; }
+.live .last { position: absolute; bottom: 14px; line-height: 30px; font-size: 14px; white-space: nowrap; }
+.live .last .num { font-size: 30px; }
+.live .tools { position: absolute; right: 14px; top: 10px; display: flex; gap: 6px; }
+.stage .live .tools button { height: 30px; padding: 0 11px; font: 700 12px/30px "M PLUS 1p", sans-serif; color: #fff; background: #0009; border-radius: 4px; }
+.stage .live .tools button.on { background: #fff; color: #10213c; }
+.live .card { position: absolute; left: 44px; top: 24px; padding: 7px 18px 8px; text-align: center; background: linear-gradient(100deg, #4b3a1ae6, #6a5526d9); border: solid #d9b566; border-width: 2px 0; line-height: 20px; font-size: 12.5px; font-weight: 500; }
+.live .card b { display: block; font-size: 23px; line-height: 30px; }
+.live .card b i { font: 600 17px "Barlow Condensed", sans-serif; margin-left: 5px; }
+.live .news { position: absolute; left: 44px; top: 14px; background: #0a1410c9; border-left: 4px solid #ef5350; padding: 3px 12px; font-size: 13px; line-height: 21px; }
+.live .goal { position: absolute; left: 44px; top: 54px; width: 268px; background: #0a1410d6; border-top: 2px solid #d9b566; padding: 6px 10px 8px; }
+.live .goal div { display: grid; grid-template-columns: 26px 28px 1fr auto; align-items: center; height: 25px; font-size: 14px; white-space: nowrap; }
+.live .goal .num { font-size: 17px; }
+.live .wait { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #101a14; font-size: 16px; }

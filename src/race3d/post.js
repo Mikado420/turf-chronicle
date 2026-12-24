@@ -1,0 +1,46 @@
+// 画面全体の仕上げ：奥行きのぼけ、流し撮り、光のにじみ、光条、色の調整。重い処理は小さい絵で行う。
+import * as T from 'three';
+const VS='out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const DEP=`uniform highp sampler2D tD;uniform mat4 uIV;uniform vec4 uCs,uGrd;uniform vec3 uCam;uniform vec3 uDf;   // uDf: ピントの距離, ぼけの強さ, 上限
+vec3 wpos(vec2 u,float z){vec4 p=uIV*vec4(u*2.-1.,z*2.-1.,1.);return p.xyz/p.w;}
+float coc(vec3 w){float d=distance(w,uCam);return clamp((d-uDf.x)/d*uDf.y,0.,1.);}`;
+export class Post{
+  constructor(r){this.r=r;this.sm=Post.small(r);const m=this.mt=(fs,u)=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false}),V=v=>({value:v});this.sc=new T.Scene();this.q=new T.Mesh(new T.PlaneGeometry(2,2));this.q.frustumCulled=false;this.sc.add(this.q);this.cam=new T.Camera();
+    const s=this.s={tD:V(null),uIV:V(new T.Matrix4()),uPV:V(new T.Matrix4()),uCs:V(new T.Vector4()),uGrd:V(new T.Vector4()),uCam:V(new T.Vector3()),uDf:V(new T.Vector3(10,0,1))};
+    // 1/4 に縮める。aには奥のぼけ具合
+    this.dn=m(`in vec2 v;uniform sampler2D tC;uniform vec2 px;${DEP}void main(){vec3 c=vec3(0.);float w=0.,k=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;vec2 u=v+o*px;vec3 q=min(texture(tC,u).rgb,vec3(12.));float a=uDf.y>0.?coc(wpos(u,texture(tD,u).r)):0.;float g=.02+a;c+=q*g;w+=g;k+=a*.25;}gl_FragColor=vec4(c/w,k);}`,{tC:V(null),px:V(new T.Vector2()),...s});
+    this.bk=m(`in vec2 v;uniform sampler2D tC;uniform vec2 px;uniform float uR;void main(){vec4 c0=texture(tC,v);vec3 s=c0.rgb*(.05+c0.a);float w=.05+c0.a;for(int i=1;i<17;i++){float a=float(i)*2.39996,r=sqrt(float(i)/16.);vec4 c=texture(tC,v+vec2(cos(a),sin(a))*r*uR*px);float g=c.a*(1.+.35*min(dot(c.rgb,vec3(.33)),4.));s+=c.rgb*g;w+=g;}gl_FragColor=vec4(s/w,c0.a);}`,{tC:V(null),px:V(new T.Vector2()),uR:V(5)});
+    this.bl=m(`in vec2 v;uniform sampler2D tC;uniform vec2 px;void main(){gl_FragColor=texture(tC,v)*.227+(texture(tC,v+px*1.385)+texture(tC,v-px*1.385))*.316+(texture(tC,v+px*3.231)+texture(tC,v-px*3.231))*.0703;}`,{tC:V(null),px:V(new T.Vector2())});
+    this.b1=m(`in vec2 v;uniform sampler2D tC;uniform vec2 px;uniform float uTh;vec3 g(vec2 o){vec3 c=texture(tC,v+o*px).rgb;float l=max(c.r,max(c.g,c.b));return c*max(l-uTh,0.)/max(l,1e-3);}void main(){vec3 c=g(vec2(0.))*.16;for(int i=0;i<6;i++){float a=float(i)*1.0472;c+=g(vec2(cos(a),sin(a))*3.0)*.085;}for(int i=0;i<6;i++){float a=float(i)*1.0472+.52;c+=g(vec2(cos(a),sin(a))*6.4)*.055;}gl_FragColor=vec4(c,1.);}`,{tC:V(null),px:V(new T.Vector2()),uTh:V(1.1)});
+    this.ry=m(`in vec2 v;uniform sampler2D tC;uniform highp sampler2D tD;uniform vec2 uSp;void main(){vec2 d=(uSp-v)*.055;vec3 s=vec3(0.);float w=1.;vec2 u=v+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*4375.5);for(int i=0;i<18;i++){if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float sky=step(.99999,texture(tD,u).r);s+=min(texture(tC,u).rgb,vec3(6.))*sky*w;}w*=.93;u+=d;}float f=exp(-dot(uSp-v,uSp-v)*2.2);gl_FragColor=vec4(s/11.*f,1.);}`,{tC:V(null),tD:s.tD,uSp:V(new T.Vector2())});
+    this.fin=m(`in vec2 v;uniform sampler2D tC,tB,tL1,tL2,tR;uniform mat4 uPV;uniform float uShp,uMb,uBl,uRy,uTm,uGr,uVg,uAs;uniform vec3 uLo,uHi;uniform vec2 uSc;${DEP}
+float bg(vec3 w){float k=abs(w.x)-uCs.x,d=k>0.?length(vec2(k,w.z))-uCs.y:abs(w.z)-uCs.y,h=w.y-(uGrd.z+uGrd.x*w.x+uGrd.y*w.z);return max(max(step(h,.07),smoothstep(.85,.45,d)),smoothstep(uCs.z-.7,uCs.z-.1,d));}
+void main(){vec3 c=texture(tC,v).rgb;if(uShp>0.){vec2 e=1./vec2(textureSize(tC,0));vec3 a=texture(tC,v+vec2(e.x,0.)).rgb,b=texture(tC,v-vec2(e.x,0.)).rgb,d=texture(tC,v+vec2(0.,e.y)).rgb,f=texture(tC,v-vec2(0.,e.y)).rgb,mn=min(c,min(min(a,b),min(d,f))),mx=max(c,max(max(a,b),max(d,f)));vec3 k=1./(1.+mx);float l=max(max(mx.r,mx.g),mx.b)/(1.+max(max(mx.r,mx.g),mx.b)),lo=min(min(mn.r,mn.g),mn.b);float w=-uShp*sqrt(clamp(min(lo,1.-l)/max(l,1e-3),0.,1.));c=clamp((c+(a+b+d+f)*w)/(1.+4.*w),mn*.9,mx*1.05);}float z=texture(tD,v).r;vec3 w=wpos(v,z);
+ if(uMb>0.){float b=bg(w);if(b>.01){vec4 p=uPV*vec4(w,1.);vec2 d=(p.xy/p.w*.5+.5-v)*uMb*b;float l=length(d*vec2(uAs,1.));d*=min(1.,.045/max(l,1e-5));if(l>.0012){vec3 s=c;float n=1.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5;for(int i=0;i<6;i++){vec2 u=v+d*((float(i)+.5+j)/6.-.5);float q=bg(wpos(u,texture(tD,u).r));s+=min(texture(tC,u).rgb,vec3(8.))*q;n+=q;}c=s/n;}}}
+ float k=uDf.y>0.?smoothstep(.12,.75,coc(w)):0.;if(k>0.)c=mix(c,texture(tB,v).rgb,k*uDf.z);
+ c+=(texture(tL1,v).rgb*.6+texture(tL2,v).rgb*.75)*uBl+texture(tR,v).rgb*uRy;
+ vec2 q=(v-.5)*vec2(min(uAs,1.9)*.62,1.);c*=1.-uVg*dot(q,q)*1.5;
+ float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSc.x);c*=mix(uLo,uHi,smoothstep(.02,.75,l));c=pow(max(c*uSc.y,0.),vec3(1.06))*1.03;
+ gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+ float g=fract(sin(dot(gl_FragCoord.xy+fract(uTm)*91.7,vec2(12.9898,78.233)))*43758.5)-.5;gl_FragColor.rgb+=g*uGr*(1.2-dot(gl_FragColor.rgb,vec3(.33)));}`,{tC:V(null),tB:V(null),tL1:V(null),tL2:V(null),tR:V(null),uShp:V(0),uMb:V(0),uBl:V(.1),uRy:V(0),uTm:V(0),uGr:V(.02),uVg:V(.2),uAs:V(1),uLo:V(new T.Vector3(1,1,1)),uHi:V(new T.Vector3(1,1,1)),uSc:V(new T.Vector2(1,1)),...s});
+    const rt=()=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false});this.A=rt();this.B=rt();this.L1=rt();this.L1b=rt();this.L2=rt();this.L2b=rt();this.R=rt();this.R2=rt();this.pv=new T.Matrix4();this.v4=new T.Vector4();this.sun=new T.Vector3()}
+  /** 明るさを小さい形式（1画素4バイト）で記録できる端末か */
+  static small(r){if(!r.extensions.has('EXT_color_buffer_float'))return false;const g=r.getContext(),t=g.createRenderbuffer(),f=g.createFramebuffer();g.bindRenderbuffer(g.RENDERBUFFER,t);g.renderbufferStorageMultisample(g.RENDERBUFFER,4,g.R11F_G11F_B10F,8,8);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.RENDERBUFFER,t);const ok=g.checkFramebufferStatus(g.FRAMEBUFFER)==g.FRAMEBUFFER_COMPLETE;g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindRenderbuffer(g.RENDERBUFFER,null);g.deleteFramebuffer(f);g.deleteRenderbuffer(t);r.resetState();return ok}
+  /** w,h=3Dの絵の大きさ, W,H=画面の大きさ。描き込み先は2つまで取っておき、行き来しても作り直さない */
+  size(w,h,ms,W=w,H=h){const k=w+'x'+h+'x'+ms;this.pool||(this.pool=[]);if(this.W!=W||this.H!=H){this.W=W;this.H=H;this.drop();const S=(t,k)=>t.setSize(Math.max(2,Math.round(W/k)),Math.max(2,Math.round(H/k)));for(const t of[this.A,this.B])S(t,4);for(const t of[this.L1,this.L1b,this.R,this.R2])S(t,8);for(const t of[this.L2,this.L2b])S(t,32)}
+    let e=this.pool.find(q=>q.k==k);if(this.M&&e&&e.m==this.M)return;if(e)this.pool.splice(this.pool.indexOf(e),1);else{while(this.pool.length>1){const o=this.pool.pop().m;o.depthTexture.dispose();o.dispose()}const d=new T.DepthTexture(w,h,T.UnsignedInt248Type);d.format=T.DepthStencilFormat;e={k,m:new T.WebGLRenderTarget(w,h,{...(this.sm?{type:T.UnsignedInt101111Type,format:T.RGBFormat,internalFormat:'R11F_G11F_B10F'}:{type:T.HalfFloatType}),samples:ms,stencilBuffer:true,depthTexture:d})};this.made=(this.made||0)+1}
+    this.pool.unshift(e);this.M=e.m}
+  drop(){for(const{m}of this.pool){m.depthTexture.dispose();m.dispose()}this.pool=[];this.M=null}
+  pass(m,o,u={}){for(const k in u)m.uniforms[k].value=u[k];this.q.material=m;this.r.setRenderTarget(o);this.r.render(this.sc,this.cam)}
+  /** o: {time:色と強さ, dof:[ピント距離,強さ,上限], mb:流し撮り, sun:太陽の向き, cs, grd, shafts} */
+  render(scene,cam,o){const r=this.r,M=this.M,s=this.s,P=(t)=>new T.Vector2(1/t.width,1/t.height),g=o.look;r.setRenderTarget(M);r.render(scene,cam);this.calls=r.info.render.calls;this.tris=r.info.render.triangles;
+    s.tD.value=M.depthTexture;s.uIV.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);s.uCs.value.copy(o.cs);s.uGrd.value.copy(o.grd);s.uCam.value.setFromMatrixPosition(cam.matrixWorld);s.uDf.value.set(...o.dof);
+    this.pass(this.dn,this.A,{tC:M.texture,px:P(M)});let B=this.A;if(o.dof[1]>0){this.pass(this.bk,this.B,{tC:this.A.texture,px:P(this.A),uR:o.bokeh||4});B=this.B}
+    this.pass(this.b1,this.L1b,{tC:this.A.texture,px:P(this.A).multiplyScalar(.8),uTh:g.th});this.pass(this.b1,this.L1,{tC:this.L1b.texture,px:P(this.L1b).multiplyScalar(.42),uTh:0});this.pass(this.b1,this.L2b,{tC:this.L1.texture,px:P(this.L1).multiplyScalar(.85),uTh:0});this.pass(this.b1,this.L2,{tC:this.L2b.texture,px:P(this.L2b).multiplyScalar(.42),uTh:0});
+    // 光条：太陽が画面の近くにあるときだけ
+    let ry=0;const v=this.sun.copy(o.sun).multiplyScalar(1000).add(s.uCam.value).project(cam),f=o.sun.dot(cam.getWorldDirection(new T.Vector3()));if(g.ray&&f>.1){const e=Math.max(Math.abs(v.x),Math.abs(v.y));ry=g.ray*Math.max(0,1-Math.max(0,e-.9)/.9);if(ry>.01){this.pass(this.ry,this.R2,{tC:this.A.texture,uSp:new T.Vector2(v.x*.5+.5,v.y*.5+.5)});this.pass(this.bl,this.R,{tC:this.R2.texture,px:P(this.R2)})}}
+    const u=this.fin.uniforms;u.uPV.value.copy(this.has?this.pv:cam.projectionMatrix);if(!this.has)u.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);u.uLo.value.set(...g.lo);u.uHi.value.set(...g.hi);u.uSc.value.set(g.sat,1);
+    this.pass(this.fin,null,{tC:M.texture,tB:B.texture,tL1:this.L1.texture,tL2:this.L2.texture,tR:this.R.texture,uShp:this.shp||0,uMb:this.has?o.mb:0,uBl:g.bloom,uRy:ry,uTm:o.t,uGr:g.grain,uVg:g.vig,uAs:M.width/M.height});this.pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.has=true}
+}

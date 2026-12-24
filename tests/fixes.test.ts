@@ -4,7 +4,9 @@ import { betLimit, settle } from "../src/core/money";
 import { prepare, rng, simulate, type SimRace } from "../src/core/sim";
 import { field } from "../src/core/sim/field.js";
 import type { Odds } from "../src/core/sim";
-import { positions, replay } from "../src/game/replay";
+import { positions, replay, smooth } from "../src/game/replay";
+import { RACES } from "../src/core/calendar";
+import { venue } from "../src/race3d/venues";
 import { autoYear } from "../src/ui/auto";
 import { openScene } from "../src/ui/scenes";
 
@@ -39,5 +41,30 @@ test("払い戻しは、賭けた枚数×倍率と1枚もずれない", () => {
   for (let x = 11; x < 3000; x++) for (const amount of [10, 100, 330]) {
     const od = { places: 3, win: [x / 10], place: [x / 10], quinella: {} } as unknown as Odds;
     expect(settle([{ type: "win", horses: [0], amount }], [1], od)[0]!.pay).toBe((amount / 10) * x);
+  }
+});
+
+test("3Dの位置は計算と同じ：ゴールの順と時刻がずれない", () => {
+  const w = openScene("レース")!.world!;
+  for (const race of w.races) {
+    const r = replay(race);
+    if (!r) continue;
+    for (const i of r.alive.filter(k => r.status[k] === "ok")) {
+      const a = smooth(r, r.time[i]!).s[i]!;
+      expect(Math.abs(a - r.D)).toBeLessThan(0.6);
+    }
+    for (let t = 8; t < r.end - 1; t += 0.7) {
+      const a = positions(r, t), b = smooth(r, t);
+      for (const i of r.alive) { expect(Math.abs(a.s[i]! - b.s[i]!)).toBeLessThan(2); expect(Math.abs(a.d[i]! - b.d[i]!)).toBeLessThan(0.4); }
+    }
+  }
+});
+
+test("全176レースに、3Dの競馬場の設定がある", () => {
+  for (const race of RACES) {
+    const v = venue(race);
+    expect((v.lap - 2 * v.st) / (2 * Math.PI)).toBeGreaterThan(60);
+    expect(v.w).toBeGreaterThan(race.max * 1.15);
+    expect(v.dir).toBe(race.direction === "right" ? -1 : 1);
   }
 });

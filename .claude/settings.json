@@ -18,7 +18,11 @@
       "Read(./src/data/*.json)",
       "Read(./src/ui/base.css)",
       "Read(./src/core/sim/*.js)",
-      "Read(./node_modules/**)"
+      "Read(./node_modules/**)",
+      "Read(./src/race3d/horses.js)",
+      "Read(./src/race3d/track.js)",
+      "Read(./src/race3d/post.js)",
+      "Read(./src/race3d/assets/**)"
     ]
   },
   "env": {

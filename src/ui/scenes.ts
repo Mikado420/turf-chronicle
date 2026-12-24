@@ -78,13 +78,15 @@ export function openScene(name: string): Scene | null {
     return { screen: "game", world };
   }
   if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "レース", "結果", "結果-レース"].includes(name)) return null;
-  const wk = Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || undefined);
+  const only = new URLSearchParams(location.search).get("race"), wk = only ? RACES.find(r => r.id === only)?.week ?? 0 : Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || undefined);
+  if (only) world.races = world.races.filter(w => w.race.id === only); // ?race=番号 で、見たいレースだけにする
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
-  world.marks[id] = { [own]: "○", 2: "◎", 10: "▲", 0: "△" };
+  const third = Math.min(10, main.entries.length - 1);
+  world.marks[id] = { [own]: "○", 2: "◎", [third]: "▲", 0: "△" };
   if (name === "予想") return { screen: "game", world, start: { detail: 4 } };
   const bet = (type: "win" | "quinella", horses: number[]) => ({ type, horses, amount: 100 });
-  world.bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, 10])];
+  world.bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, third])];
   if (name === "予想-買い目") return { screen: "game", world };
   if (name !== "予想-取消") return afterClose(name, world);
   world.bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, 3])];
@@ -104,8 +106,8 @@ function afterClose(name: string, world: World): Scene {
   if (name === "レース") for (const x of w.races.slice(0, -1)) w = apply(w, { type: "watch", raceId: x.race.id, watch: "skip" });
   w = apply(w, { type: "run" });
   if (name === "レース") {
-    const at = new URLSearchParams(location.search).get("at");
-    return { screen: "game", world: w, race: at === null ? {} : { at: Number(at) } };
+    const q = new URLSearchParams(location.search), at = q.get("at"), cam = q.get("cam") as RaceStart["cam"];
+    return { screen: "game", world: w, race: { ...(at !== null && { at: Number(at) }), ...(cam && { cam }) } };
   }
   w = apply(w, { type: "shown" });
   return { screen: "game", world: w, result: name === "結果-レース" ? { race: w.races.length - 1 } : {} };

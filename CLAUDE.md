@@ -10,6 +10,7 @@
 - 隠す値（peak、traits、wave、fatigue、growth）を画面に渡さない。渡してよいのは `HorseView` だけ。
 - 画面は `src/ui/samples/*.html` を写してから中身を差し込む。CSSは `base.css` にそろっている。足りない分だけ `src/ui/extra.css` に書く。
 - 企画書（`docs/spec`）は、迷ったときに `00-目次.md` から該当の節だけ検索して読む。【決定】は変えない。
+- 3D（`src/race3d`）の `horses.js` `track.js` `post.js` は完成品で1行が長い。開かずに `README.md` を見る。動きは作らず、位置は `game/replay.ts` の `smooth` だけを使う。
 - 実在の写真、ロゴ、勝負服、騎手名は使わない。
 
 ## 進め方

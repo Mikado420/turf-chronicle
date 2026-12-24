@@ -7,18 +7,31 @@ const FRAME = [["#fff", "#222"], ["#222", "#fff"], ["#d0021b", "#fff"], ["#1f5fd
 export interface Dot { n: number; frame: number; mine: boolean }
 const OUT = 2.5, ZOOM = 50; // 内柵からの距離は見やすいように広げる
 
-function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, h: Dot, out: boolean) {
+function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, h: Dot, out: boolean, font = "sans-serif") {
   const [bg, fg] = FRAME[h.frame - 1]!;
   g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
   g.fillStyle = out ? "#999" : bg; g.fill();
-  g.lineWidth = 1; g.strokeStyle = "#333"; g.stroke();
-  g.fillStyle = out ? "#fff" : fg; g.font = `700 ${out ? r + 6 : r + 2}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineWidth = 1; g.strokeStyle = font === "sans-serif" ? "#333" : "#fff"; g.stroke();
+  g.fillStyle = out ? "#fff" : fg; g.font = `700 ${out ? r + 6 : font === "sans-serif" ? r + 2 : r}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
   g.fillText(out ? "×" : String(h.n), x, y + 0.5);
   if (h.mine) { g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = "#ffbf00"; g.stroke(); }
 }
 
+/** 中継の隊列。先頭が進む向きに置き、近い馬は上下にずらす */
+export const PACK = { w: 330, h: 62 };
+export function drawPack(g: CanvasRenderingContext2D, r: Replay, t: number, now: { s: number[]; d: number[] }, horses: Dot[]) {
+  g.clearRect(0, 0, PACK.w, PACK.h);
+  const list = r.alive.filter(i => stoppedAt(r, i, t) === null).map(i => ({ i, s: now.s[i]!, d: now.d[i]! })).sort((a, b) => b.s - a.s);
+  if (!list.length) return;
+  const lead = list[0]!.s, span = Math.max(26, Math.min(58, lead - list[list.length - 1]!.s)), here = place(r, lead, 0), next = place(r, lead + 1, 0), dir = next[0] >= here[0] ? 1 : -1;
+  const X = (s: number) => (dir > 0 ? PACK.w - 26 - ((lead - s) / span) * (PACK.w - 44) : 26 + ((lead - s) / span) * (PACK.w - 44));
+  g.strokeStyle = "#fff"; g.lineWidth = 1.6; g.lineJoin = "round";
+  for (const k of [0, 5]) { const x = (dir > 0 ? PACK.w - 7 : 7) - dir * k; g.beginPath(); g.moveTo(x - dir * 5, 23); g.lineTo(x, 31); g.lineTo(x - dir * 5, 39); g.stroke(); }
+  for (const h of [...list].reverse()) if (lead - h.s <= span + 1) dot(g, X(h.s), 11 + Math.min(11, Math.max(0, h.d - 1)) * 3.7, horses[h.i]!.mine ? 9.5 : 8, horses[h.i]!, false, "Michroma, sans-serif");
+}
+
 /** 残り距離と内からの距離を、コースの形の上の点（m）にする。直線は下 */
-function place(r: Replay, s: number, d: number): [number, number] {
+export function place(r: Replay, s: number, d: number): [number, number] {
   const S = r.straight, arc = Math.PI * r.R, lap = 2 * S + 2 * arc, rr = r.R + Math.max(0, d) * OUT;
   const x = ((((r.D - s - r.run) % lap) + lap) % lap);
   let p: [number, number];

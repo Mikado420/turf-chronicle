@@ -4,6 +4,7 @@ import { CONFIG } from "../config";
 import type { World, Watch } from "../game/types";
 import { weekView } from "../game/view";
 import { clock, frame, gradeClass, gradeLabel } from "./format";
+import { stage3d, want3d } from "./stage3d";
 import { dispatch } from "./store";
 
 const MARKS = ["◎", "○", "▲", "△"] as const;
@@ -27,6 +28,8 @@ export function WatchSelect({ world }: { world: World }) {
     const id = setInterval(() => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(s); if (!s) decide(); }, 250);
     return () => clearInterval(id);
   }, []);
+  const seen = Object.values(pick).some(w => w !== "skip");
+  useEffect(() => { if (seen && want3d()) stage3d().catch(() => {}); }, [seen]); // 選んでいる間に、3Dの部品を読んでおく
   const main = views[views.length - 1];
   return (
     <div className="ph s3">
