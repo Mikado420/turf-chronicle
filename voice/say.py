@@ -1,0 +1,56 @@
+# 実況の聴き比べの見本を作る。引数：VOICEVOX一式のフォルダ、出力先
+import io, subprocess, sys, wave
+from pathlib import Path
+from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+
+root, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+RATE = 24000
+# 場面ごとの style と、話速・高さ・抑揚
+VOICES = {
+    "ryusei": {"mid": (13, 1.15, 0, 1.05), "straight": (81, 1.35, .02, 1.25), "goal": (81, 1.3, .04, 1.4)},   # 青山龍星 ノーマル→熱血
+    "no7": {"mid": (30, 1.15, 0, 1.05), "straight": (30, 1.35, .05, 1.4), "goal": (30, 1.3, .08, 1.6)},         # No.7 アナウンス
+    "takehiro": {"mid": (11, 1.15, 0, 1.05), "straight": (39, 1.35, .02, 1.25), "goal": (39, 1.3, .04, 1.4)},  # 玄野武宏 ノーマル→喜び
+    "tsurugi": {"mid": (94, 1.15, 0, 1.05), "straight": (94, 1.35, .05, 1.4), "goal": (94, 1.3, .08, 1.6)},    # 中部つるぎ ノーマル
+}
+LINES = {
+    "mid": "向こう正面に入りました。先頭はシラナミハーモニー、1馬身のリード。2番手にハルカゼポスト、その内に3番、トワイライトロード。",
+    "straight": "さあ最後の直線！先頭はシラナミハーモニー！外からハルカゼポスト！ハルカゼポストが伸びてきた！残り200！",
+    "goal": "並んだ、並んだ！ハルカゼポスト、かわした！ハルカゼポスト、先頭でゴールイン！",
+}
+NAME, BEFORE, AFTER = "ドウロヒョウシキ", "外から", "が伸びてきた！"
+
+synth = Synthesizer(Onnxruntime.load_once(filename=str(next((root / "onnxruntime/lib").glob("libvoicevox_onnxruntime.so*")))), OpenJtalk(str(next((root / "dict").glob("open_jtalk*")))))
+for f in sorted((root / "models/vvms").glob("*.vvm")):
+    with VoiceModelFile.open(f) as m: synth.load_voice_model(m)
+
+def pcm(wav: bytes) -> bytes:
+    with wave.open(io.BytesIO(wav)) as w:
+        assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (RATE, 1, 2)
+        return w.readframes(w.getnframes())
+
+def tune(q, how, pre=.05, post=.1):
+    _, q.speed_scale, q.pitch_scale, q.intonation_scale = how; q.pre_phoneme_length, q.post_phoneme_length = pre, post
+    q.output_sampling_rate, q.output_stereo = RATE, False
+    return q
+
+def say(text, how, **kw): return pcm(synth.synthesis(tune(synth.create_audio_query(text, how[0]), how, **kw), how[0]))
+
+def save(name, data):
+    p = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-b:a", "96k", str(out / f"{name}.mp3")], input=data)
+    p.check_returncode(); print(name, round(len(data) / 2 / RATE, 1), "秒")
+
+def fade(data, ms=6):
+    import array
+    a, n = array.array("h", data), RATE * ms // 1000
+    for i in range(min(n, len(a) // 2)): a[i] = a[i] * i // n; a[-1 - i] = a[-1 - i] * i // n
+    return a.tobytes()
+
+MORAS = []
+for c in NAME: MORAS[-1:] = [MORAS[-1] + c] if MORAS and c in "ャュョァィゥェォ" else MORAS[-1:] + [c]
+
+for who, how in VOICES.items():
+    for scene, text in LINES.items(): save(f"{who}-{scene}", say(text, how[scene]))
+    h = how["straight"]
+    save(f"{who}-name-whole", say(f"{BEFORE}{NAME}{AFTER}", h))  # 名前ごと作った場合（理想）
+    joined = b"".join(fade(pcm(synth.synthesis(tune(synth.create_audio_query_from_kana(f"{m}'", h[0]), h, pre=0, post=0), h[0]))) for m in MORAS)
+    save(f"{who}-name-joined", say(BEFORE, h, post=.02) + joined + say(AFTER, h, pre=.02))  # 1音ずつ作ってつないだ場合

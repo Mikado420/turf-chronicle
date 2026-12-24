@@ -1,0 +1,25 @@
+# 実況の見本を VOICEVOX で作り、voice-samples ブランチに置く
+name: 実況の見本を作る
+on: { push: { branches: [voice] } }
+permissions: { contents: write }
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env: { V: 0.17.1, GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          B=https://github.com/VOICEVOX/voicevox_core/releases/download/$V
+          curl -sSfL $B/download-linux-x64 -o /tmp/download && chmod +x /tmp/download
+          echo y | /tmp/download -o /tmp/vv --only onnxruntime dict
+          for m in 4 6 10 15 18; do echo y | /tmp/download -o /tmp/vv --only models --models-pattern $m.vvm; done
+          gh release download $V -R VOICEVOX/voicevox_core -p '*manylinux*x86_64.whl' -D /tmp/whl && pip install -q /tmp/whl/*.whl
+          python voice/say.py /tmp/vv /tmp/out
+      - run: |
+          cd /tmp/out && echo "VOICEVOX:青山龍星　VOICEVOX:No.7　VOICEVOX:玄野武宏　VOICEVOX:中部つるぎ" > CREDITS.txt
+          git init -q -b voice-samples && git add -A && git -c user.name=voice -c user.email=voice@localhost commit -q -m "実況の見本"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-samples
