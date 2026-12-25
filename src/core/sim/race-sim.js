@@ -10,11 +10,14 @@ export const CFG = {
   need: 70.39, // 秒速17mで必要な力（W/kg）
   slope: 4.962, // 上り坂1%で増える力
   bend: 0.7848, // コーナーで増える力
-  sp: 0.005267, // スピード1点で増える脚
-  st: 0.003664, // スタミナ1点で増える力
+  // 能力の役割：距離（短い＝スピード、長い＝スタミナ）、流れ（遅い＝瞬発力、速い＝根性）、馬場（重い・坂・ダート＝パワー）
+  sp: 0.0225, spS: 0.0085, // スピード1点で増える脚と、減る持久力（短い距離ほど得になる）
+  st: 0.0116, stE: 0.0142, // スタミナ1点で増える持久力と、減る脚（長い距離ほど得になる）
   vb: 0.001116, // 瞬発力1点で上がる最高速
-  gr: 0.01, // 根性1点で減る失速
-  pw: 0.01, // パワー1点で減る坂の負担
+  gr: 0.016, duel: 0.0002, // 根性1点で減る失速と、並んでいるときに楽になる度合い
+  pw: 0.04, pwG: 0.042, pwD: 0.0032, // パワー1点で減る負担：坂、重い馬場、ダート
+  dirtSp: 0.5, // ダートでスピードが効く割合
+  flow: 0.028, // 流れの遅い・速いの目安と、それで瞬発力・根性の効き目が変わる幅
   vmax: 18.27, // 直線の最高速の目安（m/s・芝）
   vmaxDirt: 17.19, // 同・ダート
   dirt: 1.234, // ダートで増える力
@@ -56,7 +59,7 @@ export const CFG = {
   chaseX: 1173, // 並びかけ始める所（ゴールまでm）
   chaseV: -0.02, // どのくらい遅いと並びかけるか
   chaseL: 0.055, // 直線が長いコースで並びかけやすくなる幅
-  gu: 0.2693, // 根性が脚の残り少ないときに効く度合い
+  gu: 0.7, // 根性が脚の残り少ないときに効く度合い
   own: 0.05484, // 先頭が自分の実力で流れを決める割合
   drift: 0.8075, // 長い距離で位置取りが入れ替わる度合い
   wl: 0.15, // 外を回る距離の損（芝）
@@ -78,21 +81,22 @@ const ln17 = Math.log(17);
 /** 走る前の下ごしらえ。weight=基準との斤量差(kg)、going=0良〜3不良 */
 export function prepare(hs, race, C = CFG) {
   const c = course(race), n = hs.length, go = GOING[race.surface][race.going || 0], dirt = race.surface === "dirt";
-  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), acc: F(), burst: F(), pref: F(), flex: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
+  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), duel: F(), vb: F(), acc: F(), burst: F(), pref: F(), flex: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
   for (let i = 0; i < n; i++) {
     const h = hs[i], s = h.stats, t = h.traits || {}, soft = (go[0] - 1) * (dirt ? 0 : 1);
     let q = 1 - (1 - (dirt ? h.aptitude.dirt : h.aptitude.turf)) * .12 - Math.max(0, (h.fatigue || 0) - 30) * .0006 - (h.weightDiff || 0) * .004 * 475 / (h.bodyWeight || 475);
     { const ap = h.aptitude, out = Math.max(0, (ap.minDistance || 0) - c.D, c.D - (ap.maxDistance || 9999)); q -= Math.min(.09, out / 200 * .0105); } // 得意な距離の外
     q += (t.hand || 0) * (c.left ? 1 : -1) * .004 + (t.wet || 0) * (race.going || 0) * .004;
-    o.sig[i] = C.sigma * (1 + C.st * (s.stamina - 70)) * q; o.e0[i] = C.e0 * (1 + C.sp * (s.speed - 70)) * q;
-    o.vm[i] = (dirt ? C.vmaxDirt : C.vmax) * go[1] * (1 + C.vb * (s.burst - 70)) * (1 + (q - 1) * .3);
-    o.need[i] = C.need * (dirt ? C.dirt * (1 - .0012 * (s.power - 70)) : 1) * (go[0] - soft * .02 * (s.power - 70));
-    o.up[i] = C.slope * (1 - C.pw * (s.power - 70)); o.grit[i] = (s.guts - 70) * C.gr; o.acc[i] = .32 * (1 + .012 * (s.burst - 70));
+    const S = (s.speed - 70) * (dirt ? C.dirtSp : 1), T = s.stamina - 70; o.sig[i] = C.sigma * (1 + C.st * T - C.spS * S) * q; o.e0[i] = C.e0 * Math.max(.3, 1 + C.sp * S - C.stE * T) * q;
+    o.vm[i] = (dirt ? C.vmaxDirt : C.vmax) * go[1] * (1 + (q - 1) * .3); o.vb[i] = C.vb * (s.burst - 70);
+    o.need[i] = C.need * (dirt ? C.dirt * (1 - C.pwD * (s.power - 70)) : 1) * (go[0] - soft * C.pwG * (s.power - 70));
+    o.up[i] = C.slope * (1 - C.pw * (s.power - 70)); o.grit[i] = (s.guts - 70) * C.gr; o.duel[i] = (s.guts - 70) * C.duel; o.acc[i] = .32 * (1 + .012 * (s.burst - 70));
     o.burst[i] = (s.burst - 70) * C.bu; o.pref[i] = h.pref; o.flex[i] = h.flex || 0; o.gate[i] = t.gate || 0; o.temper[i] = Math.max(0, .5 + .5 * (t.temper || 0)); o.nimble[i] = t.nimble || 0; o.pack[i] = t.pack || 0; o.wave[i] = h.wave || 0;
     let v = 16.5; for (let k = 0; k < 7; k++) { const T = c.D / v + 1, P = (o.sig[i] * Math.max(1, T - C.ramp * .62) + o.e0[i] * .97 - 210) / T; v = 17 * Math.pow(P / (o.need[i] * 1.035), 1 / C.k); }
     o.ve[i] = v;
   }
-  o.solo = C.solo * clamp((c.D - 600) / 1400, .3, 1); o.slackMean = interp(dirt ? C.slackD : C.slackT, c.D); o.dash = interp(C.dashT, c.D); return o;
+  o.solo = C.solo * clamp((c.D - 600) / 1400, .3, 1); o.slackMean = o.slack0 = interp(dirt ? C.slackD : C.slackT, c.D); o.dash = interp(C.dashT, c.D); o.hard = 1 + .25 * (race.going || 0) * (dirt ? 0 : 1); // 重い馬場ほど、粘りの勝負になる
+  return o;
 }
 function interp(t, x) { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; }
 // アクシデントの起こりやすさ（1頭・1走あたり）。中止は合計で約0.37%（中央の平地の実績）になるように置いた
@@ -133,7 +137,8 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
     else if (x.type === "bump") { let by = -1, m = 3.2; for (let j = 0; j < n; j++) if (j !== i && !out[j]) { const q = Math.abs(s[j] - s[i]), y = Math.abs(d[j] - d[i]); if (q < 4 && y < m) { m = y; by = j; } } if (by < 0) return; e0.by = by; e0.w = x.w; v[i] = Math.max(4, v[i] - .5 - 1.1 * x.w); e[i] = Math.max(0, e[i] - 40 - 60 * x.w); }
     log.push(e0);
   }
-  let left = n, t = 0, nextLap = 200; const tr = trace ? [] : null;
+  // fs/fk＝道中の流れ（前の集団の速さの平均）、wB・wG＝その流れでの瞬発力と根性の効き目
+  let left = n, t = 0, nextLap = 200, fs = 0, fk = 0; const wB = F(), wG = F(); const tr = trace ? [] : null;
   const slope = C.slope;
   while (left > 0 && t < 400) {
     for (let a = 1; a < n; a++) { const i = ord[a]; let b = a - 1; while (b >= 0 && s[ord[b]] < s[i]) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = i; }
@@ -141,7 +146,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
     let L = ord[0]; if (acd) for (let b = 0; b < n; b++) if (!out[ord[b]]) { L = ord[b]; break; }
     if (s[L] < C.settle) { let m = 1e9; for (let b = 0; b < n; b++) { const j = ord[b], q = s[ord[0]] - s[j]; if (q > 18) break; if (t + dt <= t0[j] || out[j]) continue; const w = gap[j] + q * 1.6 + (d[j] - 1) * C.wide; if (w < m) { m = w; L = j; } } }
     let lead = 0; if (big[L]) { const X = D - s[L]; lead = big[L] * clamp((s[L] - 250) / 650, 0, 1) * (1 - (1 - C.soloKeep) * clamp((1000 - X) / 500, 0, 1)); } // 大逃げの馬には付いていかず、後ろの馬だけで流れを作る
-    const sL = s[L], vL = v[L]; s0.set(s); v0.set(v); // 全馬を同じ瞬間の位置で判断させる
+    const sL = s[L], vL = v[L]; { const j = big[L] && n > 1 ? ord[1] : L; if (s[j] > 300 && s[j] < D - 650) { fs += v[j] / (1 + p.dash * Math.exp(-Math.max(0, s[j] - C.dash0) / C.dashL) - p.slack0 * Math.min(1, s[j] / 700)); fk++; } } s0.set(s); v0.set(v); // 全馬を同じ瞬間の位置で判断させる
     if (tr) tr.push({ t: (t - C.runup) * c.scale, s: Float32Array.from(s), d: Float32Array.from(d), v: Float32Array.from(v), e: Float32Array.from(e, (x, i) => x / p.e0[i]) });
     const ramp = t < C.ramp * 3 ? 1 - .62 * Math.exp(-t / (C.ramp * .62)) * 1 : 1;
     for (let a = 0; a < n; a++) {
@@ -172,11 +177,13 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
           if (gap[i] < 1 && s[i] < 450) tgt = Math.min(cap, vL + .35); }
         tgt *= bendV;
       } else {
+        if (tk[i] === 0) { const w = fk ? clamp((1 - fs / fk / mean - .015 * clamp((D - 2400) / 800, 0, 1)) / C.flow, -1, 1) : 0; wB[i] = (.1 + .55 * (1 + w) ** 2) * clamp((D - 900) / 900, .3, 1); wG[i] = (.05 + .32 * (1 - w) ** 3) * clamp((D - 900) / 700, .3, 1) * (1 - .5 * clamp((D - 1800) / 1400, 0, 1)) * p.hard * (dirt ? .5 : 1); } // 流れが遅かったら瞬発力、速かったら根性が効く
         tk[i] += dt; const M = 1 + C.bend * k * 150 * .10, avail = sig[i] + 0, dh = (c.height(0) - c.height(X)) / X * 100, hill = slope * dh * (dh > 0 ? 1 : .5);
-        const eff = (1 - p.burst[i] * clamp((v[i] - 15.6) / 1.4, 0, 1.4)) * (1 - p.grit[i] * C.gu * clamp(1.3 - e[i] / p.e0[i] * 4, 0, 1)); // 瞬発力は速いほど、根性は脚がなくなるほど効く
+        let near = 0; if (X < 400) for (let b = Math.max(0, a - 3); b < Math.min(n, a + 4); b++) { const j = ord[b]; if (j !== i && !gone[j] && Math.abs(s0[j] - s0[i]) < 2 && Math.abs(d[j] - d[i]) < 3) near = 1; }
+        const eff = (1 - wB[i] * p.burst[i] * clamp((v[i] - 15.6) / 1.4, 0, 1.4)) * (1 - near * p.duel[i]) * (1 - wG[i] * p.grit[i] * C.gu * clamp(1.3 - e[i] / p.e0[i] * 4, 0, 1)); // 瞬発力は速いほど、根性は脚がなくなるほど効く
         nd = p.need[i] * eff;
         let u = v[i]; for (let q = 0; q < 3; q++) { const P = avail - hill + (e[i] - 60) * u / X; u = .5 * u + .5 * 17 * Math.pow(Math.max(20, P) / (nd * M), 1 / C.k); }
-        const fade = C.fade * (1 - p.grit[i]) * Math.pow(tk[i] / 30, 1.6 + C.fpow), top = vm[i] * (1 - fade) * bendV * (1 - .016 * Math.max(0, g) + .004 * Math.max(0, -g));
+        const fade = C.fade * Math.max(.1, 1 - wG[i] * p.grit[i]) * Math.pow(tk[i] / 30, 1.6 + C.fpow), top = vm[i] * (1 + wB[i] * p.vb[i]) * (1 - fade) * bendV * (1 - .016 * Math.max(0, g) + .004 * Math.max(0, -g));
         tgt = Math.min(top, u * (1 + C.kick * clamp((X - 150) / 400, -.4, 1)));
       }
       if (e[i] <= 0) tgt = Math.min(tgt, 17 * Math.pow(sig[i] * .93 / nd, 1 / C.k));

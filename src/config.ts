@@ -7,7 +7,7 @@ export const CONFIG = {
   odds: { samples: 300 },
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均
-  fieldSd: 5, statSd: 4,
+  fieldSd: 5, statSd: 3,
   youngAdjust: [[3, -11], [3.42, -6], [3.8, -3]] as [number, number][], // [年齢未満, 平均の補正]
   letters: [[78, "A"], [73, "B"], [68, "C"], [62, "D"], [56, "E"], [50, "F"], [-99, "G"]] as [number, string][],
   ratingSteps: [[6, 1], [3, 2], [0, 3]] as [number, number][], // [出走数以上, 評価の幅（段階）]
