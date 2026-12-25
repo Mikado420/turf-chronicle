@@ -15,7 +15,7 @@ export const letter = (v: number) => C.letters.find(l => v >= l[0])![1];
 export function rating(v: number, starts: number, seed: number): string { const w = C.ratingSteps.find(s => starts >= s[0])![1], L = C.letters.map(l => l[1]), i = L.indexOf(letter(v)); if (w === 1) return L[i]!; const off = seed % w, a = Math.min(Math.max(0, i - off), L.length - w); return `${L[a]}〜${L[a + w - 1]}`; }
 export const stopRisk = (h: Horse) => (h.kind === "legend" && (!C.legendAccidents || h.noAccident) ? 0 : 1 + Math.max(0, h.fatigue - C.fatigue.start) * C.injury.stopRisk);
 /** レースの計算に渡す形 */
-export function toRunner(h: Horse, race: Race, year: number, week: number, w?: number): Runner { return { stats: statsNow(h, year, week), aptitude: h.aptitude, pref: h.pref, fatigue: h.fatigue, wave: h.wave, weightDiff: (w ?? carried(h, race, year)) - (h.sex === "female" ? 56 : 58), bodyWeight: h.body, traits: h.traits }; }
+export function toRunner(h: Horse, race: Race, year: number, week: number, w?: number): Runner { return { stats: statsNow(h, year, week), aptitude: h.aptitude, pref: h.pref, roam: h.roam, fatigue: h.fatigue, wave: h.wave, weightDiff: (w ?? carried(h, race, year)) - (h.sex === "female" ? 56 : 58), bodyWeight: h.body, traits: h.traits }; }
 /** 1週進める。abs=通しの週（年×52＋週）、gap=次走までの週 */
 export function stepWeek(h: Horse, abs: number, gap: number, r: R): void {
   const F = C.fatigue, p: Policy = h.policy ?? "slow", before = h.fatigue; h.fatigue += abs - h.lastRun <= F.afterWeeks ? F.restAfter : F.rest; if (h.kind === "player") h.fatigue += F.policy[p]!; if (gap >= F.idleGap) h.fatigue += F.idle; h.fatigue = Math.min(100, Math.max(0, h.fatigue));

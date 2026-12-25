@@ -15,7 +15,8 @@ export interface Horse {
   growth: "early" | "normal" | "late"; trained: number;
   traits: Record<TraitKey, number>; traitsKnown: TraitKey[]; // 個性（隠す）と、走って分かった分
   aptitude: { turf: number; dirt: number; minDistance: number; maxDistance: number };
-  pref: number;                   // 前へ行く好み 3逃げ〜0追込
+  pref: number;                   // 前へ行く好み 3逃げ〜0追込。4は大逃げ
+  roam?: number;                  // 自在の馬だけ。レースごとに位置が変わる幅
   body: number; bodyDiff: number; fatigue: number; wave: number; lastRun: number; // lastRun は通しの週
   restUntil: number; bleedCount: number; earnings: number; rights: string[]; records: RunRecord[];
   price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean;

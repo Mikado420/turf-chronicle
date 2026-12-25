@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CONFIG } from "../config";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
-import type { World } from "../game/types";
+import { STYLES, type World } from "../game/types";
 import { waiting } from "../game/stable";
 import { weekView } from "../game/view";
 import { nextMark, sum } from "./bets";
@@ -74,7 +74,7 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   });
   const id = view.race.id, marks = world.marks[id] ?? {}, bets = world.bets[id] ?? [];
   const limit = betLimit(me.medals) - sum(Object.entries(world.bets).filter(([k]) => k !== id).flatMap(([, v]) => v));
-  const race = view.race, styles = ["逃げ", "先行", "差し", "追込"].map(s => `${s}${entries.filter(e => !e.out && e.horse.style === s).length}`);
+  const race = view.race, styles = STYLES.map(s => ({ s, k: entries.filter(e => !e.out && e.horse.style === s).length })).filter(x => x.k || ["逃げ", "先行", "差し", "追込"].includes(x.s)).map(x => `${x.s}${x.k}`);
   const picked = side.kind === "detail" ? entries[side.n] : undefined;
   return (
     <div className="ph s0">

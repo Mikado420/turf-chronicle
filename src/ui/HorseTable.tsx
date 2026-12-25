@@ -1,15 +1,14 @@
 // 予想の表。1行目は愛馬、あとは見出しで並べ替え
 import { useState } from "react";
 import type { Race } from "../core/types";
-import type { HorseView, Mark } from "../game/types";
+import { STYLES, type HorseView, type Mark } from "../game/types";
 import type { EntryView } from "../game/view";
 import { MARKS } from "./bets";
 import { frame, surfaceLabel } from "./format";
 
 type Key = "n" | "mark" | "name" | "style" | "body" | "weight" | "win";
-const STYLE_ORDER = ["逃げ", "先行", "差し", "追込"];
 const VALUE: Record<Key, (e: EntryView) => number | string> = {
-  n: e => e.n, mark: e => MARKS.indexOf(e.mark), name: e => e.horse.name, style: e => STYLE_ORDER.indexOf(e.horse.style),
+  n: e => e.n, mark: e => MARKS.indexOf(e.mark), name: e => e.horse.name, style: e => STYLES.indexOf(e.horse.style),
   body: e => -e.horse.body, weight: e => -e.weight, win: e => (e.out ? Infinity : (e.odds?.win ?? Infinity)),
 };
 export const runsOf = (h: HorseView) => h.records.filter(r => r.status !== "scratch" && r.status !== "exclude");
@@ -51,7 +50,7 @@ export function HorseTable({ race, entries, onMark, onName }: { race: Race; entr
                   <a style={{ fontSize: h.name.length > 8 ? 12 : 14 }} onClick={() => onName(e.n - 1)}>{h.name}</a>
                   {sub && <><br /><span className="nt" style={{ display: "inline-block", maxWidth: 118, overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top" }}>{sub}</span></>}
                 </td>
-                <td style={{ width: 30, fontWeight: 700, whiteSpace: "nowrap", fontSize: 12.5, padding: "0 2px" }}>{h.style}</td>
+                <td style={{ width: 30, fontWeight: 700, whiteSpace: "nowrap", lineHeight: 1.2, fontSize: h.style === "大逃げ" ? 10.5 : 12.5, padding: "0 2px" }}>{h.style.startsWith("自在") && h.style !== "自在" ? <>自在<br />{h.style.slice(2)}</> : h.style}</td>
                 <td className="wt" style={{ width: 36 }}><b style={{ fontSize: 12.5 }}>{h.body}</b><small style={{ fontSize: 10.5 }}>({diff})</small></td>
                 {weighted && <td style={{ width: 26, fontSize: 12, fontWeight: 700, textAlign: "center" }}>{e.weight}</td>}
                 <td style={{ width: weighted ? 210 : 232 }}>

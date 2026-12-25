@@ -7,7 +7,7 @@ import { rating, statsNow } from "../core/horse";
 import type { Horse, Race } from "../core/types";
 import { choices, type Reason } from "./next";
 import { absWeek, mix } from "./seed";
-import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
+import type { Entry, HorseView, Mark, OddsTable, Offer, Style, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
 const COAT_RATE: [string, number][] = [["鹿毛", 0.47], ["栗毛", 0.72], ["黒鹿毛", 0.86], ["青鹿毛", 0.915], ["青毛", 0.925], ["栃栗毛", 0.93], ["芦毛", 1]];
@@ -19,7 +19,8 @@ export function coatOf(h: Horse): string {
 type Text = string | string[];
 const pick = (v: Text, ...seed: (string | number)[]): string => (Array.isArray(v) ? v[(mix(...seed) >>> 0) % v.length]! : v);
 const SEX = { male: "牡", female: "牝", gelding: "セ" } as const;
-const STYLES = ["追込", "差し", "先行", "逃げ"] as const;
+const BASIC = ["追込", "差し", "先行", "逃げ"] as const;
+const styleOf = (h: { pref: number; roam?: number }): Style => h.pref >= 3.5 ? "大逃げ" : h.roam ? h.pref >= 1.8 ? "自在先行" : h.pref > 1.2 ? "自在" : "自在差し" : BASIC[Math.min(3, Math.round(h.pref))]!;
 
 /** 調教師の様子の報告。疲れは言葉だけで伝える */
 function report(world: World, h: Horse): string {
@@ -36,7 +37,7 @@ export function horseView(world: World, h: Horse, full = false): HorseView {
   const starts = h.records.filter(r => r.status !== "scratch" && r.status !== "exclude").length;
   const mine = !!h.ownerId && world.owners.some(o => o.id === h.ownerId);
   const view: HorseView = {
-    id: h.id, name: h.name, sex: SEX[h.sex], age: ageOf(h, world.year), style: STYLES[Math.min(3, Math.round(h.pref))]!, body: h.body, bodyDiff: h.bodyDiff,
+    id: h.id, name: h.name, sex: SEX[h.sex], age: ageOf(h, world.year), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
     coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
   };
   if (!full && !mine) return view;

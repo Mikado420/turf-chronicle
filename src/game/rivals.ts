@@ -10,7 +10,7 @@ import { absWeek, pickIndex, seeded } from "./seed";
 
 const C = CONFIG.rivals;
 type R = () => number;
-interface Legend { id: string; name: string; sex: Sex; turf: number; dirt: number; min: number; max: number; pref: number; level: number; phases: string[]; accident: string }
+interface Legend { id: string; name: string; sex: Sex; turf: number; dirt: number; min: number; max: number; pref: number; roam?: number; level: number; phases: string[]; accident: string }
 const LEGENDS = legendData as unknown as Legend[];
 const PHASE_AGE: Record<string, number> = { "2": 2, "3": 3, O: 5 };
 const agesById = new Map(LEGENDS.map(l => [l.id, l.phases.map(p => PHASE_AGE[p]!)]));
@@ -54,7 +54,7 @@ function makeLegend(l: Legend, year: number, r: R): Horse {
     peak: makeStats(l.level, l.min, l.max, r, C.legendSd, l.dirt >= C.fit), growth: "normal",
     traits: { gate: 0, temper: 0, nimble: 0, hand: 0, wet: 0, pack: 0 },
     aptitude: { turf: l.turf, dirt: l.dirt, minDistance: l.min, maxDistance: l.max },
-    pref: l.pref, body: bodyOf(l.sex, r), wave: normal(r), noAccident: l.accident === "never",
+    pref: l.pref, ...(l.roam && { roam: l.roam }), body: bodyOf(l.sex, r), wave: normal(r), noAccident: l.accident === "never",
   };
 }
 

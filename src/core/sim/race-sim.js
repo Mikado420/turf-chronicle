@@ -35,6 +35,7 @@ export const CFG = {
   slackD: [[1000,-0.009425],[1200,-0.009659],[1600,-0.006126],[1800,0.0006403],[2100,-0.00221],[2400,-0.007061]], // 同・ダート
   dashT: [[1000,0.1086],[1200,0.1036],[1600,0.09857],[2400,0.1086],[3200,0.1136]], // 距離ごとの発走後の速さ
   prefSd: 0.4622, // 位置取りの好みのばらつき
+  solo: 30, soloV: .6, soloKeep: .3, soloE: .015, // 大逃げ（pref 3.5以上）：後ろとの差m（短い距離では小さく）、差を広げる速さm/s、4コーナーで残る差の割合、離して走る余分な力
   legV: 0.008013, // 最高速のばらつき
   kr: 0.6566, // 直線の長さが追い出しに効く割合
   k0: 231.9, // 追い出しの基準（ゴールまでm）
@@ -76,7 +77,7 @@ const ln17 = Math.log(17);
 /** 走る前の下ごしらえ。weight=基準との斤量差(kg)、going=0良〜3不良 */
 export function prepare(hs, race, C = CFG) {
   const c = course(race), n = hs.length, go = GOING[race.surface][race.going || 0], dirt = race.surface === "dirt";
-  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), acc: F(), burst: F(), pref: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
+  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), acc: F(), burst: F(), pref: F(), roam: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
   for (let i = 0; i < n; i++) {
     const h = hs[i], s = h.stats, t = h.traits || {}, soft = (go[0] - 1) * (dirt ? 0 : 1);
     let q = 1 - (1 - (dirt ? h.aptitude.dirt : h.aptitude.turf)) * .12 - Math.max(0, (h.fatigue || 0) - 30) * .0006 - (h.weightDiff || 0) * .004 * 475 / (h.bodyWeight || 475);
@@ -86,7 +87,7 @@ export function prepare(hs, race, C = CFG) {
     o.vm[i] = (dirt ? C.vmaxDirt : C.vmax) * go[1] * (1 + C.vb * (s.burst - 70)) * (1 + (q - 1) * .3);
     o.need[i] = C.need * (dirt ? C.dirt * (1 - .0012 * (s.power - 70)) : 1) * (go[0] - soft * .02 * (s.power - 70));
     o.up[i] = C.slope * (1 - C.pw * (s.power - 70)); o.grit[i] = (s.guts - 70) * C.gr; o.acc[i] = .32 * (1 + .012 * (s.burst - 70));
-    o.burst[i] = (s.burst - 70) * C.bu; o.pref[i] = h.pref; o.gate[i] = t.gate || 0; o.temper[i] = Math.max(0, .5 + .5 * (t.temper || 0)); o.nimble[i] = t.nimble || 0; o.pack[i] = t.pack || 0; o.wave[i] = h.wave || 0;
+    o.burst[i] = (s.burst - 70) * C.bu; o.pref[i] = h.pref; o.roam[i] = h.roam || 0; o.gate[i] = t.gate || 0; o.temper[i] = Math.max(0, .5 + .5 * (t.temper || 0)); o.nimble[i] = t.nimble || 0; o.pack[i] = t.pack || 0; o.wave[i] = h.wave || 0;
     let v = 16.5; for (let k = 0; k < 7; k++) { const T = c.D / v + 1, P = (o.sig[i] * Math.max(1, T - C.ramp * .62) + o.e0[i] * .97 - 210) / T; v = 17 * Math.pow(P / (o.need[i] * 1.035), 1 / C.k); }
     o.ve[i] = v;
   }
@@ -106,17 +107,17 @@ function plan(p, seed, risk, E) { const r = rng((seed ^ 0xacc1de) >>> 0), D = p.
 const START = .3; // 発走の合図までの間。出る早さの差は、1コマ（0.5秒）より細かく反映する
 export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: true でアクシデントあり（{ risk: [...] } で馬ごとの倍率）。倍率の計算では使わない
   const r = rng(seed), { c, n, dirt } = p, D = c.D, dt = C.dt, F = () => new Float64Array(n);
-  const s = F(), d = F(), v = F(), e = F(), t0 = F(), sig = F(), vm = F(), gap = F(), Xk = F(), lane = F(), tk = F(), fin = F(), t600 = F(), side = F(), gap2 = F(), chase = F(), s0 = F(), v0 = F(), limit = F(), late = new Uint8Array(n);
+  const s = F(), d = F(), v = F(), e = F(), t0 = F(), sig = F(), vm = F(), gap = F(), Xk = F(), lane = F(), tk = F(), fin = F(), t600 = F(), side = F(), gap2 = F(), chase = F(), s0 = F(), v0 = F(), limit = F(), late = new Uint8Array(n), big = F();
   const ord = new Int32Array(n), NC = c.corners.length, cross = Array.from({ length: NC }, F), laps = [];
   const slack = p.slackMean + C.slackSd * normal(r), sp = C.gap * (1 + .12 * normal(r)) * Math.sqrt(n / 16);
   for (let i = 0; i < n; i++) {
-    const day = p.wave[i] * C.wave + C.leg * normal(r), pf = clamp(p.pref[i] + C.prefSd * normal(r), -.3, 3.4);
+    const day = p.wave[i] * C.wave + C.leg * normal(r), z = normal(r), pf = clamp(p.pref[i] + (C.prefSd + p.roam[i]) * z, -.3, 3.4), solo = p.pref[i] >= 3.5; if (solo) big[i] = C.solo * clamp((D - 600) / 1400, .3, 1) * clamp(1 + .3 * z, .5, 1.6);
     sig[i] = p.sig[i] * (1 + day); e[i] = p.e0[i] * (1 + day + C.legE * normal(r)); vm[i] = p.vm[i] * (1 + day * .35 + C.legV * normal(r));
     d[i] = 1 + i * 1.15; ord[i] = i; lane[i] = 1 + Math.abs(normal(r)) * 1.3 + (dirt ? C.dirtOut : 0);
     const u = r(), pl = clamp(C.lateP * Math.exp(-.7 * p.gate[i]), .02, .6); t0[i] = START + .12 * r() - .04 * p.gate[i];
     if (u < pl * .12) { t0[i] += .9 + .8 * r(); late[i] = 2; } else if (u < pl) { t0[i] += .2 + .45 * r(); late[i] = 1; }
-    gap[i] = sp * Math.max(0, 3 - pf) / 3; gap2[i] = gap[i] + (sp * clamp(3 - 1.35 - normal(r), 0, 3.2) / 3 - gap[i]) * C.drift * clamp((D - 1400) / 1000, 0, 1); limit[i] = p.ve[i] * (1 + day * .3);
-    chase[i] = pf > 1.2 && pf < 2.75 && r() < C.chase ? 1 : 0;
+    gap[i] = solo ? -6 : sp * Math.max(0, 3 - pf) / 3; gap2[i] = gap[i] + (sp * clamp(3 - 1.35 - normal(r), 0, 3.2) / 3 - gap[i]) * C.drift * clamp((D - 1400) / 1000, 0, 1); limit[i] = p.ve[i] * (1 + day * .3);
+    if (solo) gap2[i] = gap[i]; chase[i] = pf > 1.2 && pf < 2.75 && r() < C.chase ? 1 : 0;
     Xk[i] = clamp(c.run * C.kr + C.k0 + 45 * normal(r) + (3 - pf) * C.kp * (c.run < 400 ? 1 : .3), 330, Math.min(820, D * .55));
   }
   const long = clamp((c.run - 300) / 200, 0, 1); let mean = 0; for (let i = 0; i < n; i++) mean += limit[i] / n; // 流れは、そのレースの水準に合わせて騎手が作る
@@ -136,6 +137,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
     // 先頭に立つ気のある馬を基準にする。並びが決まったあとは、実際に先頭の馬
     let L = ord[0]; if (acd) for (let b = 0; b < n; b++) if (!out[ord[b]]) { L = ord[b]; break; }
     if (s[L] < C.settle) { let m = 1e9; for (let b = 0; b < n; b++) { const j = ord[b], q = s[ord[0]] - s[j]; if (q > 18) break; if (t + dt <= t0[j] || out[j]) continue; const w = gap[j] + q * 1.6 + (d[j] - 1) * C.wide; if (w < m) { m = w; L = j; } } }
+    let lead = 0; if (big[L]) { const X = D - s[L]; lead = big[L] * clamp((s[L] - 250) / 650, 0, 1) * (1 - (1 - C.soloKeep) * clamp((1000 - X) / 500, 0, 1)); } // 大逃げの馬には付いていかず、後ろの馬だけで流れを作る
     const sL = s[L], vL = v[L]; s0.set(s); v0.set(v); // 全馬を同じ瞬間の位置で判断させる
     if (tr) tr.push({ t: (t - C.runup) * c.scale, s: Float32Array.from(s), d: Float32Array.from(d), v: Float32Array.from(v), e: Float32Array.from(e, (x, i) => x / p.e0[i]) });
     const ramp = t < C.ramp * 3 ? 1 - .62 * Math.exp(-t / (C.ramp * .62)) * 1 : 1;
@@ -157,11 +159,11 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
       if (!kicking) {
         const mid = s[i] < 700 ? s[i] / 700 : 1, dash = p.dash * Math.exp(-Math.max(0, s[i] - C.dash0) / C.dashL);
         if (i === L) { tgt = (limit[i] * C.own + mean * (1 - C.own)) * (1 + dash - slack * mid);
-          if (n > 1) { const j = ord[a === 0 ? 1 : 0]; if (Math.abs(sL - s0[j]) < 4 && gap[j] < C.gap * .14) tgt += C.press * (s[i] < 600 ? 2 : 1); } }
+          if (n > 1) { const j = ord[a === 0 ? 1 : 0]; if (Math.abs(sL - s0[j]) < 4 && gap[j] < C.gap * .14) tgt += C.press * (s[i] < 600 ? 2 : 1); if (lead && sL - s0[j] < lead) tgt += C.soloV * clamp((lead - sL + s0[j]) / 6, 0, 1); } }
         else { let G = gap[i]; if (s[i] > 500) G += (gap2[i] - G) * clamp((s[i] - 500) / Math.max(200, D - 1300), 0, 1); const f = s[i] < 400 ? s[i] / 400 : 1; if (X < 1000) G *= 1 - (1 - C.squeeze) * clamp((1000 - X) / 500, 0, 1);
           if (!inF && d[i] > lane[i] + 1 && s[i] < 1000) G += C.tuck * (d[i] - lane[i] - 1); // 内に入れない馬は、少し下げて入る場所を探す
           if (s[i] > 500) G *= clamp(1 + C.comp * (vL / mean - 1 - C.compAt), .35, 1.3); // 遅い流れなら前との差を詰め、速い流れなら無理に付いていかない
-          G *= f; const er = sL - s[i] - G; tgt = vL + clamp(er * .055, -.9, 1.1);
+          G *= f; if (!big[i]) G += lead; const er = sL - s[i] - G; tgt = vL + clamp(er * .055, -.9, 1.1);
           const cap = limit[i] * (1 + Math.max(C.lim, dash * 1.12)); if (tgt > cap) tgt = cap;
           if (chase[i] && X < C.chaseX && vL < mean * (1 + C.chaseV + C.chaseL * long)) tgt = Math.max(tgt, Math.min(cap, vL + clamp((sL - s[i] - 1) * .08, 0, .8))); // 遅いと見た先行馬は、早めに並びかけて楽をさせない
           if (gap[i] < 1 && s[i] < 450) tgt = Math.min(cap, vL + .35); }
@@ -190,6 +192,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
       const v1 = Math.max(0, v[i] + dv);
       // 使った力
       let P = nd * Math.pow(v1 / 17, C.k) * (1 + (C.bend - .05 * p.nimble[i]) * k * 150 * .10);
+      if (lead && i === L) P *= 1 + C.soloE;
       if (dr) P *= 1 - C.draft + (dirt ? C.xs * (d[i] < 3.2 ? 1.6 : .3) : 0) + (p.pack[i] < 0 ? -p.pack[i] * .012 : 0);
       if (!kicking && a > 0 && s[i] > 300) { const hold = limit[i] - v1 + .35; if (hold > 0) P += p.temper[i] * hold * C.pull; } // かかり
       P += (g > 0 ? p.up[i] : slope * .5) * g * v1 / 17 + (dv > 0 ? dv / dt * v1 * .9 : 0);
