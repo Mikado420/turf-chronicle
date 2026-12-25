@@ -35,7 +35,8 @@ export const CFG = {
   slackD: [[1000,-0.009425],[1200,-0.009659],[1600,-0.006126],[1800,0.0006403],[2100,-0.00221],[2400,-0.007061]], // 同・ダート
   dashT: [[1000,0.1086],[1200,0.1036],[1600,0.09857],[2400,0.1086],[3200,0.1136]], // 距離ごとの発走後の速さ
   prefSd: 0.4622, // 位置取りの好みのばらつき
-  solo: 30, soloV: .6, soloKeep: .3, soloE: .015, // 大逃げ（pref 3.5以上）：後ろとの差m（短い距離では小さく）、差を広げる速さm/s、4コーナーで残る差の割合、離して走る余分な力
+  solo: 30, soloV: .6, soloKeep: .3, soloE: .05, // 大逃げ（pref 3.5以上）：後ろとの差m（短い距離では小さく）、差を広げる速さm/s、4コーナーで残る差の割合、離して走る余分な力（差が大きい日ほど重い）
+  flexP: .3, flexLoss: .006, // 自在先行・自在差し：得意な位置のとなりで走る割合と、そのときの損。自在（flex 2）はどこでも損がない
   legV: 0.008013, // 最高速のばらつき
   kr: 0.6566, // 直線の長さが追い出しに効く割合
   k0: 231.9, // 追い出しの基準（ゴールまでm）
@@ -77,7 +78,7 @@ const ln17 = Math.log(17);
 /** 走る前の下ごしらえ。weight=基準との斤量差(kg)、going=0良〜3不良 */
 export function prepare(hs, race, C = CFG) {
   const c = course(race), n = hs.length, go = GOING[race.surface][race.going || 0], dirt = race.surface === "dirt";
-  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), acc: F(), burst: F(), pref: F(), roam: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
+  const F = () => new Float64Array(n), o = { c, n, dirt, sig: F(), e0: F(), vm: F(), need: F(), up: F(), ve: F(), grit: F(), acc: F(), burst: F(), pref: F(), flex: F(), gate: F(), temper: F(), nimble: F(), pack: F(), wave: F() };
   for (let i = 0; i < n; i++) {
     const h = hs[i], s = h.stats, t = h.traits || {}, soft = (go[0] - 1) * (dirt ? 0 : 1);
     let q = 1 - (1 - (dirt ? h.aptitude.dirt : h.aptitude.turf)) * .12 - Math.max(0, (h.fatigue || 0) - 30) * .0006 - (h.weightDiff || 0) * .004 * 475 / (h.bodyWeight || 475);
@@ -87,11 +88,11 @@ export function prepare(hs, race, C = CFG) {
     o.vm[i] = (dirt ? C.vmaxDirt : C.vmax) * go[1] * (1 + C.vb * (s.burst - 70)) * (1 + (q - 1) * .3);
     o.need[i] = C.need * (dirt ? C.dirt * (1 - .0012 * (s.power - 70)) : 1) * (go[0] - soft * .02 * (s.power - 70));
     o.up[i] = C.slope * (1 - C.pw * (s.power - 70)); o.grit[i] = (s.guts - 70) * C.gr; o.acc[i] = .32 * (1 + .012 * (s.burst - 70));
-    o.burst[i] = (s.burst - 70) * C.bu; o.pref[i] = h.pref; o.roam[i] = h.roam || 0; o.gate[i] = t.gate || 0; o.temper[i] = Math.max(0, .5 + .5 * (t.temper || 0)); o.nimble[i] = t.nimble || 0; o.pack[i] = t.pack || 0; o.wave[i] = h.wave || 0;
+    o.burst[i] = (s.burst - 70) * C.bu; o.pref[i] = h.pref; o.flex[i] = h.flex || 0; o.gate[i] = t.gate || 0; o.temper[i] = Math.max(0, .5 + .5 * (t.temper || 0)); o.nimble[i] = t.nimble || 0; o.pack[i] = t.pack || 0; o.wave[i] = h.wave || 0;
     let v = 16.5; for (let k = 0; k < 7; k++) { const T = c.D / v + 1, P = (o.sig[i] * Math.max(1, T - C.ramp * .62) + o.e0[i] * .97 - 210) / T; v = 17 * Math.pow(P / (o.need[i] * 1.035), 1 / C.k); }
     o.ve[i] = v;
   }
-  o.slackMean = interp(dirt ? C.slackD : C.slackT, c.D); o.dash = interp(C.dashT, c.D); return o;
+  o.solo = C.solo * clamp((c.D - 600) / 1400, .3, 1); o.slackMean = interp(dirt ? C.slackD : C.slackT, c.D); o.dash = interp(C.dashT, c.D); return o;
 }
 function interp(t, x) { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; }
 // アクシデントの起こりやすさ（1頭・1走あたり）。中止は合計で約0.37%（中央の平地の実績）になるように置いた
@@ -110,8 +111,10 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
   const s = F(), d = F(), v = F(), e = F(), t0 = F(), sig = F(), vm = F(), gap = F(), Xk = F(), lane = F(), tk = F(), fin = F(), t600 = F(), side = F(), gap2 = F(), chase = F(), s0 = F(), v0 = F(), limit = F(), late = new Uint8Array(n), big = F();
   const ord = new Int32Array(n), NC = c.corners.length, cross = Array.from({ length: NC }, F), laps = [];
   const slack = p.slackMean + C.slackSd * normal(r), sp = C.gap * (1 + .12 * normal(r)) * Math.sqrt(n / 16);
+  let front = 0; for (let i = 0; i < n; i++) if (p.pref[i] >= 2.5) front++; // 前へ行きたい馬の数。自在の馬は、少なければ前、多ければ後ろを選びやすい
   for (let i = 0; i < n; i++) {
-    const day = p.wave[i] * C.wave + C.leg * normal(r), z = normal(r), pf = clamp(p.pref[i] + (C.prefSd + p.roam[i]) * z, -.3, 3.4), solo = p.pref[i] >= 3.5; if (solo) big[i] = C.solo * clamp((D - 600) / 1400, .3, 1) * clamp(1 + .3 * z, .5, 1.6);
+    let base = p.pref[i], off = 0; if (p.flex[i]) { const u = r(), q = front <= 1 ? .7 : front >= 4 ? .3 : .5; if (p.flex[i] === 2) base = u < q ? (u < q / 2 ? 3 : 2) : u < (1 + q) / 2 ? 1 : 0; else if (u < C.flexP) { base += u < C.flexP * q ? 1 : -1; off = C.flexLoss; } }
+    const day = p.wave[i] * C.wave + C.leg * normal(r) - off, z = normal(r), pf = clamp(base + C.prefSd * z, -.3, 3.4), solo = p.pref[i] >= 3.5; if (solo) big[i] = p.solo * clamp(1 + .3 * z, .5, 1.6);
     sig[i] = p.sig[i] * (1 + day); e[i] = p.e0[i] * (1 + day + C.legE * normal(r)); vm[i] = p.vm[i] * (1 + day * .35 + C.legV * normal(r));
     d[i] = 1 + i * 1.15; ord[i] = i; lane[i] = 1 + Math.abs(normal(r)) * 1.3 + (dirt ? C.dirtOut : 0);
     const u = r(), pl = clamp(C.lateP * Math.exp(-.7 * p.gate[i]), .02, .6); t0[i] = START + .12 * r() - .04 * p.gate[i];
@@ -192,7 +195,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
       const v1 = Math.max(0, v[i] + dv);
       // 使った力
       let P = nd * Math.pow(v1 / 17, C.k) * (1 + (C.bend - .05 * p.nimble[i]) * k * 150 * .10);
-      if (lead && i === L) P *= 1 + C.soloE;
+      if (lead && i === L) P *= 1 + C.soloE * (big[i] / p.solo) ** 2;
       if (dr) P *= 1 - C.draft + (dirt ? C.xs * (d[i] < 3.2 ? 1.6 : .3) : 0) + (p.pack[i] < 0 ? -p.pack[i] * .012 : 0);
       if (!kicking && a > 0 && s[i] > 300) { const hold = limit[i] - v1 + .35; if (hold > 0) P += p.temper[i] * hold * C.pull; } // かかり
       P += (g > 0 ? p.up[i] : slope * .5) * g * v1 / 17 + (dv > 0 ? dv / dt * v1 * .9 : 0);

@@ -20,7 +20,7 @@ type Text = string | string[];
 const pick = (v: Text, ...seed: (string | number)[]): string => (Array.isArray(v) ? v[(mix(...seed) >>> 0) % v.length]! : v);
 const SEX = { male: "牡", female: "牝", gelding: "セ" } as const;
 const BASIC = ["追込", "差し", "先行", "逃げ"] as const;
-const styleOf = (h: { pref: number; roam?: number }): Style => h.pref >= 3.5 ? "大逃げ" : h.roam ? h.pref >= 1.8 ? "自在先行" : h.pref > 1.2 ? "自在" : "自在差し" : BASIC[Math.min(3, Math.round(h.pref))]!;
+const styleOf = (h: { pref: number; flex?: number }): Style => h.pref >= 3.5 ? "大逃げ" : h.flex === 2 ? "自在" : h.flex ? h.pref >= 1.5 ? "自在先行" : "自在差し" : BASIC[Math.min(3, Math.round(h.pref))]!;
 
 /** 調教師の様子の報告。疲れは言葉だけで伝える */
 function report(world: World, h: Horse): string {
