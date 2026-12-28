@@ -141,7 +141,7 @@ export class Stage {
 
   /* 60コマ/秒を保つ仕組み（企画書10章）。0.5秒ごとに数え、足りなければ段階を下げる。戻すのは主にカメラが変わる瞬間だけ */
   skipN() { return Math.max(1, Math.floor(this.hz / 60 + .1)); }
-  level(n) { if (n === this.lv) return; const a = LV[this.lv], K = this.K; this.lv = n; if (!!a[2] !== !!LV[n][2] || !LV[n][2]) this.size(); K.low = K.good = 0; K.ok[this.kc] = 0; K.skip = .25; }
+  level(n) { n = this.fixed ?? n; if (n === this.lv) return; const a = LV[this.lv], K = this.K; this.lv = n; if (!!a[2] !== !!LV[n][2] || !LV[n][2]) this.size(); K.low = K.good = 0; K.ok[this.kc] = 0; K.skip = .25; }
   lim(c) { const e = this.K.lim[c]; return e && this.K.now < e.t ? e.l : 0; }
   onCut(shot) {
     if (this.kc === shot) return; const K = this.K; K.mem[this.kc] = this.lv; this.kc = shot; K.t = K.n = 0; K.f0 = K.no = 0;

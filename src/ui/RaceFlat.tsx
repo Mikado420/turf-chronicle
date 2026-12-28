@@ -20,7 +20,7 @@ export function Flat({ r, t, over, view, week, bets, dots, notice, cue, canvas, 
   return (
     <div className="ph rc">
       <canvas ref={canvas} width={CANVAS.w * 2} height={CANVAS.h * 2} style={{ position: "absolute", left: 0, top: 0, width: CANVAS.w, height: CANVAS.h }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 34, display: "flex", alignItems: "center", gap: 8, padding: "0 var(--R) 0 var(--L)", background: "#13244c", color: "#fff" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 34, display: "flex", alignItems: "center", gap: 8, padding: "0 44px", background: "#13244c", color: "#fff" }}>
         <b style={{ fontSize: 15 }}>{view.race.name}</b><span className={gradeClass(view.race.grade)}>{gradeLabel(view.race.grade)}</span>
         <span style={{ fontSize: 11.5 }}>{view.race.course} {surfaceLabel(view.race.surface)}{view.race.distance}m {directionLabel(r.left ? "left" : "right")}</span>
         <b style={{ marginLeft: "auto", fontSize: 18 }}>{finished ? "確定" : remain > 0 ? `残り ${remain}m` : "ゴール"}</b>

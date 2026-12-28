@@ -2,8 +2,8 @@
 import { useSyncExternalStore } from "react";
 
 export type Bus = "voice" | "crowd" | "hoof";
-export interface SoundConfig { voice: number; crowd: number; hoof: number; mute: boolean; names: boolean } // 音量は 0〜3、names=愛馬の名前の声を作るか
-const KEY = "turf-sound", FIRST: SoundConfig = { voice: 3, crowd: 2, hoof: 2, mute: false, names: true }, GAIN = [0, 0.35, 0.65, 1];
+export interface SoundConfig { voice: number; crowd: number; hoof: number; mute: boolean; names: boolean; music: number; quality: "auto" | "light" | "high" } // 音量は 0〜3、names=愛馬の名前の声を作るか、quality=3D中継の画質
+const KEY = "turf-sound", FIRST: SoundConfig = { voice: 3, crowd: 2, hoof: 2, mute: false, names: true, music: 2, quality: "auto" }, GAIN = [0, 0.35, 0.65, 1];
 
 let config: SoundConfig = FIRST;
 try { config = { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { /* 読めなければ、はじめの設定 */ }

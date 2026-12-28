@@ -14,6 +14,8 @@ import { IMYO } from "../game/data";
 import { nextRows } from "../game/stable";
 import { autoYear } from "./auto";
 import { BOKUJO, bokujoWorld } from "./scenes-bokujo";
+import { kirokuWorld } from "./scenes-kiroku";
+import type { KirokuTab } from "./gamen/Kiroku";
 import type { View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
@@ -74,6 +76,8 @@ function threeHorses(): World {
 
 const STABLE: Record<string, View> = { "愛馬": "home", "愛馬-次走": "next", "愛馬-日程": "nittei", "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-成績": "seiseki", "愛馬-休養": "kyuyo", "愛馬-騎手を探す": "sagasu" };
 
+const KIROKU: Record<string, KirokuTab> = { "記録": "seiha", "記録-殿堂": "dendo", "記録-表彰": "hyosho", "記録-予想": "seiseki" };
+
 /** 愛馬3頭に、スキルと異名と馬具と主戦を持たせた状態 */
 function aibaWorld(): { world: World; horseId: string } {
   const world = threeHorses(), o = ownerAt(world), own = Object.values(world.horses).find(h => h.ownerId === o.id && h.traitsKnown.includes("gate"))!;
@@ -113,7 +117,8 @@ export function openScene(name: string): Scene | null {
     me.colts = [{ horse: { ...x.horse, name: "" }, price: x.price, sire: x.sire, year: world.year }]; // 入厩を待つ、名前のない若駒
     return { screen: "game", world, start: { left: 130, page: { view: "ranch" } } };
   }
-  if (name === "記録") return { screen: "game", world: sampleYear() };
+  const tab = KIROKU[name];
+  if (tab) return { screen: "game", world: kirokuWorld(aibaWorld().world, sampleYear().log), start: { left: 130, kiroku: tab } };
   if (name === "設定") return { screen: "title", world: sampleLog(autoYear(1, 8)), settings: true };
   const view = STABLE[name];
   if (view) {

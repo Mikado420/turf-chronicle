@@ -14,7 +14,7 @@ import { CANVAS, draw, drawPack } from "./course";
 import { frame } from "./format";
 import { Flat } from "./RaceFlat";
 import { keep3d, silkOf, stage3d, stageHorse, want3d } from "./stage3d";
-import { setSound, useSound } from "./sound/audio";
+import { setSound, soundConfig, useSound } from "./sound/audio";
 import { ambience } from "./sound/race";
 import { caster } from "./sound/voice";
 import { dispatch } from "./store";
@@ -112,6 +112,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
       s.setRace({ race: view.race, month: monthOf(view.race), going: view.going, horses: view.entries.map((e, i) => (r.alive.includes(i) ? stageHorse(e, size, ownerAt(world)) : null)), sel });
       s.canvas.className = "film"; film.current!.replaceChildren(s.canvas);
       const px = () => (film.current!.getBoundingClientRect().width / CANVAS.w) * devicePixelRatio;
+      const q = soundConfig().quality; s.fixed = q === "light" ? 6 : q === "high" ? 0 : undefined; if (s.fixed !== undefined) s.level(s.fixed);
       s.setPixels(px()); s.warm(look(clock.current));
       if (at !== undefined) { s.step(0, look(at)); s.step(1 / 60, look(at + 1 / 60)); setStage(s); setTimeout(() => { s.step(0, look(at)); delete document.body.dataset.wait; }, 60); return; }
       setStage(s); delete document.body.dataset.wait;

@@ -53,9 +53,8 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
   const rows = [
     { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? "まだいない" : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
     { to: "boku", name: "牧場", d: "saku", hot: false, no: nameless, off: false, text: nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
-    // 記録の画面は、作業27で作る
     { to: "news", name: "ニュース", d: "news", hot: false, no: v.newsCount, off: !world.news?.length, text: world.news?.at(-1)?.articles[0]?.title ?? v.news },
-    { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: true, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
+    { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: false, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
   ] as const;
 
   return (

@@ -5,7 +5,7 @@ import { ownerAt } from "../game/owner";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
 import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
-import { Record as YearRecord } from "./Record";
+import { Kiroku } from "./gamen/Kiroku";
 import { Junbi } from "./gamen/Junbi";
 import { Kansen } from "./gamen/Kansen";
 import { Saisho } from "./gamen/Saisho";
@@ -86,7 +86,7 @@ export function App() {
       await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
   }} />;
   else if (screen === "title" || !world?.owners.length) body = <Saisho world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
-  else if (last?.week === 52 && world.seenRecord !== last.year) body = <YearRecord world={world} year={last.year} />;
+  else if (last?.week === 52 && world.seenRecord !== last.year) body = <Kiroku world={world} tab="hyosho" onBack={() => dispatch({ type: "recordSeen" })} />;
   else if (world.phase === "prep") body = <Junbi key={`${world.year}-${world.week}`} world={world} start={start} />;
   else if (world.phase === "vote") body = <Kansen world={world} />;
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;

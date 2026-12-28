@@ -5,7 +5,7 @@ import { ownerAt, waiting } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Aka, Fuda, Gamen, Ita } from "../bu";
 import { gradedOf, weekLabel } from "../format";
-import { Settings } from "../Settings";
+import { Settei } from "./Settei";
 
 export interface SaishoProps { world: World | null; onContinue: () => void; onStart: () => void; settings?: boolean }
 
@@ -21,9 +21,9 @@ export function Saisho({ world, onContinue, onStart, settings = false }: SaishoP
   const year = started ? world!.year : CONFIG.koyomi.first, week = started ? world!.week : 1;
   const [, lap = "", calendar = "", month = "", nth = ""] = weekLabel(year, week).match(/^(.*?)(\d+)年 (\d+)月(\d+)週$/) ?? [];
   const graded = gradedOf(week), main = graded[graded.length - 1];
+  if (config) return <Settei world={world} close={() => setConfig(false)} />;
   return (
-    <>
-      {/* 馬を持つまでは、人と馬が入らない所だけを切り出す */}
+      /* 馬を持つまでは、人と馬が入らない所だけを切り出す */
       <Gamen bg="./gamen/bg_title.jpg" kiri={owned ? undefined : [434, 190, 1254, 579]}>
         <img className="a" src="./gamen/logo.png" alt="ターフクロニクル" style={{ left: 36, top: 30, width: 430, filter: "brightness(1.35) drop-shadow(0 3px 10px rgba(0,0,0,.7))" }} />
         <span className="a n" style={{ left: 52, top: 112, fontSize: 17, letterSpacing: ".52em", textShadow: "0 0 6px #2a1500, 0 1px 3px #2a1500" }}>TURF CHRONICLE</span>
@@ -44,7 +44,5 @@ export function Saisho({ world, onContinue, onStart, settings = false }: SaishoP
         ))}
         <Aka x={516} y={272} w={328} h={54} onClick={owned || started ? onContinue : onStart}>{owned ? "続きから" : "始める"}</Aka>
       </Gamen>
-      {config && <Settings world={world} close={() => setConfig(false)} />}
-    </>
   );
 }

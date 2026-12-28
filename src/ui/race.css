@@ -26,3 +26,24 @@
 .live .goal div { display: grid; grid-template-columns: 26px 28px 1fr auto; align-items: center; height: 25px; font-size: 14px; white-space: nowrap; }
 .live .goal .num { font-size: 17px; }
 .live .wait { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #101a14; font-size: 16px; }
+
+/* 枠の色の馬番 */
+.n.w1, .no.w1 { background: #fff; color: #222; }
+.n.w2, .no.w2 { background: #222; color: #fff; }
+.n.w3, .no.w3 { background: #d8323c; color: #fff; }
+.n.w4, .no.w4 { background: #2a62c9; color: #fff; }
+.n.w5, .no.w5 { background: #f2d33a; color: #222; }
+.n.w6, .no.w6 { background: #2d9a52; color: #fff; }
+.n.w7, .no.w7 { background: #ee8a2a; color: #222; }
+.n.w8, .no.w8 { background: #ee8fb4; color: #222; }
+.live .picks .n.w1, .live .goal .n.w1, .live .picks .n.w5, .live .goal .n.w5, .live .picks .n.w7, .live .goal .n.w7, .live .picks .n.w8, .live .goal .n.w8 { color: #222; }
+
+/* 3Dの画面の大きいボタンと、2Dの観戦画面 */
+.stage button.btn { display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 14px; font-weight: 700; color: #fff; }
+.stage button.btn.rd { background: #c8323c; }
+.stage button.btn.wh { color: #222; border: 1px solid #bbb; }
+.rc { position: absolute; inset: 0; overflow: hidden; background: #eef1f6; color: #222; }
+.rc .no { flex: none; width: 20px; height: 18px; line-height: 18px; text-align: center; border: 1px solid #999; font-size: 11px; font-weight: 700; }
+.rc .gI { background: #3150b8; color: #fff; border-radius: 3px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.rc .gII { background: #c8323c; }
+.rc .gIII { background: #2d9a52; }
