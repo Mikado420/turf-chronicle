@@ -5,7 +5,7 @@ import { monthAt } from "../../../game/koyomi";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";
 import { Red, Row, Sub } from "../aiba-bu";
-import { Confirm, owner, Screen, Telop, type Ask, type BP } from "./parts";
+import { Confirm, owner, Screen, Telop, useBasho, type Ask, type BP } from "./parts";
 
 export function Waka({ world, left, go }: BP) {
   const me = owner(world), list = waitingView(world), month = monthAt(world.week);
@@ -18,8 +18,9 @@ export function Waka({ world, left, go }: BP) {
   const onSeri = !!lot && lot.horse.id === x?.id;
   const sellable = !!x && x.age === 1 && !!world.seri && world.seri.at === 0 && !lot;
   const face = x && faceOf(x.coatName);
+  const bg = useBasho("./gamen/bg_waka.jpg", world, "waka", x?.coatName ?? "鹿毛");
   return (
-    <Screen bg="./gamen/bg_waka.jpg" title="若駒" titleW={168} onBack={() => go("top")} medals={me.medals} left={left}>
+    <Screen bg={bg} title="若駒" titleW={168} onBack={() => go("top")} medals={me.medals} left={left}>
       {list.slice(0, 5).map((c, i) => (
         <Row key={c.id} on={c.id === x?.id} x={470} y={58 + i * 53} w={330} h={45} className="kline" onClick={() => setSel(i)}>
           <b>{c.name || c.label}</b><span className="f12">{c.sex}　父 {c.sire}</span><span className="sp f12">{when(c)}</span>

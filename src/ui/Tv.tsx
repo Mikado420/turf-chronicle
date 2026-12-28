@@ -1,0 +1,70 @@
+// 3Dの中継。発走前 → レース → ゴールのあと。絵と帯は src/race3d/tv/ が描き、ここは時計・押す所・音だけを持つ
+import { useEffect, useRef, useState } from "react";
+import { monthOf } from "../core/calendar";
+import { tvRace } from "../game/chukei";
+import { ownerAt } from "../game/owner";
+import type { Replay } from "../game/replay";
+import type { World } from "../game/types";
+import type { RaceView as View } from "../game/view";
+import type { Show } from "../race3d/tv";
+import { setSound, soundConfig, useSound } from "./sound/audio";
+import { tvSound } from "./sound/tv";
+import { stageHorse, tv } from "./stage3d";
+
+/** 開発中の確認用。秒か、場面の名前（intro・fan・gate は発走前、goal はゴールの瞬間） */
+export type At = number | string;
+const EN: Record<string, string> = { 東京: "TOKYO", 京都: "KYOTO", 中山: "NAKAYAMA", 阪神: "HANSHIN", 中京: "CHUKYO", 新潟: "NIIGATA", 福島: "FUKUSHIMA", 小倉: "KOKURA", 札幌: "SAPPORO", 函館: "HAKODATE", 大井: "OI", 川崎: "KAWASAKI", 船橋: "FUNABASHI", 浦和: "URAWA", 門別: "MOMBETSU", 盛岡: "MORIOKA", 水沢: "MIZUSAWA", 金沢: "KANAZAWA", 笠松: "KASAMATSU", 名古屋: "NAGOYA", 園田: "SONODA", 姫路: "HIMEJI", 高知: "KOCHI", 佐賀: "SAGA" };
+const NO = "第11競走"; // 重賞の番号。掲示板（chukei.js）と同じ
+
+interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; hear: (t: number) => void; to2d: (save: boolean, t: number) => void; next: () => void; skip: () => void }
+
+export function Tv({ world, view, r, parts, long, at, notice, hear, to2d, next, skip }: TvProps) {
+  const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
+  const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), { mute } = useSound();
+  useEffect(() => {
+    let live = true, id = 0, last = 0, shown = -1e9; document.body.dataset.wait = "1";
+    const two = () => { if (live) to2d(false, show.current?.t ?? 0); }, tick = (now: number) => {
+      const s = show.current; if (!live || !s) return; id = requestAnimationFrame(tick); const ms = last ? now - last : 16; last = now;
+      const k = parts.findIndex(([, b]) => s.t < b); s.step(ms); const b = parts[k + 1];
+      if (k >= 0 && b && s.t >= parts[k]![1] && b[0] > s.t + 0.2) s.seek(b[0]);
+      hear(s.t); air.current?.at(); if (Math.abs(s.t - shown) >= 0.1) { shown = s.t; setT(s.t); }
+      if (s.t >= s.end) { cancelAnimationFrame(id); live = false; next(); }
+    };
+    void tv().then(async m => {
+      if (!live) return; const rep = tvRace(world, view, r), size = view.entries.length, me = ownerAt(world);
+      const s = await m.open({ rep, race: view.race, month: monthOf(view.race), going: view.going, quality: soundConfig().quality, onSlow: two, width: film.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1),
+        horses: r.alive.map(i => stageHorse(view.entries[i]!, size, me)), info: { en: EN[view.race.course] ?? "", no: NO, mark: rep.H.reduce((a, b) => (b.pop < a.pop ? b : a)).no } });
+      if (!live) return s.close(); // 準備の間に画面を離れた
+      show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);
+      const mae = s.M.S.find(q => q.id === at); s.seek(at === undefined ? (long ? -s.pre - 1 : s.gate) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
+      setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
+      air.current = tvSound(s); id = requestAnimationFrame(tick);
+    }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; two(); });
+    const hide = () => air.current?.dark(document.hidden); document.addEventListener("visibilitychange", hide);
+    return () => { live = false; delete document.body.dataset.wait; cancelAnimationFrame(id); document.removeEventListener("visibilitychange", hide); air.current?.stop(); air.current = null; show.current?.close(); show.current = null; };
+  }, [r]);
+
+  /** 発走前を飛ばす：暗くしてから、枠入りの終わりへ進む */
+  const osu = async () => {
+    const s = show.current; if (!s || going) return; setGoing(true); const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+    await wait(450); setDark(true); air.current?.dark(true); await wait(380);
+    if (show.current === s && s.t < s.near) { s.seek(s.near); setT(s.t); }
+    setDark(false); setGoing(false); air.current?.dark(false);
+  };
+  const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over);
+  return (
+    <div className="live">
+      <div ref={film} />
+      <div className={dark ? "ma on" : "ma"} />
+      {t === null && <div className="wait">{view.race.course}競馬場を準備しています<button className="btn wh" style={{ height: 36, width: 160, background: "#fff", margin: "auto" }} onClick={() => to2d(false, 0)}>2Dで見る</button></div>}
+      {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
+      {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} onClick={() => void osu()}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b></>}</button>}
+      <div className="tools">
+        {t !== null && !over && <button onClick={() => to2d(true, t)}>2D</button>}
+        <button aria-pressed={!mute} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>
+        <button onClick={skip}>結果へ</button>
+      </div>
+      {over && <button className="btn rd" style={{ position: "absolute", right: 14, bottom: 14, width: 130, height: 36, textShadow: "none" }} onClick={next}>次へ</button>}
+    </div>
+  );
+}

@@ -17,19 +17,6 @@ function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, h: Do
   if (h.mine) { g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = "#ffbf00"; g.stroke(); }
 }
 
-/** 中継の隊列。先頭が進む向きに置き、近い馬は上下にずらす */
-export const PACK = { w: 330, h: 62 };
-export function drawPack(g: CanvasRenderingContext2D, r: Replay, t: number, now: { s: number[]; d: number[] }, horses: Dot[]) {
-  g.clearRect(0, 0, PACK.w, PACK.h);
-  const list = r.alive.filter(i => stoppedAt(r, i, t) === null).map(i => ({ i, s: now.s[i]!, d: now.d[i]! })).sort((a, b) => b.s - a.s);
-  if (!list.length) return;
-  const lead = list[0]!.s, span = Math.max(26, Math.min(58, lead - list[list.length - 1]!.s)), here = place(r, lead, 0), next = place(r, lead + 1, 0), dir = next[0] >= here[0] ? 1 : -1;
-  const X = (s: number) => (dir > 0 ? PACK.w - 26 - ((lead - s) / span) * (PACK.w - 44) : 26 + ((lead - s) / span) * (PACK.w - 44));
-  g.strokeStyle = "#fff"; g.lineWidth = 1.6; g.lineJoin = "round";
-  for (const k of [0, 5]) { const x = (dir > 0 ? PACK.w - 7 : 7) - dir * k; g.beginPath(); g.moveTo(x - dir * 5, 23); g.lineTo(x, 31); g.lineTo(x - dir * 5, 39); g.stroke(); }
-  for (const h of [...list].reverse()) if (lead - h.s <= span + 1) dot(g, X(h.s), 11 + Math.min(11, Math.max(0, h.d - 1)) * 3.7, horses[h.i]!.mine ? 9.5 : 8, horses[h.i]!, false, "Michroma, sans-serif");
-}
-
 /** 残り距離と内からの距離を、コースの形の上の点（m）にする。直線は下 */
 export function place(r: Replay, s: number, d: number): [number, number] {
   const S = r.straight, arc = Math.PI * r.R, lap = 2 * S + 2 * arc, rr = r.R + Math.max(0, d) * OUT;

@@ -7,7 +7,7 @@ import { Aka, Ita, Wa } from "../../bu";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";
 import { Red, Row, Sub } from "../aiba-bu";
-import { Mai, num, owner, Screen, Telop, type BP } from "./parts";
+import { Mai, num, owner, Screen, Telop, useBasho, type BP } from "./parts";
 
 const S = CONFIG.bokujo.seri;
 const closed = `セリは${S.month}月${S.weekNo}週に開かれます`;
@@ -23,8 +23,9 @@ export function Shitami({ world, left, go }: BP) {
   const set = (max: number) => dispatch({ type: "limit", lot: i, max });
   const next = x ? (x.limit ? x.limit + S.step * 2 : x.start) : 0;
   const prev = x ? (x.limit - S.step * 2 < x.start ? 0 : x.limit - S.step * 2) : 0;
+  const bg = useBasho("./gamen/bg_shitami.jpg", world, "shitami", "鹿毛", "栗毛", "黒鹿毛");
   return (
-    <Screen bg="./gamen/bg_shitami.jpg" kurai title="セリの下見" sub={seri ? `1歳馬 ${seri.lots.length}頭` : undefined} titleW={252} onBack={() => go("top")} medals={me.medals} left={left}>
+    <Screen bg={bg} kurai title="セリの下見" sub={seri ? `1歳馬 ${seri.lots.length}頭` : undefined} titleW={252} onBack={() => go("top")} medals={me.medals} left={left}>
       {!seri && <Ita x={222} y={170} w={400} h={45} className="asub">{closed}</Ita>}
       {seri && <Ita x={44} y={58} w={400} h={22} line={0} className="kline f12"><span style={{ width: 172 }}>馬</span><span>始まり</span><span className="sp">自分の上限</span></Ita>}
       {seri?.lots.map((l, n) => (
@@ -67,9 +68,9 @@ export function Seri({ world, go }: BP) {
   const mine = !!x && x.leader === me.name;
   const leftRate = Math.max(0, 1 - tick / (S.stepSec * 10));
   const can = (up: number) => !!x && !x.own && !mine && now + up <= free(me);
-  const face = faceOf("栗毛");
+  const face = faceOf("栗毛"), bg = useBasho("./gamen/bg_seri.jpg", world, "seri", "栗毛");
   return (
-    <Screen bg="./gamen/bg_seri.jpg" title="セリ" sub={x ? `${at + 1}番 / ${seri!.lots.length}頭` : undefined} titleW={236} onBack={() => go("shitami")} medals={me.medals}>
+    <Screen bg={bg} title="セリ" sub={x ? `${at + 1}番 / ${seri!.lots.length}頭` : undefined} titleW={236} onBack={() => go("shitami")} medals={me.medals}>
       {!x && <Ita x={222} y={170} w={400} h={45} className="asub">{seri ? "今年のセリは終わりました" : closed}</Ita>}
       {x && <>
         <Ita x={454} y={62} w={346} h={100} line={0} className="kmid">

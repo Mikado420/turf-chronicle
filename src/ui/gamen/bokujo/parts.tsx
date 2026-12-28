@@ -1,8 +1,11 @@
 // 牧場の画面で共通の部品
 import type { ReactNode } from "react";
+import { monthAt } from "../../../game/koyomi";
 import type { World } from "../../../game/types";
+import type { Basho } from "../../../race3d/tv";
 import { Aka, Gamen, Ita, type GamenProps, Wa } from "../../bu";
 import type { Src } from "../../bu/kit";
+import { useHaikei } from "../../haikei";
 import { useStore } from "../../store";
 import { Sub } from "../aiba-bu";
 import "./bokujo.css";
@@ -12,6 +15,9 @@ export interface BP { world: World; left: number; go: (v: BokuView, dam?: string
 
 export const num = (n: number): string => n.toLocaleString("ja-JP");
 export const owner = (world: World) => world.owners[0]!;
+
+/** 背景の絵。毛色は、画面で見せている馬のもの */
+export const useBasho = (bg: string, world: World, kind: Basho, ...coats: string[]): string => useHaikei(bg, { kind, month: monthAt(world.week), coats });
 
 /** 画面の土台。押せなかった訳を上に出す */
 export function Screen({ children, ...p }: GamenProps) {

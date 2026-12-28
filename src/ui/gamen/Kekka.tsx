@@ -5,16 +5,19 @@ import type { World } from "../../game/types";
 import { horseView } from "../../game/view";
 import { Aka, Fuda, Gamen, Ita, Tile, Wa, ookii } from "../bu";
 import { GOING, surfaceLabel } from "../format";
+import { monthOf } from "../../core/calendar";
+import { useHaikei } from "../haikei";
+import { stageHorse } from "../stage3d";
 import { dispatch } from "../store";
 
 /** 今週走った愛馬。index=重賞の位置（条件戦は -1） */
 export function ownRuns(world: World) {
   const me = ownerAt(world), mine = (id: string) => world.horses[id]?.ownerId === me.id;
   const graded = world.races.flatMap((w, index) => w.entries.flatMap((e, i) => (mine(e.horseId) ? [{
-    index, id: e.horseId, race: w.race, going: w.going,
+    index, id: e.horseId, race: w.race, going: w.going, n: i + 1, size: w.entries.length,
     place: w.scratched.includes(i) ? "取消" : w.excluded.includes(i) ? "除外" : w.result!.status[i] !== "ok" ? "中止" : w.result!.place[i]!,
   }] : [])));
-  return [...graded, ...world.condition.map(c => ({ index: -1, id: c.horseId, race: c.race, going: 0, place: c.place || "中止" }))];
+  return [...graded, ...world.condition.map(c => ({ index: -1, id: c.horseId, race: c.race, going: 0, n: 1, size: 8, place: c.place || "中止" }))];
 }
 
 const ROW = { padding: "0 16px", gap: 10 } as const;
@@ -25,9 +28,9 @@ export function Kekka({ world, onRace, onNext }: { world: World; onRace: (index:
   const me = ownerAt(world), ledger = me.ledger!, horse = world.horses[run.id]!, v = horseView(world, horse, false, 0);
   const pay = ledger.prize.filter(p => p.horseId === run.id), net = pay.reduce((a, p) => a + p.net, 0), fee = pay.reduce((a, p) => a + p.fee, 0);
   const got = (ledger.got ?? []).filter(g => g.horseId === run.id), titles = got.flatMap(g => g.titles).slice(-2), learned = got.flatMap(g => g.learned);
-  const big = ookii(v.coatName);
+  const big = ookii(v.coatName), bg = useHaikei("./gamen/bg_kekka.jpg", { kind: "kekka", race: run.race, month: monthOf(run.race), going: run.going, horse: stageHorse({ n: run.n, horse: v }, run.size, me) });
   return (
-    <Gamen bg="./gamen/bg_kekka.jpg">
+    <Gamen bg={bg}>
       <Ita x={0} y={18} w={372} h={38} cut={14} style={{ padding: "0 18px 0 44px", gap: 8 }}><b className="f20 t" style={{ whiteSpace: "nowrap" }}>{run.race.name}</b><Fuda grade={run.race.grade} /></Ita>
       <Ita x={0} y={58} w={240} h={22} line={0} style={{ paddingLeft: 44 }}><span className="f12" style={{ whiteSpace: "nowrap" }}>{run.race.course}　{surfaceLabel(run.race.surface)}{run.race.distance}m　{GOING[run.going]}</span></Ita>
       {run.place === 1 ? <>

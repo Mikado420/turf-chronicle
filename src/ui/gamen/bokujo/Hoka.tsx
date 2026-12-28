@@ -9,7 +9,7 @@ import type { EName } from "../../bu/e";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";
 import { Row } from "../aiba-bu";
-import { Confirm, Mai, num, owner, Screen, Telop, type Ask, type BP } from "./parts";
+import { Confirm, Mai, num, owner, Screen, Telop, useBasho, type Ask, type BP } from "./parts";
 
 const F = CONFIG.bokujo.facility;
 const INFO: Record<Facility, { icon: EName; text: [string, string]; now: (lv: number) => string }> = {
@@ -57,10 +57,10 @@ export function Intai({ world, left, go }: BP) {
   const [sel, setSel] = useState(0), [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(list.length / 4)), shown = list.slice((page % pages) * 4, (page % pages) * 4 + 4);
   const x = shown[sel] ?? shown[0];
-  const face = x && faceOf(coatOf(world, x.id));
+  const coat = x ? coatOf(world, x.id) : "鹿毛", face = x && faceOf(coat), bg = useBasho("./gamen/bg_intai.jpg", world, "intai", coat);
   const stats: [string, number | undefined, string][] = x ? [["種付け料", x.fee, "枚"], ["今年の産駒", x.covered, "頭"], ["子ども", x.foals, "頭"], ["子の重賞馬", x.stakes, "頭"]] : [];
   return (
-    <Screen bg="./gamen/bg_intai.jpg" title="引退した愛馬" titleW={214} onBack={() => go("top")} medals={me.medals} left={left}>
+    <Screen bg={bg} title="引退した愛馬" titleW={214} onBack={() => go("top")} medals={me.medals} left={left}>
       {shown.map((h, i) => (
         <Row key={h.id} on={h.id === x?.id} x={470} y={58 + i * 56} w={330} h={48} className="kline" onClick={() => setSel(i)}>
           <b style={{ fontSize: 16 }}>{h.name}</b><span className="f12">{h.starts}戦{h.wins}勝{h.g1 ? `　GⅠ ${h.g1}勝` : ""}</span><span className="sp f12">{h.role}</span>

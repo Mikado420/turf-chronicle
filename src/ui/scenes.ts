@@ -134,7 +134,7 @@ export function openScene(name: string): Scene | null {
     world.races.forEach(w => withOdds(world, w));
     return { screen: "game", world };
   }
-  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
+  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", ...Object.keys(TV), "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   // 観戦の選択は、見本と同じ4レースの週と、いちばんレースが多い週
   const picked = name === "観戦の選択" ? RACES.find(r => r.grade === "G1" && r.max === 18 && count(r.week) === 4)?.week
@@ -167,16 +167,21 @@ function sampleTitle(world: World) {
   me.ledger!.got = [{ horseId: horse.id, titles: horse.titles, learned: [] }];
 }
 
-/** 締め切りより後の画面。レースは ?at=秒 で止める位置を変えられる */
+/** 中継の画面と、止める所・馬場 */
+const TV: Record<string, { at?: string; going?: number }> = { レース: {}, "中継-発走前": { at: "entry" }, "中継-レース": { at: "50" }, "中継-ゴール": { at: "goal" }, "中継-雨": { at: "30", going: 3 } };
+
+/** 締め切りより後の画面。レースは ?at=秒 か場面の名前で、止める位置を変えられる */
 function afterClose(name: string, world: World): Scene {
   let w = apply(world, { type: "close" });
   if (name.startsWith("観戦の選択")) return { screen: "game", world: w };
   // レースの確認は、愛馬の出るGⅠから
-  if (name === "レース") for (const x of w.races.slice(0, -1)) w = apply(w, { type: "watch", raceId: x.race.id, watch: "skip" });
+  const tv = TV[name], q = new URLSearchParams(location.search);
+  if (tv) for (const x of w.races.slice(0, -1)) w = apply(w, { type: "watch", raceId: x.race.id, watch: "skip" });
+  if (tv?.going !== undefined) w.races.at(-1)!.going = tv.going;
   w = apply(w, { type: "run" });
-  if (name === "レース") {
-    const q = new URLSearchParams(location.search), at = q.get("at"), cam = q.get("cam") as RaceStart["cam"];
-    return { screen: "game", world: w, race: { ...(at !== null && { at: Number(at) }), ...(cam && { cam }) } };
+  if (tv) {
+    const v = q.get("at") ?? tv.at;
+    return { screen: "game", world: w, race: v === undefined ? {} : { at: v !== "" && Number.isFinite(Number(v)) ? Number(v) : v } };
   }
   w = apply(w, { type: "shown" });
   if (name === "ニュース") return { screen: "game", world: apply(w, { type: "next" }), start: { left: 130, news: true } };

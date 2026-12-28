@@ -1,7 +1,7 @@
 // 牧場の入口と、画面の切り替え
 import { useState } from "react";
 import { CONFIG } from "../../../config";
-import { nameOfHorse, retiredView, waitingView } from "../../../game/bokujo-gamen";
+import { coatOf, nameOfHorse, retiredView, waitingView } from "../../../game/bokujo-gamen";
 import { mareView, coltView } from "../../../game/bokujo-view";
 import { monthAt } from "../../../game/koyomi";
 import { mareCount } from "../../../game/seisan";
@@ -15,7 +15,7 @@ import { Hinba } from "./Hinba";
 import { Intai, Shisetsu } from "./Hoka";
 import { Kau } from "./Kau";
 import { Nyukyu } from "./Nyukyu";
-import { owner, Screen, Telop, type BokuView, type BP } from "./parts";
+import { owner, Screen, Telop, useBasho, type BokuView, type BP } from "./parts";
 import { Seri, Shitami } from "./Seri";
 import { Waka } from "./Waka";
 
@@ -38,8 +38,9 @@ function Top({ world, left, go, onBack }: BP & { onBack: () => void }) {
   const dam = young && nameOfHorse(world, world.owners[0]?.colts?.[young.index]?.horse.damId);
   const mare = mares.find(m => m.name === dam) ?? mares[0];
   const face = young ? faceOf(young.coatName) : undefined;
+  const bg = useBasho("./gamen/bg_boku.jpg", world, "boku", mare ? coatOf(world, mare.id) : "鹿毛", young?.coatName ?? "栗毛");
   return (
-    <Screen bg="./gamen/bg_boku.jpg" title="牧場" titleW={168} onBack={onBack} medals={me.medals} left={left}>
+    <Screen bg={bg} title="牧場" titleW={168} onBack={onBack} medals={me.medals} left={left}>
       <Sub x={222} y={16} w={130} h={32} disabled={!retiredView(world).length} onClick={() => go("intai")}>引退した愛馬</Sub>
       {rows.map(([v, label, state, d, off], i) => (
         <Ita key={v} x={490} y={62 + i * 53} w={310} h={40} className="go krow" disabled={off} onClick={() => go(v)}><b className="t">{label}</b><span className="f12 g">{state}</span></Ita>

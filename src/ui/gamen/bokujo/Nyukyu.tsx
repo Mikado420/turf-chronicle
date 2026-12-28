@@ -8,7 +8,7 @@ import { Gin, Ita, Wa } from "../../bu";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";
 import { Chk, Red, Row, Sub } from "../aiba-bu";
-import { owner, Screen, Telop, type BP } from "./parts";
+import { owner, Screen, Telop, useBasho, type BP } from "./parts";
 
 const NAME = /^[ァ-ヴー]{2,9}$/;
 
@@ -38,8 +38,9 @@ export function Nyukyu({ world, left, go, aiba }: BP) {
   };
   const face = x && faceOf(x.coatName);
   const next = () => { setSel(sel + 1); setName(""); setPicked(""); setPage(-1); };
+  const bg = useBasho("./gamen/bg_nyukyu.jpg", world, "nyukyu", x?.coatName ?? "鹿毛");
   return (
-    <Screen bg="./gamen/bg_nyukyu.jpg" title="入厩" sub={x?.label} titleW={268} onBack={() => go("top")} medals={me.medals} left={left}>
+    <Screen bg={bg} title="入厩" sub={x?.label} titleW={268} onBack={() => go("top")} medals={me.medals} left={left}>
       {!x && <Ita x={456} y={54} w={388} h={45} className="asub">入厩を待つ馬はいません</Ita>}
       {x && <>
         <Ita x={456} y={54} w={388} h={24} line={0} className="kline f12">{x.named ? "名前は決まっています" : full ? "厩舎に空きがありません" : used ? "その名前は使われています" : "名前（カタカナ2〜9文字）"}</Ita>
