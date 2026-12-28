@@ -1,4 +1,5 @@
 // 記録の保存と読み込み。遊びの全部を、縮めて文字にした1つのファイルにする（縮めてあるので、隠す値はそのままでは読めない）
+import { CONFIG } from "../config";
 import type { World } from "../game/types";
 
 const HEAD = "TURF-CHRONICLE-2:", OLD = "TURF-CHRONICLE-1:"; // OLD=第1段階の記録。読み込まない
@@ -20,7 +21,7 @@ const count = (x: unknown): x is number => typeof x === "number" && Number.isInt
 
 /** 続きを遊べる形か。欠けている記録と、前の版の記録は読み込まない */
 export function sound(w: unknown): w is World {
-  if (!isObject(w) || w.version !== 2 || typeof w.seed !== "number" || !count(w.year) || !count(w.week) || w.week > 52) return false;
+  if (!isObject(w) || w.version !== 2 || typeof w.seed !== "number" || !count(w.year) || w.year < CONFIG.koyomi.first || !count(w.week) || w.week > 52) return false;
   if (!["prep", "vote", "race", "result"].includes(w.phase as string)) return false;
   if (!["horses", "bias"].every(k => isObject(w[k])) || !["owners", "races", "answered", "log", "condition"].every(k => Array.isArray(w[k]))) return false;
   const { owners, races, horses } = w as unknown as World;

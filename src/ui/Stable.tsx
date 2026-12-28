@@ -1,5 +1,6 @@
 // 愛馬の画面。上の帯、愛馬・次走選び・詳細・牧場の切り替え
 import { useState } from "react";
+import { CONFIG } from "../config";
 import type { Policy } from "../core/types";
 import { ownerAt, slotsOf } from "../game/owner";
 import { isFirstWeek } from "../game/game";
@@ -18,7 +19,7 @@ import { dispatch } from "./store";
 export interface Page { view: "home" | "pick" | "detail" | "ranch"; horseId?: string }
 
 /** 画面の「M月K週」（年は省く） */
-export const dayLabel = (week: number): string => weekLabel(2, week).split(" ")[1]!;
+export const dayLabel = (week: number): string => weekLabel(CONFIG.koyomi.first, week).split(" ")[1]!;
 export const GradeTag = ({ grade }: { grade: string }) => (/^(G|Jpn)/.test(grade) ? <i className={gradeClass(grade)} style={{ marginLeft: 5, fontSize: 9.5, lineHeight: "13px", padding: "0 6px", fontStyle: "normal" }}>{gradeLabel(grade)}</i> : null);
 export const Badge = ({ n }: { n: number }) => (n ? <i className="bdg" style={{ marginLeft: 6, padding: "0 6px" }}>{n}</i> : null);
 const POLICIES: [Policy, string][] = [["speed", "スピード"], ["stamina", "スタミナ"], ["slow", "じっくり"], ["aim", "次走に合わせる"]];

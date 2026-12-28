@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
-import { eligible, rank } from "../src/core/calendar";
+import { eligible } from "../src/core/calendar";
 import { computeOdds, fits, planWeek } from "../src/game/entries";
 import { makeRivals, makeWorld } from "../src/game/rivals";
 import { autoWeek, finishRace, marginText, runRace } from "../src/game/run";
@@ -9,48 +9,48 @@ import type { World } from "../src/game/types";
 
 /** weeks 週を進めながら、出走の決まりを破った件数を数える */
 function play(world: World, weeks: number) {
-  const bad = { eligible: 0, fit: 0, gap: 0, rest: 0, tired: 0, few: 0, max: 0, twice: 0, share: 0, legendRuns: 0, legendStop: 0, hint: 0, result: 0 };
+  const bad = { eligible: 0, fit: 0, gap: 0, rest: 0, tired: 0, few: 0, max: 0, twice: 0, legendStop: 0, hint: 0, result: 0 };
   for (let k = 0; k < weeks; k++) {
     const abs = absWeek(world), races = planWeek(world), seen = new Set<string>();
     for (const w of races) {
       const horses = w.entries.map(e => world.horses[e.horseId]!), n = horses.length;
       if (n < CONFIG.rivals.minField) bad.few++;
       if (n > w.race.max) bad.max++;
-      if (horses.filter(h => h.kind === "legend").length > n * CONFIG.rivals.legendShare[rank(w.race.grade)]! + 1e-9 && n > CONFIG.rivals.minField) bad.share++;
       const hints = w.entries.flatMap(e => e.hint?.text ?? []);
       if (hints.length < 4 || hints.length > 6 || new Set(hints).size !== hints.length) bad.hint++;
       for (const h of horses) {
+        if (seen.has(h.id)) bad.twice++;
+        seen.add(h.id);
+        if (h.kind === "legend") continue; // 名馬は史実の日程どおり（koyomi.test.ts で確かめる）
         if (!eligible(h, w.race, world.year)) bad.eligible++;
         if (!fits(h, w.race)) bad.fit++;
         if (abs - h.lastRun < CONFIG.rivals.minGap) bad.gap++;
         if (h.restUntil > abs || h.retired) bad.rest++;
         if (h.fatigue > CONFIG.rivals.maxFatigue) bad.tired++;
-        if (seen.has(h.id)) bad.twice++;
-        seen.add(h.id);
       }
     }
-    const { year } = world;
     for (const w of autoWeek(world, races)) {
       const r = w.result!, out = [...w.scratched, ...w.excluded];
       if (r.order.length + out.length !== w.entries.length || out.some(i => r.place[i] !== null || r.order.includes(i))) bad.result++;
       w.entries.forEach((e, i) => { if (world.horses[e.horseId]?.kind === "legend" && r.status[i] !== "ok") bad.legendStop++; });
     }
-    for (const h of Object.values(world.horses)) if (h.kind === "legend" && h.records.filter(x => x.year === year).length > CONFIG.rivals.legendRunsPerYear) bad.legendRuns++;
   }
   return bad;
 }
 
 describe("競馬界", () => {
-  it("架空馬600頭と名馬60頭", () => {
+  it("架空馬600頭と、その年にいる名馬", () => {
     const all = makeRivals(3), f = all.filter(h => h.kind === "fictional"), female = f.filter(h => h.sex === "female").length;
-    expect([f.length, all.length - f.length, new Set(all.map(h => h.name)).size, new Set(all.map(h => h.id)).size]).toEqual([600, 60, 660, 660]);
+    expect(f.length).toBe(600); expect(all.length).toBeGreaterThan(600);
+    expect([new Set(all.map(h => h.name)).size, new Set(all.map(h => h.id)).size]).toEqual([all.length, all.length]);
+    expect(all.filter(h => 1976 - h.birthYear < 2 || 1976 - h.birthYear > 9).length).toBe(0);
     expect(female).toBeGreaterThan(250); expect(female).toBeLessThan(350);
   });
   it("2年分で決まりの違反がなく、同じ種なら同じ結果", () => {
     const a = makeWorld(11), b = makeWorld(11), at = performance.now(), bad = play(a, 104), sec = (performance.now() - at) / 1000;
     expect(Object.entries(bad).filter(x => x[1])).toEqual([]);
     expect(sec).toBeLessThan(30); // 1年あたり15秒
-    expect(a.year).toBe(3);
+    expect(a.year).toBe(1978);
     expect(Object.values(a.horses).filter(h => h.kind === "fictional").length).toBe(600);
     for (let k = 0; k < 104; k++) autoWeek(b);
     expect(JSON.stringify(b) === JSON.stringify(a)).toBe(true);

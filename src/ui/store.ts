@@ -1,10 +1,12 @@
 // 画面の状態。1手ごとに IndexedDB に保存する
 import { useSyncExternalStore } from "react";
 import { del, get, set } from "idb-keyval";
+import { CONFIG } from "../config";
 import { apply, newWorld } from "../game/game";
 import type { Action, World } from "../game/types";
 import { sound, START_NEW } from "./backup";
 import type { OddsReply, OddsRequest } from "./odds.worker";
+import { hasYears, yearsFrom } from "./years";
 
 const KEY = "turf-chronicle-2", OLD_KEY = "turf-chronicle"; // OLD_KEY=第1段階の記録。読み込まず、消しもしない
 export interface State { world: World | null; loaded: boolean; error: string }
@@ -31,6 +33,12 @@ function commit(world: World): void {
   saving = saving.then(() => set(KEY, world)).catch(() => emit({ error: "保存できませんでした" }));
 }
 
+const years = yearsFrom(document.baseURI);
+/** その年と次の年の史実を読んでおく。読めなければ false */
+export async function prepare(year: number): Promise<boolean> {
+  try { await years(year); return true; } catch { emit({ error: "データを読めませんでした。通信できる所で、もう一度押してください" }); return false; }
+}
+
 const keyOf = (w: World) => `${w.seed}-${w.year}-${w.week}`;
 
 /** 今の週の倍率が用意できていれば入れる */
@@ -43,7 +51,7 @@ function fill(world: World): World {
 function order(world: World): void {
   const next = world.phase === "result";
   if (!world.owners.length || (!next && (world.phase !== "prep" || world.races.every(w => w.odds)))) return;
-  worker.postMessage({ world, next } satisfies OddsRequest);
+  worker.postMessage({ world, next, base: document.baseURI } satisfies OddsRequest);
 }
 
 worker.onmessage = (e: MessageEvent<OddsReply>) => {
@@ -59,7 +67,7 @@ export async function load(): Promise<void> {
   const old = !world && (saved ?? (await read(OLD_KEY))) !== undefined;
   tick();
   emit({ world, loaded: true, error: old ? START_NEW : "" });
-  if (world) order(world);
+  if (world) { order(world); void years(world.year).catch(() => {}); }
 }
 
 /** 仮の進み具合を表示する（開発中の確認用） */
@@ -68,12 +76,21 @@ export function preview(world: World | null): void {
   emit({ world, loaded: true, error: "" });
 }
 
+let waiting = false; // 史実を読んでいる間は、次の1手を受けない
 export function dispatch(action: Action, seed = 1): void {
+  if (waiting) return;
+  const year = state.world?.year ?? CONFIG.koyomi.first;
+  if (!hasYears(year)) {
+    waiting = true;
+    void prepare(year).then(ok => { waiting = false; if (ok) dispatch(action, seed); });
+    return;
+  }
   try {
     const before = state.world ?? newWorld(seed), now = Date.now(), timed = action.type !== "newGame" && action.type !== "recordSeen";
     const world = fill(apply(before, timed ? { ...action, sec: (now - since) / 1000 } : action));
     since = now;
     commit(world);
+    if (!hasYears(world.year)) void years(world.year).catch(() => {}); // 年が変わったら、次の年を裏で読む
     if (action.type === "newGame" || action.type === "shown" || action.type === "next") order(world);
   } catch (e) {
     emit({ error: e instanceof Error ? e.message : String(e) });

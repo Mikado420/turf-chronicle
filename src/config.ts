@@ -8,8 +8,7 @@ export const CONFIG = {
   odds: { samples: 300 },
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均
-  fieldSd: 5, statSd: 3,
-  youngAdjust: [[3, -11], [3.42, -6], [3.8, -3]] as [number, number][], // [年齢未満, 平均の補正]
+  statSd: 3,
   letters: [[78, "A"], [73, "B"], [68, "C"], [62, "D"], [56, "E"], [50, "F"], [-99, "G"]] as [number, string][],
   ratingSteps: [[6, 1], [3, 2], [0, 3]] as [number, number][], // [出走数以上, 評価の幅（段階）]
   growth: { types: { // share=割合、peak=強くなりきる年齢、plain・long=[強い時期の年数, そのあと1年で落ちる点]（long は成長力あり）
@@ -27,11 +26,12 @@ export const CONFIG = {
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, after: { fall: [.6, .25, .12, .03], stop: [0, .35, .45, .2] }, longRest: [13, 40], retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
   body: { male: 480, female: 455, sd: 14 },
   market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5, noise: 0.15, femaleOff: 0.9, refresh: 4, firstMax: 3000 },
-  rivals: { total: 600, byAge: { 2: 100, 3: 170, 4: 330 }, minGap: 3, legendRunsPerYear: 6, legendShare: { 1: 0.8, 2: 0.5, 3: 0.2 } as Record<number, number>, fillLevel: 72,
-    levels: [["G3", 0.6], ["G2", 0.28], ["G1", 0.12]] as [string, number][], levelSd: 3, legendSd: 3, dirt: 0.35, lastAge: 8,
+  rivals: { total: 600, byAge: { 2: 100, 3: 170, 4: 330 }, minGap: 3, level: 63, levelSd: 2.5, // level=架空馬の総合力の平均
+    dirt: 0.35, lastAge: 8,
     centers: [1200, 1600, 2000, 2400, 3000], centerTurf: [0.2, 0.27, 0.3, 0.15, 0.08], centerDirt: [0.3, 0.4, 0.3, 0, 0], reach: 400,
     pref: [0.25, 0.35, 0.32, 0.08], prefJitter: 0.3, offSurface: [0.7, 0.92], femaleTail: 0.4, // pref=追込・差し・先行・逃げ
-    fit: 0.95, maxFatigue: 45, minField: 8, fieldFill: 0.8, legendTry: { 1: 1, 2: 0.2, 3: 0.08 } as Record<number, number>, legendReserve: { until: 47, runs: 2 } }, // legendTry=名馬がその格に出ようとする割合。legendReserve=年末のGⅠのために、その週までは残しておく出走数
+    fit: 0.95, maxFatigue: 45, minField: 8, fieldFill: 0.8 },
+  koyomi: { first: 1976, lap: 48, last: 2026, shiftWeeks: 5, trip: { before: 3, after: 1, stay: 12 } }, // 始まりの年、1周の年数、史実の日程がある最後の年。shiftWeeks=これより時期のずれた出走は順番に使わない、trip=海外にいる週（前、後、次の海外戦まで続けているとみなす間隔）
   hint: { count: [4, 6], tired: 50, wave: 1 }, scratchNotice: [20, 120], scratchRest: 3, biasSd: 1.3,
   margins: [[0.02, "ハナ"], [0.05, "アタマ"], [0.08, "クビ"], [0.13, "1/2"], [0.18, "3/4"], [0.22, "1"]] as [number, string][], marginStep: 0.17, marginMax: 10,
   goingRate: { base: [0.70, 0.18, 0.08, 0.04], wet: [0.55, 0.27, 0.12, 0.06], wetMonths: [6, 7, 9] },

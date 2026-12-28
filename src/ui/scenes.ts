@@ -3,6 +3,7 @@ import { RACES } from "../core/calendar";
 import { ownerAt } from "../game/owner";
 import { apply, isFirstWeek, newWorld } from "../game/game";
 import { absWeek } from "../game/seed";
+import { autoWeek } from "../game/run";
 import { monthAt, withOdds } from "../game/week";
 import type { World } from "../game/types";
 import { planWeek } from "../game/entries";
@@ -15,7 +16,9 @@ interface Scene { screen: "title" | "owner" | "game"; world: World | null; start
 
 /** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
 function firstWeek(): World {
-  const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK }), name = "アサギリロード";
+  const rivals = newWorld(1);
+  for (let i = 0; i < 52; i++) autoWeek(rivals); // 近走のある馬を並べるため、1年進めておく
+  const world = apply(rivals, { type: "newGame", name: "みかど", silk: SILK }), name = "アサギリロード";
   for (const h of Object.values(world.horses)) if (h.name === name) h.name = "アサギリコード";
   return apply(world, { type: "buy", offer: 0, name });
 }

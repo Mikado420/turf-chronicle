@@ -34,7 +34,7 @@ export function Detail({ entry: e, size, onClose }: { entry: EntryView; size: nu
             </div>
             <div style={{ display: "flex", fontSize: 11.5, color: "#333" }}>
               <b>{surfaceLabel(r.surface)}{r.distance}</b><span style={{ marginLeft: "auto" }}>{r.corners.join("-")}</span>
-              <b style={{ width: 34, marginLeft: 7, textAlign: "center", background: r.last3fRank === 1 ? "#fff08a" : r.last3fRank <= 3 ? "#d3ebff" : "none" }}>{r.status === "ok" ? r.last3f.toFixed(1) : "-"}</b>
+              <b style={{ width: 34, marginLeft: 7, textAlign: "center", background: r.last3fRank === 1 ? "#fff08a" : r.last3fRank > 0 && r.last3fRank <= 3 ? "#d3ebff" : "none" }}>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "-"}</b>
             </div>
           </div>
         </div>

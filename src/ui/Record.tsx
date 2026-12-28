@@ -1,6 +1,7 @@
 // 年の終わりの記録
 import { yearRecord } from "../game/record";
 import type { Phase, World } from "../game/types";
+import { yearLabel } from "./format";
 import { dispatch } from "./store";
 
 const PHASE: Record<Phase, string> = { prep: "準備と予想", vote: "観戦の選択", race: "レース", result: "結果" };
@@ -18,7 +19,7 @@ export function Record({ world, year }: { world: World; year: number }) {
   return (
     <div className="ph s10">
       <div className="A" style={{ height: 36, gap: 12 }}>
-        <div className="w"><span className="on">{year - 1}年目の記録</span></div>
+        <div className="w"><span className="on">{yearLabel(year)}の記録</span></div>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 36, bottom: 0, display: "grid", gridTemplateColumns: "280px 1fr 220px" }}>
         <div className="scroll" style={{ padding: "8px 14px 8px var(--L)", borderRight: "1px solid #ccc" }}>
@@ -49,7 +50,7 @@ export function Record({ world, year }: { world: World; year: number }) {
             <div style={head}>月ごとの感想</div>
             {r.moods.length ? <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 10 }}>{r.moods.map(m => line(`${m.month}月`, m.mood))}</div> : <div style={{ fontSize: 12.5 }}>回答はありません</div>}
           </div>
-          <button className="btn rd" style={{ position: "absolute", left: 14, width: "calc(100% - 14px - var(--R))", bottom: 9, height: 33 }} onClick={() => dispatch({ type: "recordSeen" })}>{year}年目へ</button>
+          <button className="btn rd" style={{ position: "absolute", left: 14, width: "calc(100% - 14px - var(--R))", bottom: 9, height: 33 }} onClick={() => dispatch({ type: "recordSeen" })}>{yearLabel(year + 1)}へ</button>
         </div>
       </div>
     </div>

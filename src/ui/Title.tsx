@@ -18,7 +18,7 @@ export function Title({ world, onContinue, onStart, settings = false }: { settin
       </div>
       <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 400, boxSizing: "border-box", background: "#13244c", padding: "22px var(--R) 0 20px", color: "#fff" }}>
         <div style={{ fontSize: 13 }}>いまの競馬界</div>
-        <div style={{ fontSize: 34, fontWeight: 700, lineHeight: "46px" }}>{started ? weekLabel(world!.year, world!.week) : weekLabel(2, 1)}</div>
+        <div style={{ fontSize: 34, fontWeight: 700, lineHeight: "46px" }}>{started ? weekLabel(world!.year, world!.week) : weekLabel(CONFIG.koyomi.first, 1)}</div>
         <div style={{ marginTop: 8, borderTop: "1px solid #ffffff40", padding: "9px 0 10px", fontSize: 14, lineHeight: "25px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "84px 1fr" }}>
             <span style={{ color: "#c3cde8", fontSize: 13 }}>今週の重賞</span>
@@ -54,7 +54,7 @@ export function NewOwner({ onDone }: { onDone: (name: string, silk: Owner["silk"
     </div>
   );
   const done = () => {
-    setBusy(true); // 始める前の1年を計算するので、表示を変えてから始める
+    setBusy(true); // 史実のデータを読み、競馬界を作るので、表示を変えてから始める
     setTimeout(() => onDone(name.trim(), silk), 30);
   };
   return (
@@ -62,7 +62,7 @@ export function NewOwner({ onDone }: { onDone: (name: string, silk: Owner["silk"
       <div className="A" style={{ height: 36, gap: 12 }}><div className="w"><span className="on">馬主になる</span></div></div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 36, bottom: 0, display: "grid", gridTemplateColumns: "340px 1fr" }}>
         <div style={{ padding: "16px 20px 0 var(--L)", borderRight: "1px solid #ccc" }}>
-          <div className="box"><div className="t0">いまの競馬界</div><div style={{ padding: "6px 12px 8px", fontSize: 13, lineHeight: "23px" }}><b style={{ fontSize: 17 }}>{weekLabel(2, 1)}</b></div></div>
+          <div className="box"><div className="t0">いまの競馬界</div><div style={{ padding: "6px 12px 8px", fontSize: 13, lineHeight: "23px" }}><b style={{ fontSize: 17 }}>{weekLabel(CONFIG.koyomi.first, 1)}</b></div></div>
           <div className="box" style={{ marginTop: 14 }}><div className="t0">最初にもらえるメダル</div>
             <div style={{ padding: "6px 12px 8px", fontSize: 13, lineHeight: "21px" }}><b style={{ fontSize: 17 }}>{CONFIG.medal.start.toLocaleString()}枚</b><br />このあと、牧場で最初の1頭を選びます。</div></div>
         </div>

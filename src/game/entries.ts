@@ -4,8 +4,10 @@ import { statsNow, toRunner, total } from "../core/horse";
 import { normal, odds, scratches } from "../core/sim";
 import type { Horse, Race } from "../core/types";
 import lines from "../data/lines.json";
-import { legendAges, makeFictional } from "./rivals";
-import { absWeek, mix, pickIndex, seeded, shuffle } from "./seed";
+import { MEIBA } from "./data";
+import { openWeek, planOf } from "./koyomi";
+import { makeFictional } from "./rivals";
+import { absWeek, mix, seeded, shuffle } from "./seed";
 import type { Entry, OddsTable, WeekRace, World } from "./types";
 
 const C = CONFIG.rivals;
@@ -19,21 +21,11 @@ export const fits = (h: Horse, race: Race) =>
 const ready = (h: Horse, abs: number) =>
   !h.retired && abs - h.lastRun >= C.minGap && h.restUntil <= abs && h.fatigue <= C.maxFatigue;
 
-/** 名馬なら、年齢条件に合う年齢。どれも合わなければ undefined */
-const legendAge = (h: Horse, race: Race, year: number) => legendAges(h).find(a => eligible({ ...h, fixedAge: a }, race, year));
-const runsIn = (h: Horse, year: number) => h.records.filter(r => r.year === year && r.status !== "scratch" && r.status !== "exclude").length;
-
 /** 出られる年齢（若い順）。その性別の馬を仮に置いて確かめる */
 function agesFor(race: Race, year: number, sample: Horse): number[] {
   const sex = race.sex === "female" ? "female" : "male";
   return [2, 3, 4, 5].filter(a => eligible({ ...sample, kind: "fictional", fixedAge: undefined, sex, birthYear: year - a }, race, year));
 }
-/** 出走馬の総合力の平均。若い馬だけのレースは、その時期の補正を足す */
-function targetLevel(race: Race, ages: number[], week: number): number {
-  const age = Math.max(...ages) + (week - 1) / 52;
-  return CONFIG.classLevel[race.grade]! + (CONFIG.youngAdjust.find(a => age < a[0])?.[1] ?? 0);
-}
-
 function hintsFor(horses: Horse[], r: R): Entry["hint"][] {
   const H = CONFIG.hint, [lo, hi] = H.count as [number, number];
   const kindOf = (h: Horse) => h.fatigue >= H.tired ? "tired" : h.wave >= H.wave ? "good" : h.wave <= -H.wave ? "bad" : "neutral";
@@ -48,41 +40,28 @@ function hintsFor(horses: Horse[], r: R): Entry["hint"][] {
 
 function planRace(world: World, race: Race, taken: Set<string>, index: number): WeekRace {
   const abs = absWeek(world), { year, week } = world, seed = mix(world.seed, abs, race.id), r = seeded(seed, "plan");
-  const grade = rank(race.grade), top = grade === G1, all = Object.values(world.horses).filter(h => !taken.has(h.id));
-  const size = top ? race.max : Math.round(race.max * (C.fieldFill + (1 - C.fieldFill) * r()));
-  const field: Horse[] = [], ages = agesFor(race, year, all[0]!), target = targetLevel(race, ages, week);
-  const add = (h: Horse) => { field.push(h); taken.add(h.id); };
+  const all = Object.values(world.horses).filter(h => !taken.has(h.id)), ages = agesFor(race, year, all[0]!), history = planOf(year).races.get(race.id);
+  const field: Horse[] = [], add = (h: Horse) => { field.push(h); taken.add(h.id); };
 
+  // 名馬は史実の日程だけ。年齢や間隔は見ない
+  for (const id of history?.ids ?? []) { const h = world.horses[id]; if (h && !h.retired && !taken.has(id)) add(h); }
+
+  // 愛馬は、残りの枠のうちレースの半分まで
   all.filter(h => h.kind === "player" && h.nextRace === race.id && !h.retired && h.restUntil <= abs && eligible(h, race, year))
-    .sort(entryOrder(race)).slice(0, Math.floor(race.max / 2)).forEach(add);
+    .sort(entryOrder(race)).slice(0, Math.min(Math.floor(race.max / 2), race.max - field.length)).forEach(add);
 
-  // 名馬。優先出走権のある馬は「出ようとする割合」を見ずに先に選ぶ
-  const cap = Math.floor(size * C.legendShare[grade]!);
-  let legends = 0;
-  const addLegend = (h: Horse) => {
-    if (legends >= cap || field.length >= size || taken.has(h.id)) return;
-    h.fixedAge = legendAge(h, race, year)!; legends++; add(h);
-  };
-  const rivals = all.filter(h => h.kind !== "player" && ready(h, abs) && fits(h, race));
-  const runLimit = C.legendRunsPerYear - (week <= C.legendReserve.until ? C.legendReserve.runs : 0);
-  const stars = shuffle(rivals.filter(h => h.kind === "legend" && runsIn(h, year) < runLimit && legendAge(h, race, year) !== undefined), r);
-  const others = rivals.filter(h => h.kind === "fictional" && eligible(h, race, year));
-  const hasRight = (h: Horse) => h.rights.includes(race.id);
-  stars.filter(hasRight).forEach(addLegend);
-  for (const h of others.filter(hasRight).sort(entryOrder(race))) if (field.length < size) add(h);
-  for (const h of stars) if (r() < C.legendTry[grade]!) addLegend(h);
-
-  // 架空馬。総合力が格の平均に近いほど選ばれやすい
-  const pool = others.filter(h => !taken.has(h.id));
-  const near = pool.map(h => Math.exp(-(((total(statsNow(h, year, week)) - target) / CONFIG.fieldSd) ** 2) / 2) + 1e-9);
-  while (field.length < size && pool.length) { const i = pickIndex(near, r); add(pool[i]!); pool.splice(i, 1); near.splice(i, 1); }
+  // 架空馬で、史実の頭数まで埋める。優先出走権のある馬が先
+  const usual = rank(race.grade) === G1 ? race.max : Math.round(race.max * (C.fieldFill + (1 - C.fieldFill) * r()));
+  const size = Math.min(race.max, Math.max(C.minField, history?.n ?? usual));
+  const others = all.filter(h => h.kind === "fictional" && ready(h, abs) && fits(h, race) && eligible(h, race, year)), right = (h: Horse) => +h.rights.includes(race.id);
+  for (const h of shuffle(others, r).sort((a, b) => right(b) - right(a) || (right(a) && entryOrder(race)(a, b)))) if (field.length < size) add(h);
 
   if (field.length < C.minField) {
-    const used = new Set(Object.values(world.horses).map(h => h.name));
+    const used = new Set([...Object.values(world.horses), ...MEIBA].map(h => h.name));
     for (let k = 0; field.length < Math.min(C.minField, race.max); k++) {
       const h = makeFictional({
         age: ages[Math.floor(r() * ages.length)]!, id: `x${abs}-${index}-${k}`, used, year, surface: race.surface, distance: race.distance,
-        level: top ? C.fillLevel : CONFIG.classLevel[race.grade]!, sex: race.sex === "female" ? "female" : race.sex === "maleFemale" ? "male" : undefined,
+        sex: race.sex === "female" ? "female" : race.sex === "maleFemale" ? "male" : undefined,
       }, r);
       h.lastRun = abs - 52; world.horses[h.id] = h; add(h);
     }
@@ -90,7 +69,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
 
   shuffle(field, r); // 枠順の抽選
   const est = field.map(h => total(statsNow(h, year, week))), avg = est.reduce((a, b) => a + b, 0) / est.length;
-  const g1Wins = (h: Horse) => h.records.filter(x => x.place === 1 && rank(x.grade) === G1).length;
+  const g1Wins = (h: Horse) => h.records.filter(x => x.place === 1 && abs - absWeek(x) <= 52 && /^(G|Jpn)1$/.test(x.grade)).length;
   const hints = hintsFor(field, r);
   const entries = field.map((h, i): Entry => ({ horseId: h.id, weight: carried(h, race, year, est[i]!, avg, g1Wins(h)), ...(hints[i] && { hint: hints[i] }) }));
   const out = scratches(field.length, mix(seed, "scratch")).filter(x => CONFIG.legendAccidents || field[x.i]!.kind !== "legend");
@@ -103,6 +82,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
 
 /** 今週の重賞の出走馬を決めて world.races と world.bias に入れる */
 export function planWeek(world: World): WeekRace[] {
+  openWeek(world);
   const taken = new Set<string>(), r = seeded(world.seed, absWeek(world), "bias");
   world.races = racesOfWeek(world.week).map((race, i) => planRace(world, race, taken, i));
   world.bias = Object.fromEntries(world.races.flatMap(w => w.entries.map(e => [e.horseId, normal(r) * CONFIG.biasSd])));

@@ -5,7 +5,7 @@ import { ownerAt } from "../game/owner";
 import { Forecast, type ForecastStart } from "./Forecast";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
-import { dispatch, load, preview, reset, tick, useStore } from "./store";
+import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
 import { Record as YearRecord } from "./Record";
 import { NewOwner, Title } from "./Title";
 import { useSound } from "./sound/audio";
@@ -53,11 +53,11 @@ export function App() {
 
   useEffect(() => {
     if (import.meta.env.DEV && auto) {
-      void import("./auto").then(({ autoYear }) => { preview(autoYear(1)); setScreen("game"); });
+      void Promise.all([import("./auto"), prepare(CONFIG.koyomi.first)]).then(([{ autoYear }]) => { preview(autoYear(1)); setScreen("game"); });
       return;
     }
     if (!sceneName) { void load(); return; }
-    void import("./scenes").then(({ openScene }) => {
+    void Promise.all([import("./scenes"), prepare(CONFIG.koyomi.first), prepare(CONFIG.koyomi.first + 1)]).then(([{ openScene }]) => {
       const scene = openScene(sceneName);
       if (!scene) { void load(); return; }
       preview(scene.world);
@@ -92,7 +92,9 @@ export function App() {
   const last = world?.log[world.log.length - 1];
   let body;
   if (screen === "owner") body = <NewOwner onDone={(name, silk) => {
-    void reset().then(() => { dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
+    void prepare(CONFIG.koyomi.first).then(async ok => { // 読めないときは、今の記録を消さない
+      if (!ok) { setScreen("title"); return; }
+      await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
   }} />;
   else if (screen === "title" || !world?.owners.length) body = <Title world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
   else if (last?.week === 52 && world.seenRecord !== last.year) body = <YearRecord world={world} year={last.year} />;

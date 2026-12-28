@@ -5,6 +5,7 @@ import { placesOf, prize } from "../core/money";
 import { prepare, simulate } from "../core/sim";
 import type { Note, RunRecord } from "../core/types";
 import { planWeek } from "./entries";
+import { closeKoyomi } from "./koyomi";
 import { newYear } from "./rivals";
 import { absWeek, seeded } from "./seed";
 import type { RaceResult, WeekRace, World } from "./types";
@@ -97,6 +98,7 @@ function gapToNext(world: World, h: World["horses"][string]): number {
 /** 倍率なしで1週を終え、次の週へ進める（世界を温めるときと検査に使う） */
 export function autoWeek(world: World, races = planWeek(world)): WeekRace[] {
   for (const w of races) finishRace(w, world, runRace(w, world));
+  closeKoyomi(world);
   stepWorld(world);
   if (world.week >= 52) newYear(world); else world.week++;
   return races;

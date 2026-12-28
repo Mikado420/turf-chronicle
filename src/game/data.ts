@@ -7,7 +7,7 @@ import hitoData from "../data/hito.json";
 import imyoData from "../data/imyo.json";
 import meibaData from "../data/meiba.json";
 import shubobaData from "../data/shuboba.json";
-import { blank, bodyOf } from "./rivals";
+import { blank, bodyOf } from "./blank";
 import { seeded } from "./seed";
 
 export interface Meiba {

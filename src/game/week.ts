@@ -4,7 +4,10 @@ import { ageOf, carried, conditionRaces, eligible, monthOf, racesOfWeek } from "
 import { trainMonth, traitValues } from "../core/horse";
 import { prize, settle, weekStart } from "../core/money";
 import type { Horse, Race, TraitKey } from "../core/types";
+import { MEIBA } from "./data";
 import { computeOdds, planWeek } from "./entries";
+import { closeKoyomi, monthAt } from "./koyomi";
+export { monthAt };
 import { refreshMarket } from "./market";
 import { choices } from "./next";
 import { mine } from "./owner";
@@ -14,7 +17,6 @@ import { finishRace, runRace, stepWorld } from "./run";
 import { absWeek, seeded } from "./seed";
 import type { WeekRace, World } from "./types";
 
-export const monthAt = (week: number): number => { for (let w = week; w >= 1; w--) { const r = racesOfWeek(w)[0]; if (r) return monthOf(r); } return 1; };
 export const players = (world: World): Horse[] => world.owners.flatMap(o => mine(world, o));
 
 /** 倍率を入れる。すでにあれば何もしない */
@@ -87,7 +89,7 @@ function runAndFinish(world: World, w: WeekRace): void {
 function runCondition(world: World, h: Horse, base: Race): void {
   const abs = absWeek(world), r = seeded(world.seed, abs, "condition", h.id);
   const race: Race = { ...base, week: world.week, label: racesOfWeek(world.week)[0]?.label ?? base.label };
-  const used = new Set(Object.values(world.horses).map(x => x.name));
+  const used = new Set([...Object.values(world.horses), ...MEIBA].map(x => x.name));
   const others = Array.from({ length: CONFIG.rivals.minField - 1 }, (_, i) => makeFictional({ age: ageOf(h, world.year), id: `c${abs}-${h.id}-${i}`, used, year: world.year, surface: race.surface, distance: race.distance, level: CONFIG.classLevel[race.grade]! }, r));
   for (const x of others) world.horses[x.id] = x;
   const field = [...others];
@@ -146,6 +148,7 @@ export function payOut(world: World): void {
 /** 次の週へ。月末の調教、8歳の引退、年替わり */
 export function endWeek(world: World): void {
   const month = monthAt(world.week);
+  closeKoyomi(world);
   stepWorld(world);
   if (world.week >= 52 || monthAt(world.week + 1) !== month) for (const h of players(world)) {
     const long = h.aptitude.maxDistance >= 2000, short = h.aptitude.minDistance < 1800;

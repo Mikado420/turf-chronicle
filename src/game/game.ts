@@ -3,12 +3,10 @@ import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
-import { planWeek } from "./entries";
 import { refreshMarket } from "./market";
 import { choices } from "./next";
 import { ME, mine, newOwner, slotsOf } from "./owner";
-import { makeWorld } from "./rivals";
-import { autoWeek } from "./run";
+import { isLegendName, makeWorld } from "./rivals";
 import { absWeek } from "./seed";
 import type { Action, Owner, World } from "./types";
 import { closeWeek, endWeek, monthAt, payOut, startWeek } from "./week";
@@ -32,7 +30,6 @@ function newGame(world: World, name: string, silk: Owner["silk"], no: number): v
     refreshMarket(world, owner, true);
     return;
   }
-  for (let i = 0; i < 52; i++) autoWeek(world, planWeek(world)); // ライバルだけの1年。画面の「1年目」は year 2
   world.owners = [owner];
   refreshMarket(world, owner, true);
   startWeek(world, false);
@@ -44,7 +41,7 @@ function buy(world: World, o: Owner, offer: number, name: string): void {
   need(mine(world, o).length < slotsOf(o), "厩舎に空きがありません");
   need(o.medals >= x!.price, "メダルが足りません");
   need(/^[ァ-ヴー]{2,9}$/.test(name), "馬名はカタカナ2〜9文字です");
-  need(!Object.values(world.horses).some(h => h.name === name), "同じ名前の馬がいます");
+  need(!Object.values(world.horses).some(h => h.name === name) && !isLegendName(name), "同じ名前の馬がいます");
   o.medals -= x!.price;
   o.market.splice(offer, 1);
   world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "slow", lastRun: absWeek(world) - CONFIG.fatigue.idleGap };
