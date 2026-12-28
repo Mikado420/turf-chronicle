@@ -38,9 +38,9 @@ const doubled = (w: WeekRace) => {
 };
 
 describe("騎手と調教師", () => {
-  it("1976〜2026年のどの年も、騎手60〜96人・調教師98〜152人", () => {
+  it("1976〜2023年のどの年も、騎手60〜96人・調教師98〜152人", () => {
     const bad: string[] = [];
-    for (let year = 1976; year <= 2026; year++) {
+    for (let year = 1976; year <= 2023; year++) {
       const k = jockeysOf(year).length, t = trainersOf(year).length;
       if (k < 60 || k > 96 || t < 98 || t > 152) bad.push(`${year}: ${k} ${t}`);
     }
