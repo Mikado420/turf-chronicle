@@ -1,10 +1,10 @@
 // 牧場の3頭
 import { CONFIG } from "../config";
-import lines from "../data/lines.json";
 import names from "../data/names.json";
 import { monthOf, racesOfWeek } from "../core/calendar";
-import { growthLine, levelForPrice } from "../core/horse";
+import { levelForPrice } from "../core/horse";
 import { normal } from "../core/sim";
+import { mitateText } from "./kotoba";
 import { makeFictional } from "./rivals";
 import { absWeek, seeded } from "./seed";
 import type { Offer, Owner, World } from "./types";
@@ -29,7 +29,9 @@ export function refreshMarket(world: World, owner: Owner, first = false): void {
       horse.growth = "早熟";
       horse.records = [{ raceId: "maiden-t1600", name: "未勝利", grade: "maiden", year: world.year, week: Math.max(1, world.week - 1), surface: horse.aptitude.turf === 1 ? "turf" : "dirt", distance: horse.aptitude.minDistance + CONFIG.rivals.reach, place: 1, status: "ok", margin: 0, corners: [], last3f: 0, last3fRank: 1 }];
     }
-    const comment = lines.growth[growthLine(horse.growth)] as string | string[];
-    return { horse, price, sire: names.sire[Math.floor(r() * names.sire.length)]!, comment: Array.isArray(comment) ? comment[Math.floor(r() * comment.length)]! : comment };
+    // 体の弱い若駒の一部は、大人になると丈夫になる
+    const B = CONFIG.ikusei.build, build = seeded(world.seed, horse.id, "build"), [lo, hi] = B.gain as [number, number];
+    if (horse.healthYoung < B.weak && build() < B.rate) horse.health = Math.min(100, Math.round(horse.healthYoung + lo + build() * (hi - lo)));
+    return { horse, price, sire: names.sire[Math.floor(r() * names.sire.length)]!, comment: mitateText(horse) };
   });
 }

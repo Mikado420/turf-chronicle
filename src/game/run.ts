@@ -1,14 +1,17 @@
 import { CONFIG } from "../config";
-import { raceById, rank } from "../core/calendar";
+import { rank } from "../core/calendar";
 import { afterRun, afterStop, injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
+import { exactAge, tire, type Effort } from "../core/ikusei";
+import { injure, kegaAfterRun, kegaAfterStop, wake } from "../core/kega";
 import { placesOf, prize } from "../core/money";
 import { prepare, simulate } from "../core/sim";
-import type { Note, RunRecord } from "../core/types";
+import type { Note, Race, RunRecord } from "../core/types";
 import { planWeek } from "./entries";
 import { closeKoyomi } from "./koyomi";
 import { newYear } from "./rivals";
 import { fated, isRelive, remember, settled } from "./saigen";
 import { absWeek, seeded } from "./seed";
+import { wakePause } from "./sewa";
 import type { RaceResult, WeekRace, World } from "./types";
 
 const NOTES: Note[] = ["bleed", "fib", "demoted", "bump", "hampered", "boxed", "late", "shoe"]; // 重い順。stop と fall は status に入る
@@ -57,6 +60,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
   remember(w, world);
   const { race } = w, abs = absWeek(world), r = seeded(w.seed, "finish"), I = CONFIG.injury;
   const best = Math.min(...result.order.filter(i => result.place[i] === 1).map(i => result.time[i]!));
+  const gap = result.place.filter(p => p === 1).length > 1 ? 0 : Math.min(...result.order.filter(i => (result.place[i] ?? 0) > 1).map(i => result.time[i]!)) - best; // 勝ち馬と、次の馬の秒差
   w.entries.forEach((e, i) => {
     const h = world.horses[e.horseId]!, out = w.scratched.includes(i) ? "scratch" : w.excluded.includes(i) ? "exclude" : null;
     const status: RunRecord["status"] = out ?? result.status[i]!, place = result.place[i]!;
@@ -68,15 +72,25 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
     });
     h.rights = h.rights.filter(x => x !== race.id);
     if (h.nextRace === race.id) delete h.nextRace;
+    const own = h.kind === "player";
+    if (own && out === "scratch" && !h.resting && !h.retired) { injure(h, "熱発", abs, r); return; } // 休養の返事で取り消した馬は、熱発ではない
     if (out) { h.restUntil = Math.max(h.restUntil, abs + CONFIG.scratchRest); return; }
 
-    const injury = status === "ok" ? injuryAfterRace(h, r) : afterStop(h, status === "fall" ? "fall" : "stop", r); // 疲れを足す前の値で決める
-    let rest = injury.rest;
-    if (injury.type === "retire") h.retired = true;
+    // ケガは、疲れを足す前の値で決める
+    let rest = 0;
+    if (own) {
+      if (status === "ok") kegaAfterRun(h, exactAge(h, world.year, world.week), abs, r);
+      else kegaAfterStop(h, status === "fall" ? "fall" : "stop", abs, r);
+    } else {
+      const injury = status === "ok" ? injuryAfterRace(h, r) : afterStop(h, status === "fall" ? "fall" : "stop", r);
+      rest = injury.rest;
+      if (injury.type === "retire") h.retired = true;
+    }
     if (result.events.some(x => x.i === i && x.type === "bleed")) rest = Math.max(rest, I.bleedRest[Math.min(h.bleedCount++, I.bleedRest.length - 1)]!);
     if (result.events.some(x => x.i === i && x.type === "fib")) rest = Math.max(rest, I.fibRest);
     if (rest) h.restUntil = Math.max(h.restUntil, abs + rest);
-    afterRun(h, rank(race.grade) === 1);
+    if (own) { tire(h, abs, effortOf(race, place, gap)); delete h.tune; }
+    else afterRun(h, rank(race.grade) === 1);
     h.lastRun = abs;
     if (place) {
       h.earnings += prize(race.prize1, place, 0).gross;
@@ -87,16 +101,21 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
 /** 降着になった馬＝不利を与えた側 */
 const demotedHorse = (x: RaceResult) => x.inquiry!.by;
 
-/** 全馬を、次の週の初めの状態に進める（年と週の数字は変えない） */
+/** 愛馬の走り方。接戦は1・2着の差が小さいとき、楽勝は大きく離して勝ったとき */
+function effortOf(race: Race, place: number | null, gap: number): Effort {
+  const I = CONFIG.ikusei;
+  return { g1: rank(race.grade) === 1, distance: race.distance, close: (place === 1 || place === 2) && gap <= I.close.sec, easy: place === 1 && gap >= I.easy.sec, trip: I.far.includes(race.course) ? 1 : 0 };
+}
+
+/** 全馬を、次の週の初めの状態に進める（年と週の数字は変えない）。休止中の愛馬は止めたまま */
 export function stepWorld(world: World): void {
   const next = absWeek(world) + 1, r = seeded(world.seed, next, "step");
-  for (const h of Object.values(world.horses)) if (!h.retired) stepWeek(h, next, gapToNext(world, h), r);
-}
-/** 次走までの週。愛馬で次走がなければ長い休み、ライバルは次走を決めていないので 0 */
-function gapToNext(world: World, h: World["horses"][string]): number {
-  if (h.kind !== "player") return 0;
-  const race = h.nextRace && raceById(h.nextRace);
-  return race ? (race.week - world.week + 52) % 52 : 52;
+  for (const h of Object.values(world.horses)) {
+    if (h.retired) continue;
+    if (h.paused) { wakePause(h, next); continue; }
+    stepWeek(h, next, r);
+    if (h.kind === "player") wake(h, next);
+  }
 }
 
 /** 倍率なしで1週を終え、次の週へ進める（世界を温めるときと検査に使う） */

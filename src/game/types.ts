@@ -1,6 +1,6 @@
 import type { Runner } from "../core/sim"; import type { Fate } from "./settle";
 // 画面と計算をつなぐ約束。変えるときは、使っている所をすべて直してから NOTES.md に書く
-import type { Bet, Horse, Policy, Race, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
+import type { Bet, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
@@ -17,11 +17,16 @@ export interface WeekRace { race: Race; going: number; seed: number; entries: En
 export interface RaceInput { runners: Runner[]; risk: number[]; fate?: Fate } // fate=再現の回の、先に決めた着順。画面に渡す形（View）には入れない
 export interface Ledger { prize: { horseId: string; race: string; place: number; gross: number; cut: number; fee: number; net: number }[]; bets: { raceId: string; settled: Settled[] }[]; allowance: number; topUp: number; before: number; after: number }
 export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; sec?: PlayLog["sec"]; seenRecord?: number } // asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
-export interface Notice { horseId: string; kind: "injury" | "retire" | "abroad"; weeks?: number; name?: string; race?: string } // abroad=名馬が海外のGⅠ（race）を勝った
+export interface Notice { horseId?: string; owner?: string; kind: "injury" | "retire" | "abroad" | "skill"; weeks?: number; name?: string; race?: string; text?: string } // abroad=名馬が海外のGⅠ（race）を勝った、injury の name=ケガの名前、skill=馬主（owner）がスキル（name）を手に入れた。text があれば horseId に使った（調教師の言葉）
+/** 調教師からの休養の相談。weeks は返事の候補（0は休ませない） */
+export interface Sodan { kind: "leg" | "big" | "tired" | "summer"; weeks: number[]; text: string }
 export interface PlayLog { owner: string; year: number; week: number; sec: Partial<Record<Phase, number>>; bet: number; points: number; watch: Record<string, Watch>; answered: boolean; mood?: Mood; pay?: number; hits?: number; refunds?: number; g1?: boolean } // sec=段階ごとの秒、bet=賭けた枚数、pay=払い戻し（返還を含む）、refunds=返還の点数
 export type Mood = "退屈" | "ふつう" | "面白い"
 export { STYLES, type Style } from "../core/types";
 /** 画面に渡してよい馬の情報。peak・traits・wave・fatigue・growth は決して入れない */
-export interface HorseView { id: string; name: string; sex: string; age: number; style: Style; body: number; bodyDiff: number; coat: 1 | 2 | 3; coatName: string; records: RunRecord[]; starts: number; wins: number; earnings: number; mine: boolean; rating?: Record<"speed" | "stamina" | "burst" | "guts" | "power", string>; known?: { key: TraitKey; text: string }[]; report?: string; opinion?: string; policy?: Policy; next?: string; restUntil?: number; price?: number; sire?: string; trainer?: string }
+export interface HorseView { id: string; name: string; sex: string; age: number; style: Style; body: number; bodyDiff: number; coat: 1 | 2 | 3; coatName: string; records: RunRecord[]; starts: number; wins: number; earnings: number; mine: boolean; rating?: Record<"speed" | "stamina" | "burst" | "guts" | "power", string>; known?: { key: TraitKey; text: string }[]; report?: string; opinion?: string; policy?: Policy; next?: string; restUntil?: number; price?: number; sire?: string; trainer?: string
+  gear?: Gear; resting?: boolean; paused?: boolean; skillUsed?: boolean; ask?: Sodan; roads?: Road[] } // skillUsed=今週スキルを使った、ask=休養の相談、roads=引退したら選べる道
 /** owner=持ち主の番号（owners の位置）。書かなければ 0 */
-export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy } | { type: "close" } | { type: "watch"; raceId: string; watch: Watch } | { type: "run" } | { type: "shown" } | { type: "next"; mood?: Mood } | { type: "recordSeen" });
+export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy }
+  | { type: "rest"; horseId: string; weeks: number } | { type: "pause"; horseId: string; weeks?: number } | { type: "resume"; horseId: string } | { type: "gear"; horseId: string; gear: Gear | null } | { type: "skill"; horseId: string; skill: string } | { type: "retire"; horseId: string; road?: Road }
+  | { type: "close" } | { type: "watch"; raceId: string; watch: Watch } | { type: "run" } | { type: "shown" } | { type: "next"; mood?: Mood } | { type: "recordSeen" });

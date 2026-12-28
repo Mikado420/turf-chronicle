@@ -13,7 +13,7 @@ const DEBUT_MONTH = 6; // 2歳は6月から
 
 /** 次の週から1年先までの、出られるレース。点が小さいほどおすすめ */
 export function choices(world: World, h: Horse): Choice[] {
-  if (h.retired) return [];
+  if (h.retired || h.paused) return [];
   const abs = absWeek(world), stats = Object.values(statsNow(h, world.year, world.week)), level = stats.reduce((a, b) => a + b, 0) / stats.length;
   const { minDistance, maxDistance } = h.aptitude, center = (minDistance + maxDistance) / 2, out: Choice[] = [];
   const conditions = wins(h) > 3 ? [] : conditionRaces().filter(r => r.grade === classOf(h)); // 4勝したら重賞だけ
@@ -24,7 +24,7 @@ export function choices(world: World, h: Horse): Choice[] {
     // 条件戦は次の週の分だけ（次走にはレースの番号しか残らないため）
     for (const race of ahead === 1 ? [...graded, ...conditions.map(c => ({ ...c, week, label: graded[0]?.label ?? c.label }))] : graded) {
       if (!eligible(h, race, year) || (ageOf(h, year) === 2 && graded[0] && monthOf(graded[0]) < DEBUT_MONTH)) continue;
-      const since = abs + ahead - h.lastRun, rest = 5 + Math.max(0, h.fatigue - CONFIG.fatigue.start) / 6;
+      const since = abs + ahead - h.lastRun, rest = 5 + Math.max(0, h.fatigue - CONFIG.ikusei.steps[0]!) / 6;
       const gap = CONFIG.classLevel[race.grade]! - level, off = 1 - h.aptitude[race.surface], far = race.distance - center;
       const inRange = race.distance >= minDistance && race.distance <= maxDistance;
       const score = Math.abs(far) / 200 + (inRange ? 0 : 6) + off * 40 + Math.max(0, rest - since) * 1.5 + ahead * 0.25 + (gap > 0 ? gap * 0.8 : -gap * 0.2);

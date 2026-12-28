@@ -9,7 +9,7 @@ import { ASHI_AFTER, KEGA, KYUSHI, KYUYO, say, taishitsuText, tsukareText } from
 import { choices, type Reason } from "./next";
 import { ME } from "./owner";
 import { absWeek, mix } from "./seed";
-import { ageNow, roadsOf, sodanOf } from "./sewa";
+import { ageNow, clockOf, roadsOf, sodanOf } from "./sewa";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
@@ -42,7 +42,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
     coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
   };
   if (!full && !mine) return view;
-  const s = statsNow(h, world.year, world.week);
+  const s = statsNow(h, ...clockOf(world, h));
   view.rating = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, rating(v, starts, mix(h.id, k))])) as NonNullable<HorseView["rating"]>;
   const force = traitValues(h);
   view.known = h.traitsKnown.map(key => ({ key, text: pick(lines.trait[key][((force[key] ?? 0) > 0) !== (key === "temper") ? 0 : 1]!, h.id, key) }));

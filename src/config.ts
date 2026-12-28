@@ -23,9 +23,9 @@ export const CONFIG = {
   styles: { 大逃げ: [4], 逃げ: [3], 自在先行: [2, 1], 先行: [2], 自在: [1.5, 2], 自在差し: [1, 1], 差し: [1], 追込: [0] } as Record<string, [number, number?]>, // [pref, flex]
   wave: { keep: 0.6, aim: 0.4 }, // 調子の波（標準偏差1）。aim=次走に合わせる
   fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, start: 30 }, // 架空馬と名馬の軽い計算。愛馬は下の ikusei
-  // 愛馬の疲れ。steps=ふつう・疲れ気味・限界の始まり、gain・back=体質5段（とても丈夫〜とても弱い）の、たまり方と抜け方、easy・close=2着（勝ち馬）との秒差、layoff=[間隔の週, 能力の低下]
+  // 愛馬の疲れ。steps=ふつう・疲れ気味・限界の始まり、gain・back=体質5段（とても丈夫〜とても弱い）の、たまり方と抜け方、easy・close=2着（勝ち馬）との秒差、trip=遠征なし・国内・海外、far=国内の遠征になる競馬場、layoff=[間隔の週, 能力の低下]
   ikusei: { steps: [20, 38, 56], floor: 5, run: 33, runG1: 36, gain: [30 / 36, 33 / 36, 1, 44 / 36, 46 / 36], back: [1.1, 1, 1, 0.85, 0.75], week: -8, afterWeek: -4, afterWeeks: 2, restRate: 2,
-    close: { sec: 0.08, add: 10 }, easy: { sec: 0.35, add: -8 }, long: { from: 2400, add: 3 }, trip: [0, 3, 6], order: { auto: 0, speed: 0.5, stamina: 0.5, slow: -1, aim: 0.5 } as Record<string, number>, layoff: [[31, 2], [21, 0.7]] as [number, number][],
+    close: { sec: 0.08, add: 10 }, easy: { sec: 0.35, add: -8 }, long: { from: 2400, add: 3 }, trip: [0, 3, 6], far: ["札幌", "函館", "小倉"], order: { auto: 0, speed: 0.5, stamina: 0.5, slow: -1, aim: 0.5 } as Record<string, number>, layoff: [[31, 2], [21, 0.7]] as [number, number][],
     build: { from: 3.7, to: 4.4, weak: 66, rate: 0.4, gain: [8, 14] }, // 体質の成長：若いときの値から大人の値へ移る年齢と、弱い若駒が丈夫になる割合・点
     young: -4, fade: -0.5, misread: 0.2, // 成長の言葉：「まだ緩い」と「下り坂」の境（全盛期との差）、買うときの見立てが外れる割合
     monthly: { auto: 0.12, fit: 0.2, miss: 0.05 }, statMax: 8 }, // 月1回の指示の上乗せ（5能力の平均）。合計は growth.trainMax まで

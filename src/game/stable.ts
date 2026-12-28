@@ -2,12 +2,16 @@
 import { CONFIG } from "../config";
 import lines from "../data/lines.json";
 import { conditionRaces, raceById } from "../core/calendar";
-import { growthLine, stepWeek } from "../core/horse";
+import { stepWeek } from "../core/horse";
+import { tsukareStep } from "../core/ikusei";
+import { wake } from "../core/kega";
 import type { Horse, Race } from "../core/types";
 import { isFirstWeek } from "./game";
+import { seichoText } from "./kotoba";
 import { choices, type Reason } from "./next";
 import { ME, mine } from "./owner";
 import { absWeek, mix } from "./seed";
+import { clockOf, sodanOf } from "./sewa";
 import type { World } from "./types";
 import { recommend } from "./view";
 
@@ -15,10 +19,12 @@ const SHORT: Record<Reason, string> = { fit: "条件が合います", short: "�
 const isCondition = (id: string) => conditionRaces().some(r => r.id === id);
 const weekAt = (world: World, ahead: number) => ((world.week - 1 + ahead) % 52) + 1;
 
-/** 返事が要るか。次走が決まっていない馬と、月の最初の週 */
+/** 返事が要るか。休養の相談がある馬、次走が決まっていない馬、月の最初の週 */
 export function needsAnswer(world: World, horseId: string): boolean {
   const h = world.horses[horseId]!;
-  if (world.answered.includes(h.id) || !choices(world, h).length) return false;
+  if (world.answered.includes(h.id)) return false;
+  if (sodanOf(world, h)) return true;
+  if (!choices(world, h).length) return false;
   return !h.nextRace || (isFirstWeek(world) && !isCondition(h.nextRace));
 }
 
@@ -30,8 +36,8 @@ export const waiting = (world: World, no = ME): number => {
 /** そのレースのころに疲れが残りそうか */
 function tiredAt(world: World, h: Horse, ahead: number): boolean {
   const c = { ...h }, abs = absWeek(world);
-  for (let i = 1; i <= ahead; i++) stepWeek(c, abs + i, ahead - i, () => 0.5);
-  return c.fatigue > CONFIG.fatigue.warn;
+  for (let i = 1; i <= ahead; i++) { stepWeek(c, abs + i, () => 0.5); wake(c, abs + i); }
+  return tsukareStep(c.fatigue) >= 2;
 }
 
 export interface Plan { race: Race; week: number; reason: string; warn: boolean }
@@ -72,11 +78,11 @@ export function picks(world: World, horseId: string): Pick[] {
   }).sort((a, b) => a.ahead - b.ahead);
 }
 
-/** 調教師の見立て（距離と成長） */
+/** 調教師の見立て（距離と、今の成長） */
 export function outlook(world: World, horseId: string): string {
-  const h = world.horses[horseId]!, a = h.aptitude, g = lines.growth[growthLine(h.growth)] as string | string[];
+  const h = world.horses[horseId]!, a = h.aptitude, [year, week] = clockOf(world, h);
   const surface = a.turf > a.dirt ? "芝向きです。" : a.dirt > a.turf ? "ダート向きです。" : "芝もダートもこなせます。";
-  return `距離は${a.minDistance}〜${a.maxDistance}mが合いそうです。${surface}${Array.isArray(g) ? g[(mix(h.id, "growth") >>> 0) % g.length]! : g}`;
+  return `距離は${a.minDistance}〜${a.maxDistance}mが合いそうです。${surface}${seichoText(h, year, week)}`;
 }
 
 /** 牧場の馬が次に入れ替わるまでの週 */

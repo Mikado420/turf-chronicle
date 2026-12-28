@@ -62,6 +62,6 @@ describe("週の進行", () => {
     const world = run(base, 20, "毎回出す");
     const views = [...marketView(world), ...stableView(world), ...weekView(world), ...Object.values(world.horses).slice(0, 5).map(h => horseView(world, h)), ...stableView(world).map(h => recommend(world, h.id))];
     expect(stableView(world).length).toBeGreaterThan(0);
-    expect(JSON.stringify(views)).not.toMatch(/"(peak|traits|wave|fatigue|growth|trained)"/);
+    expect(JSON.stringify(views)).not.toMatch(/"(peak|traits|wave|fatigue|growth|trained|drill|hurt|tendon|boost|tune|health|healthYoung|kodashi)"/);
   });
 });

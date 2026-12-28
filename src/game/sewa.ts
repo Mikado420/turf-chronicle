@@ -12,8 +12,8 @@ import type { Sodan, World } from "./types";
 const R = CONFIG.rest;
 export const need = (ok: unknown, message: string): void => { if (!ok) throw new Error(message); };
 
-/** 今週の重賞に、出走馬として入っているか */
-export const entered = (world: World, h: Horse): boolean => world.races.some(w => w.entries.some((e, i) => e.horseId === h.id && !w.scratched.includes(i) && !w.excluded.includes(i)));
+/** 今週の重賞に、出走馬として入っているか。まだ知らせていない熱発や除外が分からないように、休養の返事で取り消した馬だけを外す */
+export const entered = (world: World, h: Horse): boolean => !h.resting && world.races.some(w => w.entries.some(e => e.horseId === h.id));
 
 /** 春と秋の大きなレースを、先週走り終えたか */
 function afterBig(h: Horse, abs: number): boolean {
@@ -84,8 +84,10 @@ export function resume(h: Horse, abs: number): void {
 }
 export const wakePause = (h: Horse, abs: number): void => { if (h.paused!.to <= abs) resume(h, abs); };
 
-/** 今の年齢。休止中は、止めたときのまま */
-export const ageNow = (world: World, h: Horse): number => h.fixedAge ?? (h.paused ? Math.floor((h.paused.from - 1) / 52) : world.year) - h.birthYear;
+/** その馬にとっての年と週。休止中は、止めたときのまま */
+export const clockOf = (world: World, h: Horse): [number, number] => h.paused ? [Math.floor((h.paused.from - 1) / 52), ((h.paused.from - 1) % 52) + 1] : [world.year, world.week];
+/** 今の年齢 */
+export const ageNow = (world: World, h: Horse): number => h.fixedAge ?? clockOf(world, h)[0] - h.birthYear;
 
 const gradedWin = (h: Horse) => h.records.some(r => r.place === 1 && /^(G|Jpn)/.test(r.grade));
 

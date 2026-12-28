@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { carried, eligible, entryOrder, monthOf, pickGoing, racesOfWeek, rank } from "../core/calendar";
 import { statsNow, toRunner, total } from "../core/horse";
+import { hasFever } from "../core/kega";
 import { normal, odds, scratches } from "../core/sim";
 import type { Horse, Race } from "../core/types";
 import lines from "../data/lines.json";
@@ -47,7 +48,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   for (const id of history?.ids ?? []) { const h = world.horses[id]; if (h && !h.retired && !taken.has(id)) add(h); }
 
   // 愛馬は、残りの枠のうちレースの半分まで
-  all.filter(h => h.kind === "player" && h.nextRace === race.id && !h.retired && h.restUntil <= abs && eligible(h, race, year))
+  all.filter(h => h.kind === "player" && h.nextRace === race.id && !h.retired && !h.paused && h.restUntil <= abs && eligible(h, race, year))
     .sort(entryOrder(race)).slice(0, Math.min(Math.floor(race.max / 2), race.max - field.length)).forEach(add);
 
   // 名馬の史実の着順に届く頭数（愛馬のほかに）。再現の回かどうかが頭数から分からないように、いつも同じに数える
@@ -78,9 +79,12 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   const entries = field.map((h, i): Entry => ({ horseId: h.id, weight: carried(h, race, year, est[i]!, avg, g1Wins(h)), ...(hints[i] && { hint: hints[i] }) }));
   const out = scratches(field.length, mix(seed, "scratch")).filter(x => CONFIG.legendAccidents || field[x.i]!.kind !== "legend").slice(0, Math.max(0, field.length - guests - lowest)); // 取消で、史実の着順に届かなくしない
   const [from, to] = CONFIG.scratchNotice as [number, number];
+  // 愛馬の取消は熱発だけ（除外はほかの馬と同じ）
+  const own = (i: number) => field[i]!.kind === "player", excluded = out.filter(x => x.type === "exclude").map(x => x.i), fever = seeded(seed, "fever");
+  const scratched = [...out.filter(x => x.type === "scratch" && !own(x.i)).map(x => x.i), ...field.map((_, i) => i).filter(i => own(i) && hasFever(fever) && !excluded.includes(i))];
   return {
     race, seed, entries, going: pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), scratchAt: Math.round(from + r() * (to - from)),
-    scratched: out.filter(x => x.type === "scratch").map(x => x.i), excluded: out.filter(x => x.type === "exclude").map(x => x.i),
+    scratched, excluded,
   };
 }
 
