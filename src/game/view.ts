@@ -2,12 +2,14 @@
 import coats from "../data/coats.json";
 import lines from "../data/lines.json";
 import names from "../data/names.json";
-import { ageOf, raceById, wins } from "../core/calendar";
+import { raceById, wins } from "../core/calendar";
 import { rating, statsNow, styleOf, traitValues } from "../core/horse";
 import type { Horse, Race } from "../core/types";
+import { ASHI_AFTER, KEGA, KYUSHI, KYUYO, say, taishitsuText, tsukareText } from "./kotoba";
 import { choices, type Reason } from "./next";
 import { ME } from "./owner";
 import { absWeek, mix } from "./seed";
+import { ageNow, roadsOf, sodanOf } from "./sewa";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
@@ -24,11 +26,11 @@ const SEX = { male: "牡", female: "牝", gelding: "セ" } as const;
 /** 調教師の様子の報告。疲れは言葉だけで伝える */
 function report(world: World, h: Horse): string {
   const abs = absWeek(world), wait = h.restUntil - abs, L = lines.report;
-  if (wait > 0) return pick(L.rest, h.id, abs).replace("{w}", String(wait));
-  const f = h.fatigue, key = f >= 60 ? "danger" : f >= 40 ? "tired" : f >= 15 ? "normal" : "fresh";
+  if (h.paused) return say(KYUSHI, h.id, abs);
+  if (wait > 0) return (h.hurt ? say(KEGA, h.id, abs).replace("{k}", h.hurt.type) : h.resting ? say(KYUYO, h.id, abs) : pick(L.rest, h.id, abs)).replace("{w}", String(wait));
   const last = h.records[h.records.length - 1], recent = last && (world.year - last.year) * 52 + world.week - last.week === 1;
   const note = recent ? (last.status === "stop" || last.status === "fall" ? last.status : last.place === 1 ? "won" : last.note && last.note in L ? (last.note as keyof typeof L) : last.place && last.place > 5 ? "lost" : null) : null;
-  return (note ? pick(L[note], h.id, abs, "last") : "") + pick(L[key], h.id, abs);
+  return (note ? pick(L[note], h.id, abs, "last") : "") + tsukareText(world, h) + (h.leg && !sodanOf(world, h) ? say(ASHI_AFTER, h.id, abs) : "") + taishitsuText(world, h);
 }
 
 /** 持ち馬と牧場の馬だけ full にする（評価と様子を付ける）。no=見る人の番号 */
@@ -36,7 +38,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const starts = h.records.filter(r => r.status !== "scratch" && r.status !== "exclude").length;
   const mine = !!h.ownerId && world.owners[no]?.id === h.ownerId;
   const view: HorseView = {
-    id: h.id, name: h.name, sex: SEX[h.sex], age: ageOf(h, world.year), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
+    id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
     coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
   };
   if (!full && !mine) return view;
@@ -52,6 +54,9 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
     view.sire = world.owners.find(o => o.id === h.ownerId)?.sires?.[h.id];
     if (h.nextRace) view.next = raceById(h.nextRace)?.name;
     if (h.restUntil > absWeek(world)) view.restUntil = h.restUntil;
+    view.gear = h.gear; view.resting = !!h.resting; view.paused = !!h.paused; view.skillUsed = h.skillWeek === absWeek(world);
+    view.ask = sodanOf(world, h) ?? undefined;
+    view.roads = roadsOf(world, h);
     view.opinion = recommend(world, h.id)[0]?.text ?? pick(lines.next.rest, h.id, absWeek(world));
   }
   return view;

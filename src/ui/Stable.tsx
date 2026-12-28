@@ -22,7 +22,7 @@ export interface Page { view: "home" | "pick" | "detail" | "ranch"; horseId?: st
 export const dayLabel = (week: number): string => weekLabel(CONFIG.koyomi.first, week).split(" ")[1]!;
 export const GradeTag = ({ grade }: { grade: string }) => (/^(G|Jpn)/.test(grade) ? <i className={gradeClass(grade)} style={{ marginLeft: 5, fontSize: 9.5, lineHeight: "13px", padding: "0 6px", fontStyle: "normal" }}>{gradeLabel(grade)}</i> : null);
 export const Badge = ({ n }: { n: number }) => (n ? <i className="bdg" style={{ marginLeft: 6, padding: "0 6px" }}>{n}</i> : null);
-const POLICIES: [Policy, string][] = [["speed", "スピード"], ["stamina", "スタミナ"], ["slow", "じっくり"], ["aim", "次走に合わせる"]];
+const POLICIES: [Policy, string][] = [["auto", "おまかせ"], ["speed", "スピード重視"], ["stamina", "スタミナ重視"], ["slow", "じっくり"], ["aim", "次走に仕上げる"]];
 
 export function Stable({ world, page, left, onPage }: { world: World; page: Page; left: number; onPage: (p: Page | null) => void }) {
   const horses = stableView(world), me = ownerAt(world);
@@ -55,7 +55,7 @@ export function Stable({ world, page, left, onPage }: { world: World; page: Page
                 <div>
                   <a onClick={e => { e.stopPropagation(); onPage({ view: "detail", horseId: h.id }); }}>{h.name}</a>
                   <small>{h.sex}{h.age}　{runsOf(h).length}戦{h.wins}勝</small>
-                  <small>{needsAnswer(world, h.id) ? <span className="bdg">返事待ち</span> : plan ? `次走　${dayLabel(plan.week)} ${plan.race.name}` : h.restUntil ? "休養中" : "次走　未定"}</small>
+                  <small>{needsAnswer(world, h.id) ? <span className="bdg">返事待ち</span> : plan ? `次走　${dayLabel(plan.week)} ${plan.race.name}` : h.paused ? "休止中" : h.restUntil ? "休養中" : "次走　未定"}</small>
                   <NameVoice name={h.name} />
                 </div>
               </div>
@@ -81,7 +81,7 @@ function NameVoice({ name }: { name: string }) {
 function Report({ world, horse, onPick }: { world: World; horse: HorseView; onPick: () => void }) {
   const rows = nextRows(world, horse.id), first = isFirstWeek(world);
   const [picked, setPicked] = useState<string>();
-  const [policy, setPolicy] = useState<Policy>(horse.policy ?? "slow");
+  const [policy, setPolicy] = useState<Policy>(horse.policy ?? "auto");
   const [told, setTold] = useState(false);
   const row = rows.find(r => r.race.id === picked) ?? rows[0];
   const tell = () => {
@@ -93,7 +93,12 @@ function Report({ world, horse, onPick }: { world: World; horse: HorseView; onPi
     <div className="scroll" style={{ padding: "9px var(--R) 0 12px" }}>
       <div className="box">
         <div className="t0">調教師の報告<span>{horse.trainer}</span></div>
-        <div style={{ padding: "6px 10px 7px", fontSize: 13, lineHeight: "20px" }}>{horse.report}</div>
+        <div style={{ padding: "6px 10px 7px", fontSize: 13, lineHeight: "20px" }}>{horse.report}{horse.ask && <><br />{horse.ask.text}</>}</div>
+        {horse.ask && (
+          <div style={{ display: "flex", gap: 6, padding: "0 10px 8px" }}>
+            {horse.ask.weeks.map(n => <button key={n} className={`btn ${n ? "bl" : "wh"}`} style={{ flex: 1, height: 28, fontSize: 12 }} onClick={() => dispatch({ type: "rest", horseId: horse.id, weeks: n })}>{n ? `${n}週休ませる` : horse.ask!.kind === "leg" ? "このまま走らせる" : "休ませない"}</button>)}
+          </div>
+        )}
       </div>
       <div className="box" style={{ marginTop: 8 }}>
         <div className="t0" style={{ alignItems: "center", padding: "3px 4px 3px 10px" }}>

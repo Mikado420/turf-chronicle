@@ -2,12 +2,14 @@
 import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { betLimit } from "../core/money";
-import type { Bet } from "../core/types";
+import type { Bet, Horse } from "../core/types";
 import { refreshMarket } from "./market";
 import { choices } from "./next";
 import { ME, mine, newOwner, slotsOf } from "./owner";
 import { isLegendName, makeWorld } from "./rivals";
 import { absWeek } from "./seed";
+import { need, pause, rest, resume, retire } from "./sewa";
+import { useSkill } from "./skill";
 import type { Action, Owner, World } from "./types";
 import { closeWeek, endWeek, monthAt, payOut, startWeek } from "./week";
 
@@ -18,8 +20,6 @@ export const isFirstWeek = (world: World): boolean => world.week === 1 || monthA
 
 /** 月の最後の週か */
 export const isLastWeek = (world: World): boolean => world.week >= 52 || monthAt(world.week + 1) !== monthAt(world.week);
-
-const need = (ok: unknown, message: string): void => { if (!ok) throw new Error(message); };
 
 function newGame(world: World, name: string, silk: Owner["silk"], no: number): void {
   need(no === world.owners.length, "もう始まっています");
@@ -44,7 +44,7 @@ function buy(world: World, o: Owner, offer: number, name: string): void {
   need(!Object.values(world.horses).some(h => h.name === name) && !isLegendName(name), "同じ名前の馬がいます");
   o.medals -= x!.price;
   o.market.splice(offer, 1);
-  world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "slow", lastRun: absWeek(world) - CONFIG.fatigue.idleGap };
+  world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "auto", lastRun: absWeek(world) - CONFIG.ikusei.afterWeeks - 1 };
   o.keep[x!.horse.id] = 0;
   (o.sires ??= {})[x!.horse.id] = x!.sire;
 }
@@ -67,6 +67,7 @@ export function apply(world: World, action: Action): World {
   const next = structuredClone(world), no = action.owner ?? ME, me = next.owners[no]!;
   need(action.type === "newGame" || me, "その馬主はいません");
   const phase = (p: World["phase"]) => need(next.owners.length && next.phase === p, "今はできません");
+  const own = (id: string): Horse => { phase("prep"); const h = next.horses[id]; need(h && h.ownerId === me.id && !h.retired, "その馬はいません"); return h!; };
   if (action.sec && next.owners.length) (next.sec ??= {})[next.phase] = (next.sec[next.phase] ?? 0) + action.sec;
   switch (action.type) {
     case "newGame": newGame(next, action.name, action.silk, no); break;
@@ -80,25 +81,42 @@ export function apply(world: World, action: Action): World {
     }
     case "bet": phase("prep"); bet(next, me, action.raceId, action.bets); break;
     case "answer": {
-      phase("prep");
-      const h = next.horses[action.horseId];
-      need(h && h.ownerId === me.id && !h.retired, "その馬はいません");
-      if (action.policy && action.policy !== h!.policy) {
+      const h = own(action.horseId);
+      if (action.policy && action.policy !== h.policy) {
         // 方針は月の最初だけ方針を変えられる。買ったばかりの馬も決められる
-        need(isFirstWeek(next) || !h!.records.length, "方針は月の最初の週だけ変えられます");
-        h!.policy = action.policy;
+        need(isFirstWeek(next) || !h.records.length, "方針は月の最初の週だけ変えられます");
+        h.policy = action.policy;
       }
-      const before = h!.nextRace;
-      if (action.next === null) delete h!.nextRace;
+      const before = h.nextRace;
+      if (action.next === null) delete h.nextRace;
       else if (action.next !== before) {
         // 今週走る次走は候補に出ないので、変えないときは確かめない
-        need(choices(next, h!).some(c => c.race.id === action.next), "そのレースには出られません");
-        h!.nextRace = action.next;
+        need(choices(next, h).some(c => c.race.id === action.next), "そのレースには出られません");
+        h.nextRace = action.next;
       }
       // 条件戦は、同じ返事の繰り返しを数えない（先へ延びないように）
-      if ((action.next === null || action.next !== before || !conditionRaces().some(r => r.id === before)) && !next.answered.includes(h!.id)) next.answered.push(h!.id);
+      if ((action.next === null || action.next !== before || !conditionRaces().some(r => r.id === before)) && !next.answered.includes(h.id)) next.answered.push(h.id);
       break;
     }
+    case "rest": rest(next, own(action.horseId), action.weeks); break;
+    case "pause": pause(next, own(action.horseId), action.weeks); break;
+    case "resume": {
+      const h = own(action.horseId);
+      need(h.paused, "休止していません");
+      resume(h, absWeek(next));
+      break;
+    }
+    case "gear": {
+      const h = own(action.horseId);
+      if (action.gear) h.gear = action.gear; else delete h.gear;
+      break;
+    }
+    case "skill": {
+      const h = own(action.horseId), text = useSkill(next, me, h, action.skill);
+      (next.notices ??= []).push({ horseId: h.id, kind: "skill", name: action.skill, text });
+      break;
+    }
+    case "retire": retire(next, own(action.horseId), action.road); break;
     case "close":
       phase("prep");
       need(Object.values(next.horses).some(h => h.ownerId === me.id), "最初の1頭を買ってください");
