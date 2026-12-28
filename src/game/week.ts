@@ -11,7 +11,9 @@ import { assignJockeys, keepTrainers, teach } from "./hito";
 import { award } from "./imyo";
 import { closeKoyomi, monthAt } from "./koyomi";
 export { monthAt };
-import { refreshMarket } from "./market";
+import { joinReady, refreshMarket } from "./market";
+import { birth, clinic, drawPlans, refreshMares } from "./seisan";
+import { finishSeri, makeSeri } from "./seri";
 import { choices } from "./next";
 import { mine } from "./owner";
 export { mine };
@@ -44,10 +46,16 @@ export function startWeek(world: World, allowance = true): void {
       given = CONFIG.medal.weekly; topUp = after - o.medals - given; o.medals = after;
     }
     for (const h of mine(world, o)) if (!h.paused) o.keep[h.id] = (o.keep[h.id] ?? 0) + due;
-    if (abs % CONFIG.market.refresh === 0) refreshMarket(world, o);
     o.marks = {}; o.bets = {};
+    if (k === 0) refreshMarket(world, o);
+    if (world.week === 1 && allowance) refreshMares(world, o);
+    birth(world, o);
+    joinReady(world, o);
     o.ledger = { prize: [], bets: [], allowance: given, topUp, before: o.medals, after: o.medals };
   }
+  drawPlans(world);
+  if (month === CONFIG.bokujo.seri.month && k === CONFIG.bokujo.seri.weekNo - 1) world.seri = makeSeri(world);
+  else delete world.seri;
   world.phase = "prep";
   world.answered = []; world.condition = [];
   keepTrainers(world); // 引退の知らせを、この週の報告に入れる
@@ -96,6 +104,7 @@ function runAndFinish(world: World, w: WeekRace): void {
     const h = world.horses[e.horseId]!;
     if (h.kind !== "player" || !h.ownerId) return;
     if (!w.scratched.includes(i) && !w.excluded.includes(i)) { learnTraits(world, h, w); learnTokusei(world, h); }
+    clinic(world.owners.find(o => o.id === h.ownerId)!, h, absWeek(world));
     afterRun(world, h, w.race, result.place[i] ?? null);
   });
 }
@@ -129,6 +138,7 @@ export function closeWeek(world: World): void {
     const top = choices(world, h)[0];
     if (top) h.nextRace = top.race.id;
   }
+  finishSeri(world);
   for (const o of world.owners) o.ledger!.before = o.medals;
   for (const w of world.races) {
     const buyers = world.owners.filter(o => o.bets[w.race.id]?.length);

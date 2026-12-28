@@ -12,7 +12,8 @@ import { horseView, marketView, stableView, weekView } from "../src/game/view";
 import { planWeek } from "../src/game/entries";
 import { playWeek, start } from "../tools/player";
 
-const base = playWeek(start(7), "何もしない"), ID = Object.values(base.horses).find(h => h.ownerId)!.id;
+const joined = (() => { let w = playWeek(start(7), "何もしない"); while (!Object.values(w.horses).some(h => h.ownerId)) w = playWeek(w, "何もしない"); return w; })(); // 2歳の入厩は6月
+const base = joined, ID = Object.values(base.horses).find(h => h.ownerId)!.id;
 /** 愛馬の中身を変えた世界を作る */
 const edit = (change: Partial<Horse>, skills: string[] = [], world = base): World => {
   const w = structuredClone(world);

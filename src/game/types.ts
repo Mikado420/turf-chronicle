@@ -4,19 +4,26 @@ import type { Bet, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey }
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
-export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]
+export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]; colts?: Colt[]; ranchMares?: Horse[]; plans?: Plan[]; serial?: number /* 牧場の馬の番号 */
   earned: number; mares: string[]; skills: string[]; facilities: Record<Facility, number>; // earned=受け取った賞金の合計（枠はこれで決まる）、mares=繁殖牝馬（6頭まで）、skills=20個まで、facilities=0〜2段
   marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger } // keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
 export const FACILITIES = ["ウォーキングマシン", "診療所", "放牧地", "育成厩舎", "繁殖厩舎"] as const;
 export type Facility = (typeof FACILITIES)[number];
 export interface Offer { horse: Horse; price: number; comment: string; sire: string }
+/** 入厩を待つ馬（1歳・生まれた仔・5月までに買った2歳）。year=その年の6月から入厩できる。名前が空なら入厩のときに付ける */
+export interface Colt { horse: Horse; price: number; sire: string; year: number }
+/** 種付け・借りた牝馬の予定。6月に抽選、翌年4月に生まれる */
+export interface Plan { sire: string; dam: string; name: string; fee: number; rent: number; year: number; drawn?: boolean }
+/** セリの1頭。limits=馬主ごとの上限額、cpu=CPUの上限（画面に渡さない）、sold=落札した馬主（"cpu"・""=買い手なし） */
+export interface Lot { horse: Horse; sire: string; bms: string; start: number; cpu: number; price: number; leader?: string; consignor?: string; limits: Record<string, number>; sold?: string }
+export interface Seri { year: number; at: number; lots: Lot[] }
 export interface Entry { horseId: string; weight: number; hint?: { kind: "tired" | "good" | "bad" | "neutral"; text: string }; jockey?: string; sub?: string; base?: number } // 番号は配列の位置（馬番＝位置＋1）。jockey=騎手の番号（一覧にいない人は名前）、sub=代わりの騎手をすすめた理由、base=すすめの騎手の効き目（画面に渡さない）
 export interface OddsTable { places: number; win: number[]; place: number[]; quinella: Record<string, number>; pop: number[] } // pop=人気順
 export interface RaceResult { order: number[]; place: (number | null)[]; time: number[]; margin: string[]; last3f: number[]; last3fRank: number[]; corners: number[][]; status: ("ok" | "stop" | "fall")[]; events: SimEvent[]; inquiry: null | { by: number; i: number; demoted: boolean; was: number }; ties: [number, number][]; passed?: number[] } // passed=直線で先頭に立ってから抜かれた馬番（愛馬のいるレースだけ）
 export interface WeekRace { race: Race; going: number; seed: number; entries: Entry[]; scratched: number[]; scratchAt: number; excluded: number[]; odds?: OddsTable; oddsAfterScratch?: OddsTable; result?: RaceResult; watch?: Watch; input?: RaceInput } // scratchAt=残り何秒で知らせるか、input=観戦の再生に使う走る前の値（画面には出さない）
 export interface RaceInput { runners: Runner[]; risk: number[]; fate?: Fate } // fate=再現の回の、先に決めた着順。画面に渡す形（View）には入れない
 export interface Ledger { prize: { horseId: string; race: string; place: number; gross: number; cut: number; fee: number; net: number }[]; bets: { raceId: string; settled: Settled[] }[]; allowance: number; topUp: number; before: number; after: number }
-export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; sec?: PlayLog["sec"]; seenRecord?: number; best?: Record<string, number>; foals?: Record<string, FoalNote> } // foals=引退して外した馬の、親と勝ち数（"id|生まれ年"）、asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
+export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; sec?: PlayLog["sec"]; seenRecord?: number; best?: Record<string, number>; foals?: Record<string, FoalNote>; seri?: Seri } // foals=引退して外した馬の、親と勝ち数（"id|生まれ年"）、asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
 /** 子の成績の記録（種付け料・借り賃・牝系に使う）。g=重賞の勝ち数、g1=GⅠの勝ち数（地方の大レースは2つで1つ） */
 export interface FoalNote { id: string; born: number; sireId?: string; damId?: string; g: number; g1: number }
 export interface Notice { horseId?: string; owner?: string; kind: "injury" | "retire" | "abroad" | "skill" | "trainer"; weeks?: number; name?: string; race?: string; text?: string } // abroad=名馬が海外のGⅠ（race）を勝った、injury の name=ケガの名前、skill=馬主（owner）がスキル（name）を手に入れた。text があれば horseId に使った（調教師の言葉）
@@ -32,4 +39,6 @@ export interface HorseView { id: string; name: string; sex: string; age: number;
 export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy }
   | { type: "rest"; horseId: string; weeks: number } | { type: "pause"; horseId: string; weeks?: number } | { type: "resume"; horseId: string } | { type: "gear"; horseId: string; gear: Gear | null } | { type: "skill"; horseId: string; skill: string } | { type: "retire"; horseId: string; road?: Road }
   | { type: "jockey"; horseId: string; jockeyId: string } | { type: "trainer"; horseId: string; trainerId: string }
+  | { type: "name"; id: string; name: string } | { type: "release"; id: string } | { type: "buyMare"; id: string } | { type: "sellMare"; id: string } | { type: "build"; facility: Facility } | { type: "breed"; sire: string; dam: string }
+  | { type: "limit"; lot: number; max: number } | { type: "consign"; id: string } | { type: "bid"; up?: number; drop?: boolean }
   | { type: "close" } | { type: "watch"; raceId: string; watch: Watch } | { type: "run" } | { type: "shown" } | { type: "next"; mood?: Mood } | { type: "recordSeen" });

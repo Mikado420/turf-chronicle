@@ -45,8 +45,8 @@ export interface Horse {
   resting?: boolean; paused?: { from: number; to: number }; abroad?: { place: string; until: number }; // 休養（返事で選ぶ）、休止と海外遠征（通しの週）
   breed?: { from: number; to: number | null }; // 繁殖の始まりと終わりの年。null は今も続く
   // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週
-  drill?: Partial<Stats>; hurt?: { type: string; weeks: number; healed?: number }; leg?: { type: string; from: number }; tendon?: boolean; boost?: number; tune?: number; skillWeek?: number; asked?: number; road?: Road;
-  price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean;
+  drill?: Partial<Stats>; hurt?: { type: string; weeks: number; healed?: number; clinic?: boolean }; leg?: { type: string; from: number }; tendon?: boolean; boost?: number; tune?: number; skillWeek?: number; asked?: number; road?: Road;
+  price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean; ranchPrice?: number /* 牧場で買った繁殖牝馬の買値 */;
   serious?: number[]; // 重いケガをした週（通しの週）
 }
 export interface Bet { type: "win" | "place" | "quinella"; horses: number[]; amount: number } // horses は 0 からの番号

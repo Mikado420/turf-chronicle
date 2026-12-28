@@ -49,10 +49,10 @@ export function stageOf(h: Horse, year: number, week: number): Stage {
 }
 export const seichoText = (h: Horse, year: number, week: number): string => { const s = stageOf(h, year, week); return say(SEICHO[s], h.id, s); };
 
-/** 買うときの見立て。決まった割合で外れる */
-export function mitateText(h: Horse): string {
+/** 買うときの見立て。決まった割合で外れる（育成厩舎で外れにくくなる） */
+export function mitateText(h: Horse, miss: number = CONFIG.ikusei.misread): string {
   const all = ["early", "normal", "late"] as const, u = (mix(h.id, "mitate") % 10007) / 10007, at = all.indexOf(growthLine(h.growth));
-  const key = u < CONFIG.ikusei.misread ? all[at === 1 ? (mix(h.id, "side") % 2) * 2 : 1]! : all[at]!;
+  const key = u < miss ? all[at === 1 ? (mix(h.id, "side") % 2) * 2 : 1]! : all[at]!;
   return say(SEICHO[key], h.id, "mitate-text");
 }
 

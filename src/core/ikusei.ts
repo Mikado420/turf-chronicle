@@ -21,8 +21,8 @@ export function healthNow(h: Pick<Horse, "health" | "healthYoung" | "fixedAge" |
 }
 
 /** 1週ぶん疲れを抜いた値。レースのすぐあとは抜けにくく、休養中は早い */
-export function recover(h: Horse, abs: number): number {
-  const back = I.back[healthStep(healthNow(h, abs))]! * (h.resting ? I.restRate : 1);
+export function recover(h: Horse, abs: number, walk = 1): number { // walk=ウォーキングマシン（休養中だけ）
+  const back = I.back[healthStep(healthNow(h, abs))]! * (h.resting ? I.restRate * walk : 1);
   const v = h.fatigue + (abs - h.lastRun <= I.afterWeeks ? I.afterWeek : I.week) * back + (h.resting ? 0 : I.order[h.policy ?? "auto"]!);
   return Math.min(100, Math.max(Math.min(I.floor, h.fatigue), v));
 }

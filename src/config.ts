@@ -41,7 +41,17 @@ export const CONFIG = {
   retire: { age: 8, breedAge: 4, breedMonth: 4 },
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, after: { fall: [.6, .25, .12, .03], stop: [0, .35, .45, .2] }, longRest: [13, 40], retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
   body: { male: 480, female: 455, sd: 14 },
-  market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5, noise: 0.15, femaleOff: 0.9, refresh: 4, firstMax: 3000 },
+  market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5 }, // price=値段と素質の古い物差し、sd=牧場の若い馬の素質のばらつき
+  // 牧場（kimari 4・5）。level は素質の平均。2歳は1歳の同じ値段＋young2
+  bokujo: {
+    prices: [500, 1000, 3000], level: [57.5, 59.5, 63], young2: -0.7, colts: 12, // colts=入厩を待てる頭数
+    breedMonth: 5, birthMonth: 4, // 配合する月、翌年に仔が生まれる月
+    mare: { count: [12, 15, 18], price: [2000, 5000], ages: [4, 8], level: 63, sell: { g1: 3000, graded: 2000, win: 500, none: 100 }, boughtRate: 0.5, oldAge: 10, oldRate: 0.5 },
+    // セリ：7月の2週目。price と level は対、share はその組が出る割合、start は開始価格の割合、cpu は CPU の上限の幅
+    seri: { month: 7, weekNo: 2, lots: 8, price: [3000, 8000, 15000, 30000], level: [62.8, 65.7, 67.4, 68.8], share: [0.4, 0.3, 0.2, 0.1], sd: 1.5, start: 0.6, grade: [64, 66.5], gradeSd: 1.5, step: 500, raise: [500, 1000], cpu: [0.7, 1.3], sellRate: 0.6 },
+    // 施設：0・1・2段の効き目。walk=休養の疲れの抜けの倍率、clinic=ケガの休みが短くなる週、pasture=丈夫になる割合の倍率、miss=見立てが外れる割合
+    facility: { cost: [10000, 30000], walk: [1, 1.2, 1.4], clinic: [0, 2, 4], pasture: [1, 1.3, 1.6], miss: [0.2, 1 / 7, 0.1] },
+  },
   rivals: { total: 600, byAge: { 2: 100, 3: 170, 4: 330 }, minGap: 3, level: 63, levelSd: 2.5, // level=架空馬の総合力の平均
     dirt: 0.35, lastAge: 8,
     centers: [1200, 1600, 2000, 2400, 3000], centerTurf: [0.2, 0.27, 0.3, 0.15, 0.08], centerDirt: [0.3, 0.4, 0.3, 0, 0], reach: 400,

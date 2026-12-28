@@ -4,7 +4,7 @@ import { betLimit } from "../src/core/money";
 import { apply, isFirstWeek, newWorld } from "../src/game/game";
 import { choices } from "../src/game/next";
 import type { World } from "../src/game/types";
-import { mine, ownerAt, slotsOf } from "../src/game/owner";
+import { free, mine, ownerAt, slotsOf } from "../src/game/owner";
 import { withOdds } from "../src/game/week";
 
 export const POLICIES = ["何もしない", "1番人気に50%", "毎回出す", "上手"] as const;
@@ -12,11 +12,11 @@ export type Play = (typeof POLICIES)[number];
 
 export const start = (seed: number): World => apply(newWorld(seed), { type: "newGame", name: "テスト", silk: { pattern: 0, base: 0, accent: 1 } });
 
-/** 空きがあれば買う。上手は3,000枚に近い馬、ほかは一番安い馬 */
+/** 空きがあれば2歳を買う。上手は3,000枚に近い馬、ほかは一番安い馬 */
 function shop(world: World, play: Play): World {
   const o = ownerAt(world);
-  if (mine(world, o).length >= slotsOf(o)) return world;
-  const can = o.market.map((x, i) => ({ i, price: x.price })).filter(x => x.price <= o.medals).sort((a, b) => (play === "上手" ? b.price - a.price : a.price - b.price))[0];
+  if (mine(world, o).length + (o.colts?.length ?? 0) >= slotsOf(o)) return world;
+  const can = o.market.slice(0, 3).map((x, i) => ({ i, price: x.price })).filter(x => x.price <= free(o)).sort((a, b) => (play === "上手" ? b.price - a.price : a.price - b.price))[0];
   return can ? apply(world, { type: "buy", offer: can.i, name: `テスト${"アイウエオカキクケコ"[Math.floor(world.week / 10)]}${"サシスセソタチツテト"[world.week % 10]}${"ナニヌネノ"[world.year % 5]}` }) : world;
 }
 

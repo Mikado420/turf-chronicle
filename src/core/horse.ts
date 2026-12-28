@@ -35,8 +35,8 @@ export function toRunner(h: Horse, race: Race, year: number, week: number, w?: n
   const gear = gearForce(h, run.traits!), down = gear.stat - layoff(h, year * 52 + week);
   return { ...run, traits: gear.traits, fatigue: tsukareStep(h.fatigue) >= 2 ? h.fatigue : 0, wave: h.wave + (h.policy === "aim" ? C.wave.aim : 0) + (h.tune ?? 0), stats: down ? Object.fromEntries(KEYS.map(k => [k, run.stats[k] + down])) as Stats : run.stats }; }
 /** 1週進める。abs=通しの週（年×52＋週）。愛馬の疲れは ikusei.ts */
-export function stepWeek(h: Horse, abs: number, r: R): void {
-  const F = C.fatigue, before = h.fatigue; h.fatigue = h.kind === "player" ? recover(h, abs) : Math.min(100, Math.max(0, h.fatigue + (abs - h.lastRun <= F.afterWeeks ? F.restAfter : F.rest)));
+export function stepWeek(h: Horse, abs: number, r: R, walk = 1): void {
+  const F = C.fatigue, before = h.fatigue; h.fatigue = h.kind === "player" ? recover(h, abs, walk) : Math.min(100, Math.max(0, h.fatigue + (abs - h.lastRun <= F.afterWeeks ? F.restAfter : F.rest)));
   const k = C.wave.keep; h.wave = h.wave * k + Math.sqrt(1 - k * k) * normal(r); const g = Math.round((before - h.fatigue) / 6 + normal(r) * 1.5); h.body += g; h.bodyDiff += g; }
 /** レースのあと。疲れを足し、馬体重の増減を今回の体重から数え直す */
 export function afterRun(h: Horse, g1: boolean): void { const f = g1 ? C.fatigue.runG1 : C.fatigue.run, d = -Math.round((Math.min(100, h.fatigue + f) - h.fatigue) / 6); h.fatigue += f; h.body += d; h.bodyDiff = d; }

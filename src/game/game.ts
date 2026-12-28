@@ -3,12 +3,14 @@ import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { betLimit } from "../core/money";
 import type { Bet, Horse } from "../core/types";
-import { changeJockey, changeTrainer, keepTrainers } from "./hito";
-import { refreshMarket } from "./market";
+import { changeJockey, changeTrainer } from "./hito";
+import { buy, nameColt, refreshMarket, release } from "./market";
 import { choices } from "./next";
-import { ME, mine, newOwner, slotsOf } from "./owner";
-import { isLegendName, makeWorld } from "./rivals";
+import { ME, newOwner } from "./owner";
+import { makeWorld } from "./rivals";
 import { absWeek } from "./seed";
+import { breed, build, buyMare, refreshMares, sellMare } from "./seisan";
+import { bid, consign, setLimit } from "./seri";
 import { need, pause, rest, resume, retire } from "./sewa";
 import { useSkill } from "./skill";
 import type { Action, Owner, World } from "./types";
@@ -28,27 +30,13 @@ function newGame(world: World, name: string, silk: Owner["silk"], no: number): v
   if (no > 0) { // 2人目からは、進んでいる競馬界に加わる
     need(world.phase === "prep", "今はできません");
     world.owners.push(owner);
-    refreshMarket(world, owner, true);
+    refreshMarket(world, owner);
+    refreshMares(world, owner);
     return;
   }
   world.owners = [owner];
-  refreshMarket(world, owner, true);
-  startWeek(world, false);
-}
-
-function buy(world: World, o: Owner, offer: number, name: string): void {
-  const x = o.market[offer];
-  need(x, "その馬はいません");
-  need(mine(world, o).length < slotsOf(o), "厩舎に空きがありません");
-  need(o.medals >= x!.price, "メダルが足りません");
-  need(/^[ァ-ヴー]{2,9}$/.test(name), "馬名はカタカナ2〜9文字です");
-  need(!Object.values(world.horses).some(h => h.name === name) && !isLegendName(name), "同じ名前の馬がいます");
-  o.medals -= x!.price;
-  o.market.splice(offer, 1);
-  world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "auto", lastRun: absWeek(world) - CONFIG.ikusei.afterWeeks - 1 };
-  o.keep[x!.horse.id] = 0;
-  (o.sires ??= {})[x!.horse.id] = x!.sire;
-  keepTrainers(world); // 牧場長のすすめの人を付ける。走る前なら替えられる
+  refreshMares(world, owner);
+  startWeek(world, false); // 1週目なので、若い馬はここでそろう
 }
 
 function bet(world: World, o: Owner, raceId: string, bets: Bet[]): void {
@@ -74,6 +62,15 @@ export function apply(world: World, action: Action): World {
   switch (action.type) {
     case "newGame": newGame(next, action.name, action.silk, no); break;
     case "buy": phase("prep"); buy(next, me, action.offer, action.name); break;
+    case "name": phase("prep"); nameColt(next, me, action.id, action.name); break;
+    case "release": phase("prep"); release(next, me, action.id); break;
+    case "buyMare": phase("prep"); buyMare(next, me, action.id); break;
+    case "sellMare": phase("prep"); sellMare(next, me, action.id); break;
+    case "build": phase("prep"); build(me, action.facility, next); break;
+    case "breed": phase("prep"); breed(next, me, action.sire, action.dam); break;
+    case "limit": phase("prep"); setLimit(next, me, action.lot, action.max); break;
+    case "consign": phase("prep"); consign(next, me, action.id); break;
+    case "bid": phase("prep"); bid(next, me, action.up, action.drop); break;
     case "mark": {
       phase("prep");
       const marks = (me.marks[action.raceId] ??= {});
@@ -123,7 +120,7 @@ export function apply(world: World, action: Action): World {
     case "retire": retire(next, own(action.horseId), action.road); break;
     case "close":
       phase("prep");
-      need(Object.values(next.horses).some(h => h.ownerId === me.id), "最初の1頭を買ってください");
+      need(me.colts?.length || Object.values(next.horses).some(h => h.ownerId === me.id), "最初の1頭を買ってください");
       closeWeek(next);
       break;
     case "watch": {

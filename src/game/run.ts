@@ -130,7 +130,8 @@ export function stepWorld(world: World): void {
   for (const h of Object.values(world.horses)) {
     if (h.retired) continue;
     if (h.paused) { wakePause(h, next); continue; }
-    stepWeek(h, next, r);
+    const o = h.ownerId ? world.owners.find(x => x.id === h.ownerId) : undefined;
+    stepWeek(h, next, r, o && CONFIG.bokujo.facility.walk[o.facilities.ウォーキングマシン]);
     if (h.kind === "player") wake(h, next);
   }
 }

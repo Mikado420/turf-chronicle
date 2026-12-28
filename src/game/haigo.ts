@@ -54,7 +54,7 @@ export function evaluate(world: World, sireId: string, damId: string, book = foa
   const main = parts[0]?.size, dam = world.horses[damId];
   let mean = H.sire.find(([fee]) => firstFee(world, sireId) >= fee)![1] + H.kodashi[kodashiOf(world, sireId)]! + H.kodashi[kodashiOf(world, damId)]! * H.damKodashi;
   if (hinbaOf(damId) || MEIBA_BY_ID.has(damId)) mean += H.famous;
-  else if (dam?.kind === "player") mean += damRecord(dam);
+  else if (dam?.kind === "player" && dam.ranchPrice === undefined) mean += damRecord(dam); // 牧場の牝馬は、走っていないので0
   for (const p of parts) mean += P[p.size];
   if (nicks) mean += P.nicks;
   if (fill.length) mean += P.bms;

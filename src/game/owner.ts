@@ -14,6 +14,11 @@ export const newOwner = (id: string, name: string, silk: Owner["silk"]): Owner =
   ledger: { prize: [], bets: [], allowance: 0, topUp: 0, before: CONFIG.medal.start, after: CONFIG.medal.start },
 });
 
+/** 今使えるメダル。今週の賭け金は、締め切りで引くので残しておく */
+export const free = (o: Owner): number => o.medals - Object.values(o.bets).flat().reduce((a, b) => a + b.amount, 0);
+/** 入厩を待つ馬の数（配合の予定も含む） */
+export const waiting = (o: Owner): number => (o.colts?.length ?? 0) + (o.plans?.length ?? 0);
+
 export const mine = (world: World, owner: Owner): Horse[] => Object.values(world.horses).filter(h => h.ownerId === owner.id && !h.retired);
 
 /** 走らせられる頭数（1〜6）。受け取った賞金の合計で増え、減らない */

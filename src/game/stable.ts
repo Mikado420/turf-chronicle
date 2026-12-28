@@ -7,6 +7,7 @@ import { tsukareStep } from "../core/ikusei";
 import { wake } from "../core/kega";
 import type { Horse, Race } from "../core/types";
 import { isFirstWeek } from "./game";
+import { monthAt } from "./koyomi";
 import { seichoText } from "./kotoba";
 import { choices, type Reason } from "./next";
 import { ME, mine } from "./owner";
@@ -86,4 +87,4 @@ export function outlook(world: World, horseId: string): string {
 }
 
 /** 牧場の馬が次に入れ替わるまでの週 */
-export const marketWeeks = (world: World): number => CONFIG.market.refresh - (absWeek(world) % CONFIG.market.refresh);
+export const marketWeeks = (world: World): number => { let w = world.week + 1; while (w <= 52 && monthAt(w) === monthAt(world.week)) w++; return w - world.week; };

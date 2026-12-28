@@ -10,6 +10,7 @@ import { autoWeek } from "../src/game/run";
 import type { Horse } from "../src/core/types";
 import type { WeekRace, World } from "../src/game/types";
 import { weekView } from "../src/game/view";
+import { weekOf as monthWeek } from "../src/game/koyomi";
 
 const weekOf = (name: string) => {
   for (let week = 1; week <= 52; week++) {
@@ -101,6 +102,7 @@ describe("騎手と調教師", () => {
 
   it("入厩した馬にはすすめの調教師が付き、走る前だけ替えられる", () => {
     let world = apply(newWorld(7), { type: "newGame", name: "テスト", silk: { pattern: 0, base: 0, accent: 1 } });
+    world.week = monthWeek(6, 1); // 2歳がその場で入厩するのは6月から
     world = apply(world, { type: "buy", offer: 0, name: "テストホース" });
     const h = Object.values(world.horses).find(x => x.kind === "player")!;
     expect(h.trainerId).toBeTruthy();

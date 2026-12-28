@@ -3,6 +3,7 @@ import { RACES } from "../core/calendar";
 import { ownerAt } from "../game/owner";
 import { apply, isFirstWeek, newWorld } from "../game/game";
 import { absWeek } from "../game/seed";
+import { weekOf } from "../game/koyomi";
 import { autoWeek } from "../game/run";
 import { monthAt, withOdds } from "../game/week";
 import type { World } from "../game/types";
@@ -20,6 +21,8 @@ function firstWeek(): World {
   for (let i = 0; i < 52; i++) autoWeek(rivals); // 近走のある馬を並べるため、1年進めておく
   const world = apply(rivals, { type: "newGame", name: "みかど", silk: SILK }), name = "アサギリロード";
   for (const h of Object.values(world.horses)) if (h.name === name) h.name = "アサギリコード";
+  world.week = weekOf(6, 1); // 2歳がその場で入厩できる月
+  planWeek(world);
   return apply(world, { type: "buy", offer: 0, name });
 }
 
