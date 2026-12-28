@@ -34,7 +34,7 @@ const EXAMPLES: Record<Name, [Rec[], Rec[]]> = {
   右回り巧者: [rep(5, { course: "中山" }), [...rep(4, { course: "中山" }), { course: "東京" }]],
   大舞台に強い: [[{ grade: "G1" }], [{ grade: "G1", place: 2 }, { grade: "G2" }]],
   リピーター: [[{ name: "記念", place: 2 }, { name: "記念" }], [{ name: "記念" }, { name: "大賞典" }]],
-  勢いに乗る: [rep(4, {}), [{}, {}, {}, { place: 2 }, {}]],
+  勢いに乗る: [rep(3, {}), [{}, {}, { place: 2 }, {}]],
   刺客: [[{ fav: true }], [{}]],
   大駆け: [rep(2, { pop: 6, place: 2 }), [{ pop: 6 }, { pop: 5 }]],
   小回り巧者: [rep(2, { course: "小倉", place: 2 }), [{ course: "小倉" }, { course: "東京" }]],
@@ -60,7 +60,7 @@ const EXAMPLES: Record<Name, [Rec[], Rec[]]> = {
   冬場が苦手: [inMonth(1, 2, { place: 10 }), inMonth(4, 2, { place: 10 })],
   休み明けが苦手: [rested(8, { place: 10 }), rested(7, { place: 10 })],
   出遅れ癖: [[{ notes: ["late"] }, {}, {}, { notes: ["late"] }, {}, {}, { notes: ["late"] }], [{ notes: ["late"] }, {}, {}, {}, { notes: ["late"] }, {}, {}, { notes: ["late"] }]],
-  遠征が苦手: [rep(2, { course: "小倉", place: 10 }), rep(2, { course: "東京", place: 10 })],
+  遠征が苦手: [rep(2, { course: "小倉", place: 12 }), [{ course: "小倉", place: 12 }, { course: "小倉", place: 11 }, ...rep(2, { course: "東京", place: 12 })]],
   馬群が苦手: [rep(2, { notes: ["boxed"], place: 7 }), [{ notes: ["boxed"], place: 7 }, { notes: ["boxed"], place: 6 }]],
   もたれ癖: [[{ notes: ["bump"] }], [{}]],
   物見癖: [rep(2, { passed: true, place: 2 }), [{ passed: true, place: 2 }, { corners: [1, 1, 1, 1], place: 2 }]],
@@ -171,11 +171,12 @@ function lives(seed: number, count: number): Horse[] {
   return own;
 }
 
-describe("特性を覚える割合", () => {
+// 時間がかかるので、ふだんの確認では動かさない（ユーザーが決めた）。動かすとき：WORLDS=3 npx vitest run tests/tokusei.test.ts
+describe.runIf(process.env.WORLDS)("特性を覚える割合", () => {
   it("「特性の一覧」の見込みの半分〜2倍に入る", () => {
     const odds = CONFIG.odds as { samples: number }, samples = odds.samples;
     odds.samples = 40; // 人気の順が分かれば足りる
-    const worlds = Number(process.env.WORLDS ?? 3); // 増やすと細かくなる（1つで約1分）
+    const worlds = Number(process.env.WORLDS); // 増やすと細かくなる（1つで約1分）
     const horses = Array.from({ length: worlds }, (_, i) => lives(100 + i, 30)).flat();
     odds.samples = samples;
     const runs = horses.map(h => h.records.filter(x => x.place !== null)), N = runs.length;
