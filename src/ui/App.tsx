@@ -7,12 +7,13 @@ import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
 import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
 import { Record as YearRecord } from "./Record";
-import { NewOwner, Title } from "./Title";
 import { Junbi } from "./gamen/Junbi";
+import { Kansen } from "./gamen/Kansen";
+import { Saisho } from "./gamen/Saisho";
+import { Toroku } from "./gamen/Toroku";
 import { useSound } from "./sound/audio";
 import { wantNames } from "./sound/names";
 import { check, resumed, updateGate } from "./update";
-import { WatchSelect } from "./WatchSelect";
 
 type Screen = "title" | "owner" | "game";
 const sceneName = import.meta.env.DEV ? new URLSearchParams(location.search).get("scene") : null;
@@ -48,7 +49,7 @@ export function App() {
   const [raceStart, setRaceStart] = useState<RaceStart>();
   const [resultStart, setResultStart] = useState<ResultStart>();
   const [settings, setSettings] = useState(false);
-  const [home, setHome] = useState(false);
+  const [home, setHome] = useState(!sceneName); // 確認用の画面では、予想などを直接開けるようにする
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
   const weekSec = useWeekSec(world?.owners.length ? `${world.year}-${world.week}` : null);
@@ -94,16 +95,16 @@ export function App() {
 
   const last = world?.log[world.log.length - 1];
   let body;
-  if (screen === "owner") body = <NewOwner onDone={(name, silk) => {
+  if (screen === "owner") body = <Toroku onBack={() => setScreen("title")} onDone={(name, silk) => {
     void prepare(CONFIG.koyomi.first).then(async ok => { // 読めないときは、今の記録を消さない
       if (!ok) { setScreen("title"); return; }
       await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
   }} />;
-  else if (screen === "title" || !world?.owners.length) body = <Title world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
+  else if (screen === "title" || !world?.owners.length) body = <Saisho world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
   else if (last?.week === 52 && world.seenRecord !== last.year) body = <YearRecord world={world} year={last.year} />;
-  else if (world.phase === "prep" && home) body = <Junbi key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} />; // 作業22で、ここを入口にする
+  else if (world.phase === "prep" && home) body = <Junbi key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} />;
   else if (world.phase === "prep") body = <Forecast key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} start={start} />;
-  else if (world.phase === "vote") body = <WatchSelect world={world} />;
+  else if (world.phase === "vote") body = <Kansen world={world} />;
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;
   else body = <Result world={world} start={resultStart} />;
   return (

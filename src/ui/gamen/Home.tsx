@@ -1,6 +1,7 @@
 // 週の準備。愛馬が主役で、右に行き先5つ。馬がいないあいだは、愛馬の代わりに今週の大一番を映す
 import { useMemo, useState } from "react";
-import { ownerAt } from "../../game/owner";
+import { coltView } from "../../game/bokujo-view";
+import { ownerAt, slotsOf } from "../../game/owner";
 import { yearRecord } from "../../game/record";
 import { marketWeeks, needsAnswer, planned, waiting } from "../../game/stable";
 import type { HorseView, Notice, World } from "../../game/types";
@@ -37,8 +38,8 @@ function planText(world: World, h: HorseView): string {
 export function Home({ world, left, friends = [], onGo }: HomeProps) {
   const me = ownerAt(world), v = useMemo(() => {
     const races = weekView(world), horses = stableView(world), main = races[races.length - 1], graded = races.filter(r => /^(G|Jpn)\d$/.test(r.race.grade));
-    const rate = yearRecord(world, world.year).hitRate, news = (world.notices ?? []).map(n => noticeText(world, n)).find(Boolean), fav = favorite(main);
-    return { races, horses, main, fav, others: graded.filter(r => r !== main).length, wait: waiting(world), rate, news: news ?? (fav ? `${fav.name}が1番人気` : "今週の知らせはなし") };
+    const rate = yearRecord(world, world.year).hitRate, list = (world.notices ?? []).map(n => noticeText(world, n)).filter(Boolean), news = list[0], fav = favorite(main);
+    return { races, horses, main, fav, others: graded.filter(r => r !== main).length, wait: waiting(world), rate, newsCount: list.length, news: news ?? (fav ? `${fav.name}が1番人気` : "今週の知らせはなし") };
   }, [world]);
   const { horses, main, fav, wait } = v, race = main?.race;
   const [at, setAt] = useState(() => Math.max(0, horses.findIndex(h => needsAnswer(world, h.id))));
@@ -46,11 +47,15 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
   const [, lap = "", year = "", month = "", week = ""] = weekLabel(world.year, world.week).match(/^(.*?)(\d+)年 (\d+)月(\d+)週$/) ?? [];
   const marked = v.races.filter(r => Object.values(me.marks[r.race.id] ?? {}).some(Boolean)).length;
   const turn = (d: number) => setAt((at + d + horses.length) % horses.length);
+  const colts = coltView(world), room = v.horses.length + colts.filter(c => c.name).length < slotsOf(me);
+  const nameless = room ? colts.filter(c => !c.name && c.ready).length : 0; // 枠が空いていなければ、入厩できない
+  const canClose = !!me.colts?.length || Object.values(world.horses).some(h => h.ownerId === me.id); // game.ts の "close" と同じ
   const rows = [
-    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, text: !horse ? "まだいない" : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
-    { to: "boku", name: "牧場", d: "saku", hot: false, text: horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
-    { to: "news", name: "ニュース", d: "news", hot: false, text: v.news },
-    { to: "kiroku", name: "記録", d: "hai", hot: false, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
+    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? "まだいない" : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
+    { to: "boku", name: "牧場", d: "saku", hot: false, no: nameless, off: false, text: nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
+    // ニュースと記録の画面は、作業24と27で作る
+    { to: "news", name: "ニュース", d: "news", hot: false, no: v.newsCount, off: true, text: v.news },
+    { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: true, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
   ] as const;
 
   return (
@@ -74,11 +79,11 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
       </Kin>
 
       {rows.map((r, i) => (
-        <Ita key={r.to} x={498} y={180 + i * 36} w={302} h={29} hot={r.hot} m={r.hot ? "aka" : undefined} hidari={16} style={{ padding: "0 12px 0 28px" }} onClick={() => onGo(r.to, r.to === "aiba" ? horse?.id : undefined)}>
+        <Ita key={r.to} x={498} y={180 + i * 36} w={302} h={29} hot={r.hot} m={r.hot ? "aka" : undefined} hidari={16} style={{ padding: "0 12px 0 28px" }} disabled={r.off} onClick={() => onGo(r.to, r.to === "aiba" ? horse?.id : undefined)}>
           <b className="t" style={{ fontSize: 17.5, marginRight: 10 }}>{r.name}</b><span className="f12 sp cut" style={{ color: r.hot ? "#fff" : "#d3d9df" }}>{r.text}</span>
         </Ita>
       ))}
-      {rows.map((r, i) => <Wa key={r.to} x={482} y={177.5 + i * 36} r={34} d={r.d} m={r.hot ? "aka" : undefined} />)}
+      {rows.map((r, i) => <Wa key={r.to} x={482} y={177.5 + i * 36} r={34} d={r.d} m={r.hot ? "aka" : undefined}>{r.no > 0 && <i className="no">{r.no}</i>}</Wa>)}
 
       <Ita x={74} y={348} w={328} h={23} line={0} style={{ padding: "0 12px 0 28px" }}>
         <span className="f12 cut">{horse ? planText(world, horse) : race ? `${race.course} ${surfaceLabel(race.surface)}${race.distance}m ${main!.entries.length}頭${fav ? `　1番人気 ${fav.name}` : ""}` : "牧場で馬を買える"}</span>
@@ -94,7 +99,7 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
 
       {friends.slice(0, 2).map((f, i) => <Ita key={f.name} x={490 + i * 54} y={358} w={50} h={18} line={0} style={{ justifyContent: "center", fontSize: 12 }}><span className="cut">{f.name}</span></Ita>)}
       {friends.slice(0, 2).map((f, i) => <Wa key={f.name} x={501 + i * 54} y={329} r={28} m={f.ok ? "ok" : undefined} d={f.ok ? "ok" : undefined} />)}
-      <Aka x={604} y={332} w={240} h={44} onClick={() => onGo("junbi")}>準備完了</Aka>
+      <Aka x={604} y={332} w={240} h={44} disabled={!canClose} onClick={() => onGo("junbi")}>準備完了</Aka>
     </Gamen>
   );
 }

@@ -11,6 +11,9 @@
   button:disabled { opacity: .45; cursor: default; }
   button:focus-visible { outline: 2px solid #f0c957; outline-offset: 2px; }
 
+  /* 名前を入れる所（銀の板の中） */
+  input { flex: 1; min-width: 0; font-family: inherit; font-weight: inherit; color: #14181d; background: none; border: 0; outline: 0; user-select: text; -webkit-user-select: text; }
+  input::placeholder { color: #6d7884; }
   /* 奥の景色と、まわりの暗さ */
   .bgi { position: absolute; inset: 0; will-change: transform; }
   &::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 70% 95% at 38% 45%, transparent 40%, rgba(0, 0, 6, .5)); }

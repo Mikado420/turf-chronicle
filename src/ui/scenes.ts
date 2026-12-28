@@ -89,7 +89,15 @@ function sampleLog(world: World): World {
 
 export function openScene(name: string): Scene | null {
   if (name === "最初") return { screen: "title", world: null };
-  if (name === "馬主になる") return { screen: "owner", world: null };
+  if (name === "登録") return { screen: "owner", world: null };
+  if (name === "名付け") {
+    const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK });
+    world.week = weekOf(6, 1);
+    planWeek(world);
+    const me = ownerAt(world), x = me.market[0]!;
+    me.colts = [{ horse: { ...x.horse, name: "" }, price: x.price, sire: x.sire, year: world.year }]; // 入厩を待つ、名前のない若駒
+    return { screen: "game", world, start: { left: 130, page: { view: "ranch" } } };
+  }
   if (name === "記録") return { screen: "game", world: sampleYear() };
   if (name === "設定") return { screen: "title", world: sampleLog(autoYear(1, 8)), settings: true };
   const view = STABLE[name];
@@ -104,8 +112,12 @@ export function openScene(name: string): Scene | null {
     world.races.forEach(w => withOdds(world, w));
     return { screen: "game", world, home: name !== "牧場" };
   }
-  if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "レース", "結果", "結果-レース"].includes(name)) return null;
-  const only = new URLSearchParams(location.search).get("race"), wk = only ? RACES.find(r => r.id === only)?.week ?? 0 : Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || undefined);
+  if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果", "結果-レース"].includes(name)) return null;
+  const count = (week: number) => RACES.filter(r => r.week === week).length;
+  // 観戦の選択は、見本と同じ4レースの週と、いちばんレースが多い週
+  const picked = name === "観戦の選択" ? RACES.find(r => r.grade === "G1" && r.max === 18 && count(r.week) === 4)?.week
+    : name === "観戦の選択-7レース" ? RACES.reduce((a, b) => (count(b.week) > count(a.week) ? b : a)).week : undefined;
+  const only = new URLSearchParams(location.search).get("race"), wk = only ? RACES.find(r => r.id === only)?.week ?? 0 : Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || picked);
   if (only) world.races = world.races.filter(w => w.race.id === only); // ?race=番号 で、見たいレースだけにする
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
@@ -128,7 +140,7 @@ export function openScene(name: string): Scene | null {
 /** 締め切りより後の画面。レースは ?at=秒 で止める位置を変えられる */
 function afterClose(name: string, world: World): Scene {
   let w = apply(world, { type: "close" });
-  if (name === "観戦の選択") return { screen: "game", world: w };
+  if (name.startsWith("観戦の選択")) return { screen: "game", world: w };
   // レースの確認は、愛馬の出るGⅠから
   if (name === "レース") for (const x of w.races.slice(0, -1)) w = apply(w, { type: "watch", raceId: x.race.id, watch: "skip" });
   w = apply(w, { type: "run" });

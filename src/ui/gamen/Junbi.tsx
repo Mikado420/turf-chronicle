@@ -15,7 +15,8 @@ export function Junbi({ world, weekSec }: { world: World; weekSec: number }) {
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
   }, [deadline, start]);
-  useEffect(() => { if (left === 0 && !start) dispatch({ type: "close" }); }, [left, start]);
+  // 1頭も持たないうちは締め切れない（game.ts の "close"）ので、時間が来ても閉じない
+  useEffect(() => { if (left === 0 && !start && (world.owners[0]?.colts?.length || Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id))) dispatch({ type: "close" }); }, [left, start]);
   const go = (to: Yukisaki, horseId?: string) => {
     if (to === "junbi") dispatch({ type: "close" });
     else if (to === "yoso") setStart({ left });
