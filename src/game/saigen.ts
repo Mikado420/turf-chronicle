@@ -7,7 +7,7 @@ import { castRoles, toHistory } from "../core/sim/history.js";
 import { CFG } from "../core/sim/race-sim.js";
 import { CONFIG } from "../config";
 import links from "../data/links.json";
-import { holds, relive } from "./bond";
+import { holds, MEIJIKKYO, needsOf, relive } from "./bond";
 import type { SaigenHorse } from "./data";
 import { calendarOf, planOf } from "./koyomi";
 import { replay } from "./replay";
@@ -92,7 +92,7 @@ export function settled(w: WeekRace, res: SimResult): SimResult {
     last3f: res.last3f.map((v, i) => (rep.status[i] === "ok" && rep.D >= 600 ? rep.time[i]! - when(i, rep.D - 600) : v)) };
 }
 
-const LINKED = new Set([...Object.values(links.links as Record<string, string[]>).flat()]);
+const LINKED = new Set([...Object.values(links.links as Record<string, string[]>).flat(), ...Object.values(MEIJIKKYO).flat().flatMap(needsOf)]);
 /** 名馬全頭が史実の着順で終わったか */
 export const matches = (w: WeekRace, year: number): boolean => (pastOf(w, year)?.H ?? []).every(h => !h.id || !(h.o > 0) || w.result?.place[w.entries.findIndex(e => e.horseId === h.id)] === h.o);
 
@@ -108,8 +108,10 @@ export function forget(world: World): void {
     return y >= world.year - 1 || (y > world.year - K.lap && LINKED.has(calendarOf(y).year + x.slice(4)));
   });
 }
-/** 名実況の前提がすべて史実どおりに終わったか。race は "1999有馬記念" の形で、今の周の年として見る */
-export const holdsIn = (world: World, race: string): boolean => {
-  const shift = world.year - calendarOf(world.year).year;
-  return holds(race, x => Number(x.slice(0, 4)) < K.first || !!world.asHistory?.includes(Number(x.slice(0, 4)) + shift + x.slice(4)));
+/** そのレースが史実どおりに終わったか。race は "1999有馬記念" の形で、今の周の年として見る。ゲームより前の年は史実のまま */
+export const happened = (world: World, race: string): boolean => {
+  const year = Number(race.slice(0, 4)), shift = world.year - calendarOf(world.year).year;
+  return year < K.first || !!world.asHistory?.includes(year + shift + race.slice(4));
 };
+/** つながりの前提がすべて史実どおりに終わったか */
+export const holdsIn = (world: World, race: string): boolean => holds(race, x => happened(world, x));

@@ -12,7 +12,7 @@ export type Rider = StageHorse;
 export interface Info { en: string; no: string; mark: number; full?: string; kai?: number }
 export type TvStage = Stage & { sc: Node3d; H: object[]; time: string; px: number; setTime(): void; r: { info: { memory: { geometries: number; textures: number } } } };
 interface Mark { n: number; fps: number; T: number; marks: [string, number, number][] }
-interface Ck { st: TvStage; out: HTMLCanvasElement; baba: number; mob: (on: boolean) => void; crew: unknown }
+interface Ck { st: TvStage; out: HTMLCanvasElement; baba: number; mob: (on: boolean) => void; crew: unknown; obi: number }
 declare global {
   interface Window {
     LIVEPLAY: boolean; FDIR: string; CK: Ck;
@@ -51,6 +51,8 @@ export class Show {
   }
   /** 今の場面の名前（発走前は mae.js、レース中は chukei.js の場面） */
   get scene(): string { const z = this.t + 1 + this.pre; return this.t < -1 ? this.M.S.filter(q => q.t <= z).at(-1)?.id ?? "" : this.I.marks.filter(q => q[1] <= this.t).at(-1)?.[0] ?? ""; }
+  /** 下の情報の帯の上端（画面の高さ390のうち）。出ていなければ0 */
+  get band(): number { return window.CK.obi; }
   mark(id: string): number { return this.I.marks.find(q => q[0] === id)?.[1] ?? 1e9; }
   /** 影・陰・もやを描かない */
   private lighten() { this.cut = true; window.CK.st.level(LIGHT); this.px = 1.05; window.pix(this.px); }

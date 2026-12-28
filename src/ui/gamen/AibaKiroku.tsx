@@ -71,7 +71,7 @@ export function Seiseki({ world, horse, go }: Ctx) {
         ))}
       </Kami>
       <Pager x={470} y={332} w={56} at={at} pages={pages} set={setPage} />
-      <NameVoice name={horse.name} />
+      {CONFIG.koe && <NameVoice name={horse.name} />}
       <Sub x={724} w={120} onClick={() => go("imyo")}><span className="f13 t">異名を選ぶ</span></Sub>
     </>
   );

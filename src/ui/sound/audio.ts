@@ -1,9 +1,12 @@
 // 音の出口。実況・歓声・足音の3つの音量と、端末ごとの設定
 import { useSyncExternalStore } from "react";
+import { CONFIG } from "../../config";
 
 export type Bus = "voice" | "crowd" | "hoof";
-export interface SoundConfig { voice: number; crowd: number; hoof: number; mute: boolean; names: boolean; music: number; quality: "auto" | "light" | "high" } // 音量は 0〜3、names=愛馬の名前の声を作るか、quality=3D中継の画質
-const KEY = "turf-sound", FIRST: SoundConfig = { voice: 3, crowd: 2, hoof: 2, mute: false, names: true, music: 2, quality: "auto" }, GAIN = [0, 0.35, 0.65, 1];
+export interface SoundConfig { voice: number; crowd: number; hoof: number; mute: boolean; names: boolean; music: number; quality: "auto" | "light" | "high"; jikkyo: "both" | "text" | "voice" } // 音量は 0〜3、names=愛馬の名前の声を作るか、quality=3D中継の画質、jikkyo=実況の出し方（声のスイッチを入れたときだけ選べる）
+export const showsText = (s: SoundConfig): boolean => !CONFIG.koe || s.jikkyo !== "voice";
+export const playsVoice = (s: SoundConfig): boolean => CONFIG.koe && s.jikkyo !== "text";
+const KEY = "turf-sound", FIRST: SoundConfig = { voice: 3, crowd: 2, hoof: 2, mute: false, names: true, music: 2, quality: "auto", jikkyo: "both" }, GAIN = [0, 0.35, 0.65, 1];
 
 let config: SoundConfig = FIRST;
 try { config = { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { /* 読めなければ、はじめの設定 */ }

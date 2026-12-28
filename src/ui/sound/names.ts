@@ -1,6 +1,7 @@
 // 愛馬の名前の声。名付けたときに外部のサービス（tts.quest）の VOICEVOX:玄野武宏 で作り、端末に残す
 import { get, set } from "idb-keyval";
 import { useSyncExternalStore } from "react";
+import { CONFIG } from "../../config";
 import { soundConfig } from "./audio";
 import { RATE, faster, level, trim } from "./wave";
 
@@ -42,6 +43,7 @@ let running = false, later: ReturnType<typeof setTimeout> | undefined, gap = 60,
 /** 愛馬の名前を渡すと、まだない声を裏で1つずつ作る。だめなときは間をあけて、つながったらすぐ、もう一度試す */
 export async function wantNames(names: string[]): Promise<void> {
   wanted = names;
+  if (!CONFIG.koe) return; // 声を止めている間は、名前を外に送らない
   if (running || typeof OfflineAudioContext === "undefined") return;
   running = true; clearTimeout(later);
   try {

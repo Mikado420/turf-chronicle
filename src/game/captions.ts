@@ -1,12 +1,13 @@
-// 実況の文を、出す時刻の順に作る。字幕と声の両方に使う
+// 実況の文を、出す時刻の順に作る（2Dと3Dの字幕）
 import styles from "../data/styles.json";
 import calls from "../data/calls.json";
+import { CONFIG } from "../config";
 import { rng } from "../core/sim";
 import { happenings } from "./happen";
 import { positions, standings, stoppedAt, timeAt, type Replay } from "./replay";
 
 export type Key = keyof typeof calls;
-/** say=声の並び。文字は決まった文、数字は馬（0からの馬番）。hot=直線の熱い声。must=前の声を止めてでも言う */
+/** say=文の部分の並び。文字は決まった文、数字は馬（0からの馬番）。hot=直線の熱い言葉。must=馬が止まったあとでも言う */
 export interface Cue { t: number; text: string; say: (string | number)[]; hot: boolean; must: boolean }
 /** 名場面。when: O出遅れ L大逃げ M仕掛け W逸走 S直線 Gゴール T競走中止（事実を伝えた後に言う） P発走の紹介のあと A勝った直後 C勝負どころで先頭 X先頭を譲ったとき。その馬がそのとおりに動いたときだけ使う。pos は直線のどのあたりか（0〜1。流れのある名レースだけ）、top は先頭のときだけ、won はその馬が勝つときだけ。{b} は相手 */
 export interface Scene { when: "O" | "L" | "M" | "W" | "S" | "G" | "T" | "P" | "A" | "C" | "X"; h: number; b?: number; text: string; pos?: number; top?: boolean; won?: boolean }
@@ -36,8 +37,7 @@ export const isHot = (k: Key): boolean => HOT.has(k);
 export const cut = (form: string): string[] => form.split(/(\{[hbn]\})/).filter(x => !/^[！。]*$/.test(x));
 /** 声のファイルを探すときの文 */
 export const bare = (x: string): string => x.replace(/^[、。]/, "");
-
-/** 声にかかるおよその秒。1音ずつ数え、漢字は2音とみる */
+/** 言うのにかかるおよその秒。1音ずつ数え、漢字は2音とみる */
 const sec = (text: string, hot: boolean): number => 0.12 + [...text].reduce((a, c) => a + (/[ァィゥェォャュョ！、。]/.test(c) ? 0.3 : /[\u4e00-\u9fff0-9]/.test(c) ? 2 : 1), 0) * (hot ? 0.108 : 0.128);
 
 /** 流れの遅い・速いの境目（前半1000mの速さ÷全体の速さ） */
@@ -180,4 +180,11 @@ export function captions(r: Replay, seed: number, who: Call, used: Record<string
     const f = fav < 0 ? -1 : cross.indexOf(fav); if (f >= 5) say("favlost", free, fav, undefined, rankCall(f + 1));
   }
   return out.filter(c => c.say.every(x => typeof x === "string" || stoppedAt(r, x, c.t - 3) === null || c.must)).sort((x, y) => x.t - y.t);
+}
+
+/** t秒に出す字幕。1つの文は hold 秒以上出し、次の文に入れ替える。次がなければ stay 秒で消す */
+export function jimaku(cues: Cue[], t: number): string | undefined {
+  let at = -Infinity, text: string | undefined;
+  for (const c of cues) { const start = Math.max(c.t, at + CONFIG.jimaku.hold); if (start > t) break; at = start; text = c.text; }
+  return t - at < CONFIG.jimaku.stay ? text : undefined;
 }

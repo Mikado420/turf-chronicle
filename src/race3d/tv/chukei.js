@@ -98,7 +98,7 @@ window.paint = (i, dt = 1 / (R.fps ?? 30), warm = 0) => { const v = V[i]; g.setT
     g.drawImage(c, 0, 0, W, H); const h = Math.round(H * .25 * v.slide), full = W / v.top.w; c = shot(i, v.top, 0, false, "top"); const sh = Y * .25; g.save(); g.beginPath(); g.rect(0, 0, W, h); g.clip(); g.drawImage(c, 0, Y * .36, X, sh, 0, h - H * .25, W, H * .25); g.restore(); g.fillStyle = "#0b0d0c"; g.fillRect(0, h - 1, W, 2.5);
   } else g.drawImage(c, 0, 0, W, H);
   if (v.fade > 0) { let j = i; while (j > 0 && V[j].m === v.m) j--; c = shot(i, V[j], 0, false, "fade"); g.globalAlpha = v.fade; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }
-  if (HS.length) hud(i);
+  window.CK.obi = 0; if (HS.length) hud(i);
   return out; };
 window.frame = (i, dt, warm) => paint(i, dt, warm).toDataURL("image/jpeg", .92);
 
@@ -111,7 +111,7 @@ function hud(i) {
   const FP = R.fps ?? 30, c = st.tk.c, D = R.D, o = {}, [S, d, v] = R.F[i], L = S.map((s, k) => [s - D, d[k], k]).filter(h => !R.gone?.(i / FP - 1, h[2])).sort((a, b) => b[0] - a[0]), q = L[0][0], rem = -q, m = V.findIndex(z => z.m === "c1"), t = (i - (m < 0 ? FP * 9 : m)) / FP, al = ss(.4, .9, t) * ss(R.race.course === "東京" ? 556 : 548, R.race.course === "東京" ? 576 : 572, rem); // 出し入れ
   const V0 = V[i], cx = V0.at[0] - V0.ps[0], cz = V0.at[2] - V0.ps[2], l = Math.hypot(cx, cz), rx = -cz / l, rz = cx / l; c.at(L[Math.min(5, L.length - 1)][0], 0, o); const want = Math.atan2(o.hx * cx / l + o.hz * cz / l, o.hx * rx + o.hz * rz); // 画面で見た隊列の向き
   if (TH === null) TH = want; let df = ((want - TH + Math.PI * 3) % (Math.PI * 2)) - Math.PI; TH += df * (1 - Math.exp(-2.8 / FP));
-  if (al <= 0) return; g.save(); g.setTransform(OW / W, 0, 0, OW / W, 0, 0); g.globalAlpha = al; const G = g.createLinearGradient(0, 262, 0, 390); G.addColorStop(0, "rgba(0,0,0,0)"); G.addColorStop(.55, "rgba(0,0,0,.42)"); G.addColorStop(1, "rgba(0,0,0,.62)"); g.fillStyle = G; g.fillRect(0, 262, W, 128);
+  if (al <= 0) return; window.CK.obi = 286; g.save(); g.setTransform(OW / W, 0, 0, OW / W, 0, 0); g.globalAlpha = al; const G = g.createLinearGradient(0, 262, 0, 390); G.addColorStop(0, "rgba(0,0,0,0)"); G.addColorStop(.55, "rgba(0,0,0,.42)"); G.addColorStop(1, "rgba(0,0,0,.62)"); g.fillStyle = G; g.fillRect(0, 262, W, 128);
   const T = (s, x, y, f, a = "left", col = "#fff") => { g.font = f; g.textAlign = a; g.textBaseline = "middle"; g.fillStyle = col; g.fillText(s, x, y); }, MP = '"MP"', BC = '"BC"';
   // 左：題字、レース名（入れ替わる）、競馬場
   T("TURF CHRONICLE", 92, 318, '700 12.5px "SE"', "center"); const N = [R.race.name, R.race.label, INFO.o.no], ph = (i / FP / 4) % 3, k = ph | 0, fr = ph - k; g.globalAlpha = al * Math.min(1, fr * 8, (1 - fr) * 8); T(N[k], 92, 344, `700 ${N[k].length > 7 ? 13.5 : 15}px ${MP}`, "center"); g.globalAlpha = al; T("― " + R.race.course + " " + INFO.o.en + " ―", 92, 370, `700 14px ${MP}`, "center");

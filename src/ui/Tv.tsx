@@ -16,9 +16,9 @@ export type At = number | string;
 const EN: Record<string, string> = { 東京: "TOKYO", 京都: "KYOTO", 中山: "NAKAYAMA", 阪神: "HANSHIN", 中京: "CHUKYO", 新潟: "NIIGATA", 福島: "FUKUSHIMA", 小倉: "KOKURA", 札幌: "SAPPORO", 函館: "HAKODATE", 大井: "OI", 川崎: "KAWASAKI", 船橋: "FUNABASHI", 浦和: "URAWA", 門別: "MOMBETSU", 盛岡: "MORIOKA", 水沢: "MIZUSAWA", 金沢: "KANAZAWA", 笠松: "KASAMATSU", 名古屋: "NAGOYA", 園田: "SONODA", 姫路: "HIMEJI", 高知: "KOCHI", 佐賀: "SAGA" };
 const NO = "第11競走"; // 重賞の番号。掲示板（chukei.js）と同じ
 
-interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; hear: (t: number) => void; to2d: (save: boolean, t: number) => void; next: () => void; skip: () => void }
+interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; jimaku: (t: number) => string | undefined /* 実況の字幕 */; hear: (t: number) => void /* 実況の声 */; to2d: (save: boolean, t: number) => void; next: () => void; skip: () => void }
 
-export function Tv({ world, view, r, parts, long, at, notice, hear, to2d, next, skip }: TvProps) {
+export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d, next, skip }: TvProps) {
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
   const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), { mute } = useSound();
   useEffect(() => {
@@ -51,7 +51,7 @@ export function Tv({ world, view, r, parts, long, at, notice, hear, to2d, next, 
     if (show.current === s && s.t < s.near) { s.seek(s.near); setT(s.t); }
     setDark(false); setGoing(false); air.current?.dark(false);
   };
-  const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over);
+  const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over), sub = t === null ? undefined : jimaku(t);
   return (
     <div className="live">
       <div ref={film} />
@@ -59,6 +59,7 @@ export function Tv({ world, view, r, parts, long, at, notice, hear, to2d, next, 
       {t === null && <div className="wait">{view.race.course}競馬場を準備しています<button className="btn wh" style={{ height: 36, width: 160, background: "#fff", margin: "auto" }} onClick={() => to2d(false, 0)}>2Dで見る</button></div>}
       {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
       {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} onClick={() => void osu()}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b></>}</button>}
+      {sub && <div className="sub" style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
       <div className="tools">
         {t !== null && !over && <button onClick={() => to2d(true, t)}>2D</button>}
         <button aria-pressed={!mute} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>

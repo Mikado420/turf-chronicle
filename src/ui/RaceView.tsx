@@ -4,13 +4,15 @@ import "./race.css";
 import type { Bet } from "../core/types";
 import { ownerAt } from "../game/owner";
 import type { World, WeekRace } from "../game/types";
-import { captions } from "../game/captions";
+import { captions, jimaku } from "../game/captions";
+import { scenesOf } from "../game/meijikkyo";
 import { replay, segments, smooth, stoppedAt } from "../game/replay";
 import { weekView, type RaceView as View } from "../game/view";
 import { draw } from "./course";
 import { frame } from "./format";
 import { Flat } from "./RaceFlat";
 import { keep3d, want3d } from "./stage3d";
+import { playsVoice, showsText, soundConfig } from "./sound/audio";
 import { ambience } from "./sound/race";
 import { caster } from "./sound/voice";
 import { dispatch } from "./store";
@@ -41,16 +43,23 @@ function One({ world, week, view, bets, used, at, on3d, turn, next, skip }: OneP
   const r = useMemo(() => replay(week)!, [week]);
   const size = view.entries.length, name = (i: number) => view.entries[i]!.horse.name;
   const mine = view.entries.findIndex(e => e.horse.mine);
-  const cues = useMemo(() => captions(r, week.seed, { name, race: week.race.name, mine: mine < 0 ? undefined : mine }, used), [r]);
+  const cues = useMemo(() => captions(r, week.seed, { name, race: week.race.name, mine: mine < 0 ? undefined : mine, pop: view.entries.map(e => e.odds?.pop ?? 99), g1: !!top(week.race.grade), scenes: scenesOf(week, world) }, used), [r]);
   const dots = useMemo(() => view.entries.map(e => ({ n: e.n, frame: frame(e.n, size), mine: e.horse.mine })), [view]);
   const parts = useMemo(() => segments(r, week.watch === "full" ? "full" : "digest"), [r]);
   const stop = typeof at === "number" ? Math.max(0, at) : at === undefined ? undefined : 0, clock = useRef(stop ?? 0), flat = useRef<HTMLCanvasElement>(null), shown = useRef(-9);
   const [t, setT] = useState(clock.current), [over, setOver] = useState(false); // 文字の更新は1秒に10回まで
 
-  // 音：実況は3Dでも2Dでも同じ。歓声と足音は、2Dのときだけここで鳴らす（3Dは sound/tv.ts）
-  const goal = useMemo(() => Math.min(r.end, ...r.order.filter(i => r.status[i] === "ok").map(i => r.time[i]!)), [r]);
+  // 実況の声。スイッチ（CONFIG.koe）を切っている間は作らないので、読み込みもしない
   const voice = useRef<ReturnType<typeof caster> | null>(null);
-  useEffect(() => { if (at !== undefined) return; const v = (voice.current = caster(cues, name, i => view.entries[i]!.horse.mine)); return () => { voice.current = null; v.stop(); }; }, [r]);
+  useEffect(() => {
+    if (at !== undefined || !playsVoice(soundConfig())) return;
+    const v = (voice.current = caster(cues, name, i => view.entries[i]!.horse.mine));
+    return () => { voice.current = null; v.stop(); };
+  }, [r]);
+  const sub = (c: number) => (showsText(soundConfig()) ? jimaku(cues, c) : undefined);
+
+  // 音：歓声と足音は、2Dのときだけここで鳴らす（3Dは sound/tv.ts）
+  const goal = useMemo(() => Math.min(r.end, ...r.order.filter(i => r.status[i] === "ok").map(i => r.time[i]!)), [r]);
 
   /** 時計を dt 秒進める。ダイジェストでは、次の区間へ飛ぶ */
   const advance = (dt: number) => {
@@ -69,8 +78,9 @@ function One({ world, week, view, bets, used, at, on3d, turn, next, skip }: OneP
       const c = stop ?? advance(last ? Math.min(0.25, (now - last) / 1000) : 0); last = now;
       const g = flat.current?.getContext("2d"); if (g) { g.setTransform(2, 0, 0, 2, 0, 0); draw(g, r, Math.min(c, r.end), dots); }
       if (!air) return;
-      const p = smooth(r, c), run = r.alive.filter(i => p.v[i]! > 0); voice.current?.at(c);
-      air.at({ t: c, remain: Math.max(0, r.D - Math.max(...r.alive.map(i => p.s[i]!))), end: goal, ear: "flat", speed: run.length ? run.reduce((a, i) => a + p.v[i]!, 0) / run.length : 0, talking: voice.current?.busy() ?? false });
+      voice.current?.at(c);
+      const p = smooth(r, c), run = r.alive.filter(i => p.v[i]! > 0);
+      air.at({ t: c, remain: Math.max(0, r.D - Math.max(...r.alive.map(i => p.s[i]!))), end: goal, ear: "flat", talking: voice.current?.busy() ?? false, speed: run.length ? run.reduce((a, i) => a + p.v[i]!, 0) / run.length : 0 });
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
@@ -84,8 +94,7 @@ function One({ world, week, view, bets, used, at, on3d, turn, next, skip }: OneP
     ...r.alive.filter(i => stoppedAt(r, i, t) !== null).map(i => `中止　${i + 1}番 ${name(i)}`),
   ];
   // 発走前を全部流すのは、GⅠと愛馬の出るレースだけ
-  if (on3d) return <Tv world={world} view={view} r={r} parts={parts} long={!!top(week.race.grade) || mine >= 0} at={at} notice={notice} hear={c => voice.current?.at(c)} next={next} skip={skip}
+  if (on3d) return <Tv world={world} view={view} r={r} parts={parts} long={!!top(week.race.grade) || mine >= 0} at={at} notice={notice} jimaku={sub} hear={c => voice.current?.at(c)} next={next} skip={skip}
     to2d={(save, c) => { clock.current = stop ?? Math.min(r.end, Math.max(0, c)); setT(clock.current); turn(false, save); }} />;
-  const cue = [...cues].reverse().find(c => c.t <= t && t - c.t < 8)?.text;
-  return <Flat r={r} t={t} over={over} view={view} week={week} bets={bets} dots={dots} notice={notice(t, over)} cue={cue} canvas={flat} next={next} skip={skip} to3d={() => turn(true, true)} />;
+  return <Flat r={r} t={t} over={over} view={view} week={week} bets={bets} dots={dots} notice={notice(t, over)} cue={sub(t)} canvas={flat} next={next} skip={skip} to3d={() => turn(true, true)} />;
 }

@@ -1,5 +1,6 @@
 // 名付け：カタカナ2〜9文字。あとから変えられない
 import { useState } from "react";
+import { CONFIG } from "../../config";
 import { Aka, Gamen, Gin, Ita } from "../bu";
 import { useSound } from "../sound/audio";
 import { useStore } from "../store";
@@ -26,7 +27,7 @@ export function Nazuke({ horse, used, medals, price, onBack, onDone }: NazukePro
         </Gin>
         <Ita x={456} y={220} w={388} h={28} line={0} style={{ paddingLeft: 16 }}><span className="f12" style={{ color: wrong ? "#ff9a8a" : undefined }}>{wrong || "カタカナ2〜9文字。あとから変えられません"}</span></Ita>
         <Aka x={470} y={272} w={374} h={48} disabled={!valid || same} onClick={() => onDone(name)}>この名前にする</Aka>
-        {names && <Ita x={456} y={334} w={388} h={38} line={0} style={{ paddingLeft: 16, whiteSpace: "normal" }}><span className="f12" style={{ lineHeight: "16px" }}>実況で呼ぶ声を作るため、名前だけを外部のサービス（tts.quest）に送ります。設定でやめられます</span></Ita>}
+        {CONFIG.koe && names && <Ita x={456} y={334} w={388} h={38} line={0} style={{ paddingLeft: 16, whiteSpace: "normal" }}><span className="f12" style={{ lineHeight: "16px" }}>実況で呼ぶ声を作るため、名前だけを外部のサービス（tts.quest）に送ります。設定でやめられます</span></Ita>}
       </Gamen>
     </div>
   );

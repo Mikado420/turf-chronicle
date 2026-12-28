@@ -83,5 +83,7 @@ export const CONFIG = {
     fee: { step: 1000, max: 6000, none: 100, graded: 500, g1: [1500, 3000, 5000] }, oldFoal: 5, // 種付け料。oldFoal=記録のない史実の子が、この年齢で勝ったあととみなす
     breed: { least: 5, male: { age: 25, base: [0.022, 0.03, 0.042, 0.052, 0.076] }, female: { age: 20, base: [0.014, 0.026, 0.03, 0.042, 0.05] }, grow: 0.3 }, // 愛馬の繁殖が終わる割合（とても丈夫〜とても弱い）
   },
+  jimaku: { hold: 1.5, stay: 8 }, // 実況の字幕：1つの文を出す秒（最短と最長）
+  koe: false as boolean, // 実況の声のスイッチ。切っている間は字幕だけ（足す手順は NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

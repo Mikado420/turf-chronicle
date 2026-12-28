@@ -5,6 +5,9 @@
 .stage .live .tools button { height: 30px; padding: 0 11px; font: 700 12px/30px "M PLUS 1p", sans-serif; color: #fff; background: #0009; border-radius: 4px; }
 .stage .live .tools button.on { background: #fff; color: #10213c; }
 .live .news { position: absolute; left: 44px; top: 14px; background: #0a1410c9; border-left: 4px solid #ef5350; padding: 3px 12px; font-size: 13px; line-height: 21px; }
+/* 実況の字幕。下の中央に2行まで。左右は「次へ」と重ならない幅 */
+.live .sub { position: absolute; left: 150px; right: 150px; text-align: center; font-size: 16px; line-height: 21px; pointer-events: none; text-shadow: -1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000, 0 2px 4px #000; }
+.live .sub span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0 2px; }
 .live .wait { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #101a14; font-size: 16px; }
 /* 発走前を飛ばすボタンと、飛ばす間の暗転 */
 .stage .live .osu { position: absolute; right: 14px; top: 48px; height: 44px; padding: 0 18px; border-radius: 22px; background: #08101eb8; border: 1px solid #ffffff80; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }

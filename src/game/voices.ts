@@ -4,6 +4,8 @@ import styles from "../data/styles.json";
 import legends from "../data/legends.json";
 import names from "../data/names.json";
 import races from "../data/races.json";
+import { MEIJIKKYO } from "./bond";
+import { MEIBA } from "./data";
 import { bare, clockCall, cut, isHot, placeCall, raceCall, rankCall, lengthCall, type Key } from "./captions";
 
 /** ファイル名。声の調子と文から決まる（voice/make.py はこの番号を受け取るだけ） */
@@ -18,11 +20,12 @@ export function allLines(): Line[] {
   const out = new Map<string, Line>(), add = (text: string, hot: boolean, kind: Line["kind"]) => { const id = voiceId(text, hot); out.set(id, { id, text, hot, kind }); };
   for (const [key, forms] of Object.entries(calls)) if (key !== "race") for (const f of forms) for (const x of cut(f)) if (!/^\{/.test(x) && bare(x)) add(bare(x), isHot(key as Key), "call");
   for (const set of Object.values(styles)) for (const [key, forms] of Object.entries(set)) for (const f of forms) for (const x of cut(f)) if (!/^\{/.test(x) && bare(x)) add(bare(x), isHot(key as Key), "call");
+  for (const x of Object.values(MEIJIKKYO).flat()) for (const y of cut(x.s)) if (!/^\{/.test(y) && bare(y)) add(bare(y), "SGMAX".includes(x.w), "call"); // 名実況
   for (const m of [1.2, 2.4, 3.6, 4.8, 7.2, 9.6, 12, 16, 23]) add(lengthCall(m)!, false, "call");
   for (let n = 1; n <= 18; n++) { add(placeCall(n), false, "call"); add(rankCall(n), false, "call"); }
   for (let n = 550; n < 690; n++) add(clockCall(n / 10 + .001), false, "call");
   for (const r of races as { name: string }[]) add(raceCall(r.name), false, "race");
-  const horses = new Set((legends as { name: string }[]).map(l => l.name));
+  const horses = new Set([...(legends as { name: string }[]), ...MEIBA].map(l => l.name));
   for (const a of names.head) for (const b of [...names.tail, ...names.femaleTail]) if ((a + b).length <= 9) horses.add(a + b);
   for (const n of horses) for (const hot of [false, true]) add(n, hot, "name");
   return [...out.values()];
