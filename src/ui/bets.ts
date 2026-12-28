@@ -1,11 +1,24 @@
-// 印の切り替えと、印どおりの買い目
+// 印の切り替えと、印どおりの買い目、表で選んだ欄の組み合わせ
 import { CONFIG } from "../config";
-import type { Bet } from "../core/types";
+import { BET_TYPES, comboKey } from "../core/money";
+import type { Bet, BetType } from "../core/types";
 import type { Mark } from "../game/types";
 
 export const MARKS: Mark[] = ["◎", "○", "▲", "△", ""];
 const LIMIT: Record<string, number> = { "◎": 1, "○": 1, "▲": 1, "△": 3 };
-export const BET_LABEL = { win: "単勝", place: "複勝", quinella: "馬連" } as const;
+export const BET_LABEL: Record<BetType, string> = { win: "単勝", place: "複勝", quinella: "馬連", wide: "ワイド", exacta: "馬単", trio: "3連複", trifecta: "3連単" };
+export const BET_COLOR: Record<BetType, string> = { win: "#555eb0", place: "#b0655e", quinella: "#885a98", wide: "#2f8a8c", exacta: "#a8842c", trio: "#3f76a8", trifecta: "#c0702e" }; // 馬単・3連は仮の色
+/** 買い目の番号の書き方。着順の順に当てる賭け方は矢印 */
+export const comboText = (type: BetType, horses: number[]) => horses.map(i => i + 1).join(BET_TYPES[type].ordered ? " → " : " - ");
+
+/** 1着・2着・3着の欄で選んだ馬（0から）でできる組。同じ馬が重なる組と、同じ馬券は除く */
+export function combos(type: BetType, legs: number[][]): number[][] {
+  const { size, ordered } = BET_TYPES[type];
+  let out: number[][] = [[]];
+  for (let k = 0; k < size; k++) out = out.flatMap(c => (legs[k] ?? []).filter(i => !c.includes(i)).map(i => [...c, i]));
+  const seen = new Map(out.map(c => [comboKey(type, c), ordered ? c : [...c].sort((a, b) => a - b)]));
+  return [...seen.values()];
+}
 
 /** 次の印。ほかの馬で埋まっている印は飛ばす。marks の鍵は 0 からの番号 */
 export function nextMark(marks: Record<number, Mark>, n: number): Mark {

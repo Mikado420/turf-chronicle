@@ -57,7 +57,7 @@ export function Hud({ week, view, bets, r, t, over, s, v, silks, cue, notice, pa
   const hits = useMemo(() => {
     if (!line || !week.odds) return [];
     const now: (number | null)[] = Array(n).fill(null); (goal && over ? fin : order).forEach((h, k) => { now[h] = k + 1; });
-    const od = (week.oddsAfterScratch ?? week.odds) as unknown as Parameters<typeof settle>[2];
+    const od = week.oddsAfterScratch ?? week.odds; // 当たりかどうかだけを見る
     return settle(bets, now, od, [...week.scratched, ...week.excluded]).filter(x => x.pay > 0 && !x.refund).map(x => x.bet);
   }, [line, order.slice(0, 3).join(), over]);
   const ticket = hits[0] ?? bets[0];

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
+import { oddsNow } from "../game/baken";
 import { STYLES, type World } from "../game/types";
 import { ownerAt, prepSec } from "../game/owner";
 import { waiting } from "../game/stable";
@@ -70,7 +71,7 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   const notice = told(tab);
   const entries = view.entries.map((e, i) => {
     // 取消は知らせてから、除外は締め切りの後で出す
-    const out = notice && week.scratched.includes(i), od = notice ? week.oddsAfterScratch : undefined;
+    const out = notice && week.scratched.includes(i), od = notice && week.oddsAfterScratch ? oddsNow(world, week) : undefined;
     return { ...e, out, ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }) };
   });
   const id = view.race.id, marks = me.marks[id] ?? {}, bets = me.bets[id] ?? [];
@@ -89,7 +90,7 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
         <HorseTable key={`t${id}`} race={race} entries={entries} onName={n => setSide({ kind: "detail", n })} onMark={n => dispatch({ type: "mark", raceId: id, n, mark: nextMark(marks, n) })} />
         {picked ? <Detail entry={picked} size={entries.length} onClose={() => setSide({ kind: "buy" })} />
           : side.kind === "scratch" ? <Scratched entries={entries} bets={bets} returned={returned[id] ?? []} onClose={() => setSide({ kind: "buy" })} />
-          : <BuyPanel key={`b${id}`} entries={entries} marks={marks} bets={bets} medals={me.medals} limit={limit} onBets={b => dispatch({ type: "bet", raceId: id, bets: b })} onReady={ready} />}
+          : <BuyPanel key={`b${id}`} raceId={id} table={view.table && notice && week.oddsAfterScratch ? oddsNow(world, week) : view.table} entries={entries} marks={marks} bets={bets} medals={me.medals} limit={limit} onBets={b => dispatch({ type: "bet", raceId: id, bets: b })} onReady={ready} />}
       </div>
       {stable}
     </div>

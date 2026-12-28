@@ -43,18 +43,35 @@ const keyOf = (w: World) => `${w.seed}-${w.year}-${w.week}`;
 
 /** 今の週の倍率が用意できていれば入れる */
 function fill(world: World): World {
-  if (!ready || ready.key !== keyOf(world) || world.races.every(w => w.odds)) return world;
+  if (!ready || ready.key !== keyOf(world) || world.races.every(w => w.odds?.trio)) return world;
   const tables = ready.tables;
   return { ...world, races: world.races.map(w => { const t = tables.find(x => x.raceId === w.race.id); return t ? { ...w, odds: t.odds, oddsAfterScratch: t.oddsAfterScratch } : w; }) };
 }
 
 function order(world: World): void {
   const next = world.phase === "result";
-  if (!world.owners.length || (!next && (world.phase !== "prep" || world.races.every(w => w.odds)))) return;
+  if (!world.owners.length || (!next && (world.phase !== "prep" || world.races.every(w => w.odds?.trio)))) return;
   worker.postMessage({ world, next, base: document.baseURI } satisfies OddsRequest);
 }
 
+/** 見ている3連単の組の倍率を頼む。届いたら表に足す */
+export function askOdds(raceId: string, combos: number[][]): void {
+  if (state.world) worker.postMessage({ world: state.world, next: false, base: document.baseURI, raceId, combos } satisfies OddsRequest);
+}
+
+function addTrifecta(world: World, { raceId, odds, afterScratch }: NonNullable<OddsReply["trifecta"]>): World {
+  return { ...world, races: world.races.map(w => (w.race.id !== raceId || !w.odds ? w : {
+    ...w, odds: { ...w.odds, trifecta: { ...w.odds.trifecta, ...odds } },
+    ...(w.oddsAfterScratch && { oddsAfterScratch: { ...w.oddsAfterScratch, trifecta: { ...w.oddsAfterScratch.trifecta, ...afterScratch } } }),
+  })) };
+}
+
 worker.onmessage = (e: MessageEvent<OddsReply>) => {
+  const t = e.data.trifecta;
+  if (t) {
+    if (state.world && keyOf(state.world) === e.data.key) commit(addTrifecta(state.world, t));
+    return;
+  }
   ready = e.data;
   if (!state.world) return;
   const world = fill(state.world);

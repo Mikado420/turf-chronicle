@@ -1,18 +1,19 @@
 // 結果の中の1レース。着順の表、払い戻し、審議・中止・返還の説明
 import type { ReactNode } from "react";
-import { settle } from "../core/money";
+import { BET_TYPES, settle, winningKeys } from "../core/money";
 import type { Bet } from "../core/types";
+import { oddsNow } from "../game/baken";
 import { ownerAt } from "../game/owner";
 import type { World, WeekRace } from "../game/types";
 import type { RaceView } from "../game/view";
-import { BET_LABEL } from "./bets";
+import { BET_COLOR, BET_LABEL, comboText } from "./bets";
 import { frame, gradeClass, gradeLabel } from "./format";
 
 const time = (sec: number) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, "0")}`;
 const head = { paddingLeft: "var(--L)" };
 
 export function ResultRace({ world, week, view, bar, close }: { world: World; week: WeekRace; view: RaceView; bar: ReactNode; close: () => void }) {
-  const res = week.result!, size = view.entries.length, od = week.oddsAfterScratch ?? week.odds;
+  const res = week.result!, size = view.entries.length, od = oddsNow(world, week);
   const name = (i: number) => view.entries[i]!.horse.name;
   const all = view.entries.map((_, i) => i);
   const gone = (i: number) => week.excluded.includes(i) || week.scratched.includes(i);
@@ -20,13 +21,11 @@ export function ResultRace({ world, week, view, bar, close }: { world: World; we
   const rows = [...finished, ...stopped, ...week.excluded, ...week.scratched];
   const settled = ownerAt(world).ledger!.bets.find(b => b.raceId === week.race.id)?.settled ?? [];
 
-  // 払い戻しは 100枚を賭けたときの額
-  const paid = (type: Bet["type"], sets: number[][]) => !od ? [] : sets.map(horses => ({ horses, pay: settle([{ type, horses, amount: 100 }], res.place, od as unknown as Parameters<typeof settle>[2])[0]!.pay })).filter(x => x.pay > 0);
-  const table: [Bet["type"], { horses: number[]; pay: number }[]][] = [
-    ["win", paid("win", finished.map(i => [i]))],
-    ["place", paid("place", finished.map(i => [i]))],
-    ["quinella", paid("quinella", finished.flatMap((a, k) => finished.slice(k + 1).map(b => [a, b].sort((x, y) => x - y))))],
-  ];
+  // 払い戻しは 100枚を賭けたときの額。3連単の倍率を出していないレースは、組だけ書く
+  const table = (Object.keys(BET_TYPES) as Bet["type"][]).map(type => [type, !od ? [] : winningKeys(type, res.place).map(k => {
+    const horses = k.split("-").map(Number);
+    return { horses, pay: settle([{ type, horses, amount: 100 }], res.place, od)[0]!.pay };
+  })] as const);
   const hit = (type: Bet["type"]) => settled.some(s => s.bet.type === type && s.pay > 0 && !s.refund);
 
   const cause = (i: number) => res.events.some(e => e.i === i && e.type === "fib") ? "心臓の異常" : res.events.some(e => e.i === i && e.type === "bleed") ? "鼻出血" : res.status[i] === "fall" ? "落馬" : "競走中の異常";
@@ -78,9 +77,9 @@ export function ResultRace({ world, week, view, bar, close }: { world: World; we
           <table className="py"><tbody>
             {table.map(([type, list]) => (
               <tr key={type} className={type === "win" ? "t1" : type === "place" ? "t2" : "t4"}>
-                <th>{BET_LABEL[type]}</th>
-                <td>{list.map(x => x.horses.map(h => h + 1).join(" - ")).join("　") || "—"}{hit(type) && <span className="hit">的中</span>}</td>
-                <td style={{ width: 112 }}>{list.map(x => x.pay).join("・") || "—"}</td>
+                <th style={{ background: BET_COLOR[type] }}>{BET_LABEL[type]}</th>
+                <td>{list.map(x => <div key={x.horses.join()}>{comboText(type, x.horses)}</div>)}{!list.length && "—"}{hit(type) && <span className="hit">的中</span>}</td>
+                <td style={{ width: 112 }}>{list.map(x => <div key={x.horses.join()}>{x.pay || "—"}</div>)}{!list.length && "—"}</td>
               </tr>
             ))}
           </tbody></table>

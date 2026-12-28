@@ -1,7 +1,7 @@
 // 1手ごとの進行。apply は渡された world を変えず、新しい world を返す
 import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
-import { betLimit } from "../core/money";
+import { BET_TYPES, betLimit } from "../core/money";
 import type { Bet, Horse } from "../core/types";
 import { changeJockey, changeTrainer } from "./hito";
 import { buy, nameColt, refreshMarket, release } from "./market";
@@ -44,7 +44,7 @@ function bet(world: World, o: Owner, raceId: string, bets: Bet[]): void {
   need(w, "そのレースはありません");
   for (const b of bets) {
     need(b.amount >= CONFIG.medal.minBet && b.amount % 10 === 0, "賭けは10枚刻みです");
-    need(b.horses.length === (b.type === "quinella" ? 2 : 1) && new Set(b.horses).size === b.horses.length, "買い目が正しくありません");
+    need(Object.hasOwn(BET_TYPES, b.type) && b.horses.length === BET_TYPES[b.type].size && new Set(b.horses).size === b.horses.length, "買い目が正しくありません");
     need(b.horses.every(i => Number.isInteger(i) && i >= 0 && i < w!.entries.length), "その馬は買えません");
   }
   const others = Object.entries(o.bets).filter(([id]) => id !== raceId).flatMap(([, v]) => v);

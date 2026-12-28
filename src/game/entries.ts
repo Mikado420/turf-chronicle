@@ -102,17 +102,38 @@ export function planWeek(world: World): WeekRace[] {
   return world.races;
 }
 
+// 3連単の倍率をあとから出すために、計算した結果を少しだけ取っておく
+const models = new Map<string, { o: ReturnType<typeof odds>; alive: number[] }>();
+const modelKey = (w: WeekRace, world: World, out: number[]) => `${world.seed}-${world.year}-${world.week}-${w.race.id}-${out.join()}`;
+
+function model(w: WeekRace, world: World, out: number[]) {
+  const alive = w.entries.map((_, i) => i).filter(i => !out.includes(i));
+  const runners = alive.map(i => runnerOf(world, w, i));
+  const o = odds(runners, { ...w.race, going: w.going }, mix(w.seed, "odds"), { samples: CONFIG.odds.samples, bias: alive.map(i => world.bias[w.entries[i]!.horseId] ?? 0) });
+  if (models.size >= 20) models.clear();
+  models.set(modelKey(w, world, out), { o, alive });
+  return { o, alive };
+}
+
+/** 3連単の倍率。買った組と見ている組（元の馬番、0から）だけ返す */
+export function trifectaOdds(w: WeekRace, world: World, combos: number[][], scratched = false): Record<string, number> {
+  const out = scratched ? w.scratched : [], { o, alive } = models.get(modelKey(w, world, out)) ?? model(w, world, out);
+  return Object.fromEntries(combos.flatMap(h => {
+    const [i, j, l] = h.map(x => alive.indexOf(x)) as [number, number, number];
+    return i >= 0 && j >= 0 && l >= 0 ? [[h.join("-"), o.trifecta(i, j, l)]] : [];
+  }));
+}
+
 /** 倍率。取消があれば、抜いた後の表も作る。win などの位置は元の馬番のまま（抜けた馬は 0） */
 export function computeOdds(w: WeekRace, world: World): { odds: OddsTable; oddsAfterScratch?: OddsTable } {
   const table = (out: number[]): OddsTable => {
-    const alive = w.entries.map((_, i) => i).filter(i => !out.includes(i)), n = w.entries.length;
-    const runners = alive.map(i => runnerOf(world, w, i));
-    const o = odds(runners, { ...w.race, going: w.going }, mix(w.seed, "odds"), { samples: CONFIG.odds.samples, bias: alive.map(i => world.bias[w.entries[i]!.horseId] ?? 0) });
+    const { o, alive } = model(w, world, out), n = w.entries.length;
     const spread = (v: number[]) => { const a: number[] = Array(n).fill(0); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
     const pop = alive.map((_, k) => k).sort((a, b) => o.win[a]! - o.win[b]! || a - b), ranks: number[] = [];
     pop.forEach((k, at) => (ranks[k] = at + 1));
-    const quinella = Object.fromEntries(Object.entries(o.quinella).map(([k, v]) => [k.split("-").map(x => alive[+x]!).join("-"), v]));
-    return { places: o.places, win: spread(o.win), place: spread(o.place), quinella, pop: spread(ranks) };
+    const remap = (t: Record<string, number>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k.split("-").map(x => alive[+x]!).join("-"), v]));
+    const exacta = Object.fromEntries(alive.flatMap((a, i) => alive.flatMap((b, j) => (i === j ? [] : [[`${a}-${b}`, o.exacta(i, j)]]))));
+    return { places: o.places, win: spread(o.win), place: spread(o.place), quinella: remap(o.quinella), wide: remap(o.wide), exacta, trio: remap(o.trio), trifecta: {}, pop: spread(ranks) };
   };
   return { odds: table([]), ...(w.scratched.length ? { oddsAfterScratch: table(w.scratched) } : {}) };
 }

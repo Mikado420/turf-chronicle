@@ -3,8 +3,9 @@ import { CONFIG } from "../config";
 import { ageOf, carried, conditionRaces, eligible, monthOf, racesOfWeek } from "../core/calendar";
 import { traitValues } from "../core/horse";
 import { drillMonth, tsukareStep } from "../core/ikusei";
-import { prize, settle, weekStart } from "../core/money";
+import { prize, settle, weekStart, winningKeys } from "../core/money";
 import type { Horse, Race, TraitKey } from "../core/types";
+import { fillTrifecta, oddsNow } from "./baken";
 import { MEIBA } from "./data";
 import { computeOdds, planWeek } from "./entries";
 import { assignJockeys, keepTrainers, teach } from "./hito";
@@ -29,7 +30,7 @@ export const players = (world: World): Horse[] => world.owners.flatMap(o => mine
 
 /** 倍率を入れる。すでにあれば何もしない */
 export function withOdds(world: World, w: WeekRace): WeekRace {
-  if (!w.odds) Object.assign(w, computeOdds(w, world));
+  if (!w.odds?.trio) Object.assign(w, computeOdds(w, world)); // trio が無いのは、馬券が3種だったころの記録
   return w;
 }
 
@@ -142,10 +143,14 @@ export function closeWeek(world: World): void {
   for (const o of world.owners) o.ledger!.before = o.medals;
   for (const w of world.races) {
     const buyers = world.owners.filter(o => o.bets[w.race.id]?.length);
-    if (buyers.length) withOdds(world, w);
+    if (buyers.length) { // 走る前の値で倍率を出す。当たった3連単の組も、払い戻しの表に出すので足しておく
+      withOdds(world, w);
+      w.result ??= runRace(w, world);
+      fillTrifecta(world, w, winningKeys("trifecta", w.result.place).map(k => k.split("-").map(Number)));
+    }
     runAndFinish(world, w);
     for (const o of buyers) {
-      const bets = o.bets[w.race.id]!, settled = settle(bets, w.result!.place, (w.oddsAfterScratch ?? w.odds) as unknown as Parameters<typeof settle>[2], [...w.scratched, ...w.excluded]);
+      const bets = o.bets[w.race.id]!, settled = settle(bets, w.result!.place, oddsNow(world, w)!, [...w.scratched, ...w.excluded]);
       o.ledger!.bets.push({ raceId: w.race.id, settled });
       o.medals -= bets.reduce((a, b) => a + b.amount, 0);
     }

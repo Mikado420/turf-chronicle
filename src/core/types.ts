@@ -49,4 +49,5 @@ export interface Horse {
   price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean; ranchPrice?: number /* 牧場で買った繁殖牝馬の買値 */;
   serious?: number[]; // 重いケガをした週（通しの週）
 }
-export interface Bet { type: "win" | "place" | "quinella"; horses: number[]; amount: number } // horses は 0 からの番号
+export type BetType = "win" | "place" | "quinella" | "wide" | "exacta" | "trio" | "trifecta";
+export interface Bet { type: BetType; horses: number[]; amount: number } // horses は 0 からの番号。馬単と3連単は着順の順

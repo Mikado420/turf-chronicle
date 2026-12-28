@@ -5,7 +5,7 @@ export const CONFIG = {
   popup: { prepOwnSec: 300, prepSec: 150, voteSec: 10 }, // prepOwnSec=愛馬が出る週の準備の上限
   pace: { yearHours: 5 }, // 1年の目安
   stable: { slotAt: [1000, 5000, 15000, 35000, 70000], mares: 6, skills: 20, facilityMax: 2 }, // slotAt=受け取った賞金の合計がここに届くと、走らせる馬が2頭→6頭に増える
-  odds: { samples: 300 },
+  odds: { samples: 300, crowd: 100000, move: 0.1 }, // crowd=ほかの客が賭けている枚数（賭け方ごと）、move=友達の賭けで倍率が動く幅の上限（割合）
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均
   statSd: 3,
