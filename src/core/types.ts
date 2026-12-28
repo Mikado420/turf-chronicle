@@ -22,7 +22,7 @@ export interface Pedigree { id: string; name: string; sire: Pedigree | null; dam
 export type Stats = Record<StatKey, number>;
 export interface Race { id: string; name: string; grade: string; week: number; label: string; course: string; surface: Surface; track: string; distance: number; direction: string; max: number; age: string; sex: "any" | "female" | "maleFemale"; weight: "allowance" | "age" | "fixed" | "handicap"; prize1: number; trial?: { race: string; top: number } }
 export type Note = "late" | "boxed" | "bump" | "hampered" | "shoe" | "bleed" | "fib" | "demoted";
-export interface RunRecord extends RunMore { raceId: string; name: string; grade: string; year: number; week: number; surface: Surface; distance: number; place: number | null; status: "ok" | "stop" | "fall" | "exclude" | "scratch"; margin: number; corners: number[]; last3f: number; last3fRank: number; note?: Note }
+export interface RunRecord extends RunMore { raceId: string; name: string; grade: string; year: number; week: number; surface: Surface; distance: number; place: number | null; status: "ok" | "stop" | "fall" | "exclude" | "scratch"; margin: number; corners: number[]; last3f: number; last3fRank: number; note?: Note; jockey?: string }
 /** 画面に見える、くわしいこと（異名と特性の条件に使う）。course 競馬場、going 0良〜3不良、field 頭数、waku 枠、beat 勝ったときの2着との差（秒）、winner 勝った馬、over 重賞で負かした馬、top 3着以内にいっしょに入った馬 */
 export interface RunMore { course?: string; going?: number; field?: number; pop?: number; odds?: number; waku?: number; body?: number; beat?: number; notes?: Note[]; tie?: boolean; record?: boolean; oonige?: boolean; top?: string[]; winner?: string; over?: string[]; stars?: boolean; fav?: boolean; triple?: boolean; passed?: boolean }
 export interface Horse {
@@ -41,7 +41,7 @@ export interface Horse {
   restUntil: number; bleedCount: number; earnings: number; rights: string[]; records: RunRecord[];
   sireId?: string; damId?: string; kodashi: number; // 子出し 0ランダム 1低い〜5とても高い（隠す）
   titles: string[]; title?: string; // 獲得した異名と、今付けている異名
-  trainerId?: string; jockeyId?: string; gear?: Gear;
+  trainerId?: string; jockeyId?: string; baseTrainer?: string; newTrainer?: boolean; taught?: number; gear?: Gear; // jockeyId=主戦、baseTrainer=すすめの調教師、taught=調教師の差で足した点
   resting?: boolean; paused?: { from: number; to: number }; abroad?: { place: string; until: number }; // 休養（返事で選ぶ）、休止と海外遠征（通しの週）
   breed?: { from: number; to: number | null }; // 繁殖の始まりと終わりの年。null は今も続く
   // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週

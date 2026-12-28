@@ -54,5 +54,7 @@ export const CONFIG = {
   conditionRaces: [["中山", "turf", "outer", 1200], ["東京", "turf", "single", 1600], ["中山", "turf", "inner", 2000], ["東京", "turf", "single", 2400], ["中山", "dirt", "single", 1200], ["東京", "dirt", "single", 1400], ["中山", "dirt", "single", 1800]] as [string, "turf" | "dirt", string, number][],
   conditionPrize: { maiden: 600, c1: 800, c2: 1200, c3: 1800 } as Record<string, number>,
   handicap: { perPoint: 1 / 3, max: 4 }, allowanceG1: { per: 1, max: 3 },
+  // 騎手と調教師（kimari 3）。jockey・trainer=力1点の効き目、good=得意、combo=[乗った回数, 効き目]、usual=すすめのままのコンビの平均、finish=仕上げ1点（GⅠの日）、teach=調教した月に近づく点
+  hito: { jockey: 0.2, trainer: 0.13, good: 0.3, combo: [[10, 0.3], [6, 0.2], [3, 0.1]] as [number, number][], usual: 0.18, finish: 0.1, teach: 0.15 },
 };
 export type Config = typeof CONFIG;

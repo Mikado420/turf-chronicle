@@ -3,6 +3,7 @@ import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { betLimit } from "../core/money";
 import type { Bet, Horse } from "../core/types";
+import { changeJockey, changeTrainer, keepTrainers } from "./hito";
 import { refreshMarket } from "./market";
 import { choices } from "./next";
 import { ME, mine, newOwner, slotsOf } from "./owner";
@@ -47,6 +48,7 @@ function buy(world: World, o: Owner, offer: number, name: string): void {
   world.horses[x!.horse.id] = { ...x!.horse, name, ownerId: o.id, price: x!.price, policy: "auto", lastRun: absWeek(world) - CONFIG.ikusei.afterWeeks - 1 };
   o.keep[x!.horse.id] = 0;
   (o.sires ??= {})[x!.horse.id] = x!.sire;
+  keepTrainers(world); // 牧場長のすすめの人を付ける。走る前なら替えられる
 }
 
 function bet(world: World, o: Owner, raceId: string, bets: Bet[]): void {
@@ -98,7 +100,9 @@ export function apply(world: World, action: Action): World {
       if ((action.next === null || action.next !== before || !conditionRaces().some(r => r.id === before)) && !next.answered.includes(h.id)) next.answered.push(h.id);
       break;
     }
-    case "rest": rest(next, own(action.horseId), action.weeks); break;
+    case "jockey": changeJockey(next, own(action.horseId), action.jockeyId); break;
+    case "trainer": changeTrainer(next, own(action.horseId), action.trainerId); break;
+    case "rest":rest(next, own(action.horseId), action.weeks); break;
     case "pause": pause(next, own(action.horseId), action.weeks); break;
     case "resume": {
       const h = own(action.horseId);

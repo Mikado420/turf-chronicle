@@ -7,6 +7,7 @@ import { normal, odds, scratches } from "../core/sim";
 import type { Horse, Race } from "../core/types";
 import lines from "../data/lines.json";
 import { MEIBA } from "./data";
+import { assignJockeys } from "./hito";
 import { openWeek, planOf } from "./koyomi";
 import { makeFictional } from "./rivals";
 import { absWeek, mix, seeded, shuffle } from "./seed";
@@ -51,6 +52,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   // 愛馬は、残りの枠のうちレースの半分まで
   all.filter(h => h.kind === "player" && h.nextRace === race.id && !h.retired && !h.paused && h.restUntil <= abs && eligible(h, race, year))
     .sort(entryOrder(race)).slice(0, Math.min(Math.floor(race.max / 2), race.max - field.length)).forEach(add);
+  const riders = field.filter(h => h.kind === "player").map(h => h.id); // 騎手は、この順に決まる
 
   // 名馬の史実の着順に届く頭数（愛馬のほかに）。再現の回かどうかが頭数から分からないように、いつも同じに数える
   const guests = field.filter(h => h.kind === "player").length, lowest = Math.max(0, ...(history?.past?.H ?? []).filter(h => field.some(x => x.id === h.id)).map(h => h.o || 0));
@@ -83,10 +85,12 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   // 愛馬の取消は熱発だけ（除外はほかの馬と同じ）
   const own = (i: number) => field[i]!.kind === "player", excluded = out.filter(x => x.type === "exclude").map(x => x.i), fever = seeded(seed, "fever");
   const scratched = [...out.filter(x => x.type === "scratch" && !own(x.i)).map(x => x.i), ...field.map((_, i) => i).filter(i => own(i) && hasFever(fever) && !excluded.includes(i))];
-  return {
+  const made: WeekRace = {
     race, seed, entries, going: pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), scratchAt: Math.round(from + r() * (to - from)),
     scratched, excluded,
   };
+  assignJockeys(world, made, history?.past?.H, riders);
+  return made;
 }
 
 /** 今週の重賞の出走馬を決めて world.races と world.bias に入れる */

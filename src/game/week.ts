@@ -2,11 +2,12 @@
 import { CONFIG } from "../config";
 import { ageOf, carried, conditionRaces, eligible, monthOf, racesOfWeek } from "../core/calendar";
 import { traitValues } from "../core/horse";
-import { drillMonth } from "../core/ikusei";
+import { drillMonth, tsukareStep } from "../core/ikusei";
 import { prize, settle, weekStart } from "../core/money";
 import type { Horse, Race, TraitKey } from "../core/types";
 import { MEIBA } from "./data";
 import { computeOdds, planWeek } from "./entries";
+import { assignJockeys, keepTrainers, teach } from "./hito";
 import { award } from "./imyo";
 import { closeKoyomi, monthAt } from "./koyomi";
 export { monthAt };
@@ -49,6 +50,7 @@ export function startWeek(world: World, allowance = true): void {
   }
   world.phase = "prep";
   world.answered = []; world.condition = [];
+  keepTrainers(world); // 引退の知らせを、この週の報告に入れる
   world.notices = world.pending ?? []; world.pending = [];
   planWeek(world);
   const own = new Set(players(world).map(h => h.id));
@@ -108,6 +110,7 @@ function runCondition(world: World, h: Horse, base: Race): void {
   const field = [...others];
   field.splice(Math.floor(r() * (field.length + 1)), 0, h);
   const w: WeekRace = { race, going: 0, seed: Math.floor(r() * 2 ** 31), entries: field.map(x => ({ horseId: x.id, weight: carried(x, race, world.year) })), scratched: [], scratchAt: 0, excluded: [] };
+  assignJockeys(world, w);
   runAndFinish(world, w);
   const i = w.entries.findIndex(e => e.horseId === h.id), rec = h.records[h.records.length - 1]!;
   world.condition.push({ horseId: h.id, race, place: w.result!.place[i] ?? 0, margin: rec.margin });
@@ -164,7 +167,10 @@ export function endWeek(world: World): void {
   const month = monthAt(world.week);
   closeKoyomi(world);
   stepWorld(world);
-  if (world.week >= 52 || monthAt(world.week + 1) !== month) for (const h of players(world)) if (!h.paused && h.restUntil <= absWeek(world) + 1) drillMonth(h); // 次の週も休む馬は調教しない
+  if (world.week >= 52 || monthAt(world.week + 1) !== month) for (const h of players(world)) if (!h.paused && h.restUntil <= absWeek(world) + 1) { // 次の週も休む馬は調教しない
+    if (!h.resting && tsukareStep(h.fatigue) < 3) teach(world, h);
+    drillMonth(h);
+  }
   if (world.week >= 52) {
     for (const h of players(world)) if (!h.paused && ageNow(world, h) >= CONFIG.retire.age) leave(world, h);
     newYear(world);

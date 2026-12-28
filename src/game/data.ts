@@ -18,7 +18,7 @@ export interface Meiba {
 }
 export interface Hinba { id?: string; name: string; kind: "haha" | "meiba"; meihin: boolean | number; from?: number; to?: number; sire?: string; bms?: string; born?: number; kodashi: number; foals: Record<string, 0 | 1>; rentFirst?: number; rent?: number }
 export interface Shuboba { name: string; from: number; to: number; fee: number; kodashi: number }
-export interface Hito { id: string; name: string; from: number; to: number; only?: number[]; st: number[]; rank: string; good?: unknown }
+export interface Hito { id: string; name: string; from: number; to: number; only?: boolean | number | number[]; st: number[]; rank: string; good?: unknown }
 export interface Imyo { id: string; name: string; female: string; cond: string; rare: number; cat: string }
 /** 再現の材料（README の saigen） */
 export interface SaigenHorse { h: string; id?: string; o: number; p: number; mg: number; t6: number; pref: number; flex?: number; kg: number; tk: number; sc?: unknown; j?: string }

@@ -84,7 +84,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
     h.records.push({
       raceId: race.id, name: race.name, grade: race.grade, year: world.year, week: world.week, surface: race.surface, distance: race.distance, place, status,
       margin: place ? Math.max(0, result.time[i]! - best) : 0, corners: result.corners[i]!, last3f: result.last3f[i]!, last3fRank: result.last3fRank[i]!,
-      ...(status === "ok" && note && { note }), ...more[i],
+      ...(status === "ok" && note && { note }), ...more[i], ...(h.kind === "player" && e.jockey && { jockey: e.jockey }),
     });
     h.rights = h.rights.filter(x => x !== race.id);
     if (h.nextRace === race.id) delete h.nextRace;

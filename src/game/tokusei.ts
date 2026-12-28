@@ -4,6 +4,7 @@ import { frame, monthOf } from "../core/calendar";
 import { opposite, toRunner } from "../core/horse";
 import type { Runner } from "../core/sim";
 import { BAD_TRAITS, type Horse, type Race, type RunRecord, type StatKey, type Stats, type TraitName } from "../core/types";
+import { hitoBonus } from "./hito";
 import { monthAt } from "./koyomi";
 import { absWeek, seeded } from "./seed";
 import type { WeekRace, World } from "./types";
@@ -136,7 +137,8 @@ export function effect(h: Horse, race: Race, now: number, waku: number): { stat:
 export function runnerOf(world: World, w: WeekRace, i: number): Runner {
   const e = w.entries[i]!, h = world.horses[e.horseId]!, run = toRunner(h, w.race, world.year, world.week, e.weight);
   const x = effect(h, w.race, absWeek(world), frame(i + 1, w.entries.length));
-  if (!x.stat && x.scale === 1 && !x.shift) return run;
-  const stats = Object.fromEntries((Object.keys(run.stats) as StatKey[]).map(k => [k, run.stats[k] + x.stat])) as Stats;
+  const add = x.stat + hitoBonus(world, w, i); // 騎手と調教師の分も足す
+  if (!add && x.scale === 1 && !x.shift) return run;
+  const stats = Object.fromEntries((Object.keys(run.stats) as StatKey[]).map(k => [k, run.stats[k] + add])) as Stats;
   return { ...run, stats, wave: run.wave! * x.scale + x.shift };
 }
