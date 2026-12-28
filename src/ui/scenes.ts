@@ -8,6 +8,7 @@ import { autoWeek } from "../game/run";
 import { monthAt, withOdds } from "../game/week";
 import type { World } from "../game/types";
 import { planWeek } from "../game/entries";
+import { assignJockeys } from "../game/hito";
 import { autoYear } from "./auto";
 import type { ForecastStart } from "./Forecast";
 import type { RaceStart } from "./RaceView";
@@ -38,6 +39,7 @@ function raceWeek(at?: number): { world: World; own: number } {
   const horse = Object.values(world.horses).find(h => h.ownerId === ownerAt(world).id)!;
   horse.records = world.horses[main.entries[own]!.horseId]!.records;
   main.entries[own] = { horseId: horse.id, weight: main.entries[own]!.weight };
+  assignJockeys(world, main); // 入れ替えた愛馬にも騎手を付ける
   return { world, own };
 }
 

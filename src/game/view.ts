@@ -1,6 +1,6 @@
 // 画面に渡す形。隠す値（能力、個性、調子、疲れ、成長）はここで言葉と評価に変える
 import { coatOf } from "./keiro";
-import { jockeyName, trainerName } from "./hito";
+import { jockeyName, riderView, trainerName } from "./hito";
 import lines from "../data/lines.json";
 import { raceById, wins } from "../core/calendar";
 import { rating, statsNow, styleOf, traitValues } from "../core/horse";
@@ -35,7 +35,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const mine = !!h.ownerId && world.owners[no]?.id === h.ownerId;
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
-    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine,
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
   };
   if (!full && !mine) return view;
   const s = statsNow(h, ...clockOf(world, h));
@@ -71,7 +71,7 @@ export function recommend(world: World, horseId: string, count = 3): Recommend[]
 export const schedule = (world: World, horseId: string): { race: Race; ahead: number }[] =>
   choices(world, world.horses[horseId]!).map(c => ({ race: c.race, ahead: c.ahead })).sort((a, b) => a.ahead - b.ahead);
 
-export interface EntryView { n: number; horse: HorseView; weight: number; hint?: Entry["hint"]; jockey?: string; sub?: string; mark: Mark; out: boolean; odds?: { win: number; place: number; pop: number } }
+export interface EntryView { n: number; horse: HorseView; weight: number; hint?: Entry["hint"]; jockey?: string; rider?: ReturnType<typeof riderView>; sub?: string; mark: Mark; out: boolean; odds?: { win: number; place: number; pop: number } }
 export interface RaceView { race: Race; going: number; watch: string; places?: number; quinella?: OddsTable["quinella"]; entries: EntryView[] }
 
 export function weekView(world: World, no = ME): RaceView[] {
@@ -81,7 +81,7 @@ export function weekView(world: World, no = ME): RaceView[] {
     return {
       race: w.race, going: w.going, watch: w.watch ?? "skip", places: od?.places, quinella: od?.quinella,
       entries: w.entries.map((e, i) => ({
-        n: i + 1, horse: horseView(world, world.horses[e.horseId]!, false, no), weight: e.weight, hint: e.hint, ...(e.jockey && { jockey: jockeyName(e.jockey) }), ...(e.sub && { sub: e.sub }), mark:world.owners[no]?.marks[w.race.id]?.[i] ?? "",
+        n: i + 1, horse: horseView(world, world.horses[e.horseId]!, false, no), weight: e.weight, hint: e.hint, ...(e.jockey && { jockey: jockeyName(e.jockey), rider: riderView(e.jockey, world.horses[e.horseId]!, w.race) }), ...(e.sub && { sub: e.sub }), mark:world.owners[no]?.marks[w.race.id]?.[i] ?? "",
         out: late && (w.excluded.includes(i) || w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
       })),
     };

@@ -32,7 +32,7 @@ export function HorseTable({ race, entries, onMark, onName }: { race: Race; entr
       <table>
         <tbody>
           <tr>
-            {th("n", "馬番", true)}{th("mark", "印")}{th("name", "馬名")}{th("style", <>走り<br />方</>)}{th("body", <>馬体<br />重</>)}
+            {th("n", "馬番", true)}{th("mark", "印")}{th("name", "馬名")}{th(null, "騎手")}{th("style", <>走り<br />方</>)}{th("body", <>馬体<br />重</>)}
             {weighted && th("weight", <>斤<br />量</>)}{th(null, "近3走（左が前走）")}{th("win", "単勝")}
           </tr>
           {rows.map(e => {
@@ -50,13 +50,17 @@ export function HorseTable({ race, entries, onMark, onName }: { race: Race; entr
                   <a style={{ fontSize: h.name.length > 8 ? 12 : 14 }} onClick={() => onName(e.n - 1)}>{h.name}</a>
                   {sub && <><br /><span className="nt" style={{ display: "inline-block", maxWidth: 118, overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top" }}>{sub}</span></>}
                 </td>
+                <td style={{ width: 54, whiteSpace: "nowrap", lineHeight: "15px", padding: "0 2px" }}>
+                  <b style={{ display: "block", maxWidth: 54, overflow: "hidden", textOverflow: "ellipsis", fontSize: 11.5 }}>{e.jockey ?? "—"}</b>
+                  {e.rider && <span className="nt">腕{e.rider.arm} {e.rider.item.slice(0, 1)}{e.rider.rank}</span>}
+                </td>
                 <td style={{ width: 30, fontWeight: 700, whiteSpace: "nowrap", lineHeight: 1.2, fontSize: h.style === "大逃げ" ? 10.5 : 12.5, padding: "0 2px" }}>{h.style.startsWith("自在") && h.style !== "自在" ? <>自在<br />{h.style.slice(2)}</> : h.style}</td>
                 <td className="wt" style={{ width: 36 }}><b style={{ fontSize: 12.5 }}>{h.body}</b><small style={{ fontSize: 10.5 }}>({diff})</small></td>
                 {weighted && <td style={{ width: 26, fontSize: 12, fontWeight: 700, textAlign: "center" }}>{e.weight}</td>}
-                <td style={{ width: weighted ? 210 : 232 }}>
+                <td style={{ width: weighted ? 156 : 178 }}>
                   <div className="rn3">
                     {runsOf(h).slice(-3).reverse().map(r => (
-                      <div key={`${r.year}-${r.week}`}><span className={placeClass(r.place)}>{placeText(r)}</span><p><b>{r.name}</b>{surfaceLabel(r.surface)}{r.distance}</p></div>
+                      <div key={`${r.year}-${r.week}`}><span className={placeClass(r.place)}>{placeText(r)}</span><p><b>{r.name.slice(0, 4)}</b>{surfaceLabel(r.surface)}{r.distance}</p></div>
                     ))}
                   </div>
                 </td>

@@ -14,7 +14,9 @@ export function Detail({ entry: e, size, onClose }: { entry: EntryView; size: nu
         <span className={`no w${frame(e.n, size)}`}>{e.n}</span><a style={{ fontSize: h.name.length > 8 ? 14 : 17, whiteSpace: "nowrap" }}>{h.name}</a>
         <button aria-label="閉じる" onClick={onClose} style={{ marginLeft: "auto", fontSize: 24, color: "#666", lineHeight: 1, padding: "0 4px" }}>×</button>
       </div>
+      {h.title && <div style={{ fontSize: 11.5, fontWeight: 700, color: "#8a6100", marginTop: 2 }}>{h.title}</div>}
       <div style={{ fontSize: 11.5, color: "#444", marginTop: 2 }}>{h.sex}{h.age}　{h.style}　{h.body}kg ({h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff})</div>
+      {e.jockey && <div style={{ fontSize: 11.5, color: "#444" }}>騎手 <b>{e.jockey}</b>{e.rider && `　腕前${e.rider.arm}・${e.rider.item}${e.rider.rank}`}</div>}
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 5, fontSize: 12, lineHeight: "17px" }}>
         <span style={{ width: 72, height: 34, borderRadius: 4, background: `url(./horse-${h.coat}.jpg) center 40%/cover`, flex: "none" }} />{e.hint?.text}
       </div>
@@ -34,7 +36,7 @@ export function Detail({ entry: e, size, onClose }: { entry: EntryView; size: nu
             </div>
             <div style={{ display: "flex", fontSize: 11.5, color: "#333" }}>
               <b>{surfaceLabel(r.surface)}{r.distance}</b><span style={{ marginLeft: "auto" }}>{r.corners.join("-")}</span>
-              <b style={{ width: 34, marginLeft: 7, textAlign: "center", background: r.last3fRank === 1 ? "#fff08a" : r.last3fRank > 0 && r.last3fRank <= 3 ? "#d3ebff" : "none" }}>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "-"}</b>
+              <b style={{ width: 34, marginLeft: 7, textAlign: "center", background: r.last3fRank === 1 ? "#fff08a" : r.last3fRank === 2 ? "#d3ebff" : r.last3fRank === 3 ? "#ffd9e6" : "none" }}>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "-"}</b>
             </div>
           </div>
         </div>

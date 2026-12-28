@@ -35,6 +35,14 @@ export function jockeyGood(x: Hito, h: Horse, race: Race, year: number): boolean
     || (g === "牝馬" && h.sex === "female") || (g === "2歳" && ageOf(h, year) === 2));
 }
 
+/** 画面に出す騎手の力：腕前と、この馬に合う項目の2つ。一覧にいない人は出さない */
+export function riderView(id: string, h: Horse, race: Race): { arm: string; item: string; rank: string } | undefined {
+  const x = JOCKEY.get(id);
+  if (!x) return undefined;
+  const [i, item] = race.surface === "dirt" ? [3, "ダート"] as const : /逃げ|先行/.test(styleOf(h)) ? [1, "逃げ先行"] as const : [2, "差し"] as const;
+  return { arm: x.rank[0]!, item, rank: x.rank[i]! };
+}
+
 /** 騎手の効き目（コンビを除く）。腕前と、ダートか脚質の項目。GⅠは大舞台と平均 */
 export function jockeyPower(x: Hito, h: Horse, race: Race, year: number): number {
   const front = /逃げ|先行/.test(styleOf(h));
