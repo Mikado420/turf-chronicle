@@ -10,8 +10,8 @@ import { absWeek, seeded } from "./seed";
 import type { WeekRace, World } from "./types";
 
 const T = CONFIG.tokusei;
-const JRA = ["札幌", "函館", "福島", "新潟", "東京", "中山", "中京", "京都", "阪神", "小倉"];
-const NAR = ["大井", "川崎", "船橋", "浦和", "盛岡", "水沢", "門別", "旭川", "帯広", "金沢", "笠松", "名古屋", "園田", "姫路", "高知", "佐賀", "荒尾", "宇都宮", "足利", "高崎", "上山", "福山"];
+export const JRA = ["札幌", "函館", "福島", "新潟", "東京", "中山", "中京", "京都", "阪神", "小倉"];
+export const NAR = ["大井", "川崎", "船橋", "浦和", "盛岡", "水沢", "門別", "旭川", "帯広", "金沢", "笠松", "名古屋", "園田", "姫路", "高知", "佐賀", "荒尾", "宇都宮", "足利", "高崎", "上山", "福山"];
 const left = (c?: string) => !!c && T.left.includes(c);
 const right = (c?: string) => !!c && !T.left.includes(c) && (JRA.includes(c) || NAR.includes(c)); // 海外は回りが分からないので数えない
 const tight = (c?: string) => !!c && T.tight.includes(c);

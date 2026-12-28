@@ -9,8 +9,11 @@ import { autoWeek } from "../game/run";
 import { monthAt, withOdds } from "../game/week";
 import type { World } from "../game/types";
 import { planWeek } from "../game/entries";
-import { assignJockeys } from "../game/hito";
+import { assignJockeys, recommendJockeys } from "../game/hito";
+import { IMYO } from "../game/data";
+import { nextRows } from "../game/stable";
 import { autoYear } from "./auto";
+import type { View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
@@ -68,7 +71,18 @@ function threeHorses(): World {
   return world;
 }
 
-const STABLE: Record<string, "home" | "pick" | "detail"> = { "愛馬": "home", "愛馬-次走選び": "pick", "愛馬-詳細": "detail" };
+const STABLE: Record<string, View> = { "愛馬": "home", "愛馬-次走": "next", "愛馬-日程": "nittei", "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-成績": "seiseki", "愛馬-休養": "kyuyo", "愛馬-騎手を探す": "sagasu" };
+
+/** 愛馬3頭に、スキルと異名と馬具と主戦を持たせた状態 */
+function aibaWorld(): { world: World; horseId: string } {
+  const world = threeHorses(), o = ownerAt(world), own = Object.values(world.horses).find(h => h.ownerId === o.id && h.traitsKnown.includes("gate"))!;
+  o.skills = ["坂路 強め", "ウッド 馬なり", "馬の温泉", "にんじん", "にんじん", "ゲート練習", "勝負仕上げ"];
+  own.titles = [0, 1, 2, 3].flatMap(r => IMYO.filter(x => x.rare === r).slice(0, 2).map(x => x.name));
+  own.title = own.titles[2];
+  own.gear = "シャドーロール";
+  own.jockeyId = recommendJockeys(world, own, nextRows(world, own.id)[0]!.race)[0]?.id;
+  return { world, horseId: own.id };
+}
 
 /** 1年ぶんを進めると撮影が待てないので、8週ぶんの記録をくり返して52週にする */
 function sampleYear(): World {
@@ -102,7 +116,7 @@ export function openScene(name: string): Scene | null {
   if (name === "設定") return { screen: "title", world: sampleLog(autoYear(1, 8)), settings: true };
   const view = STABLE[name];
   if (view) {
-    const { world, horseId } = stableWeek();
+    const { world, horseId } = aibaWorld();
     return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
   }
   if (name === "準備") return { screen: "game", world: threeHorses() };

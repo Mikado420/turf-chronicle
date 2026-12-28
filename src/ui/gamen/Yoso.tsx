@@ -9,7 +9,7 @@ import { weekView } from "../../game/view";
 import { nextMark, sum } from "../bets";
 import { Aka, Gamen, Gin, Ita, Kami, kakuText } from "../bu";
 import { clock } from "../format";
-import type { Page } from "../Stable";
+import type { Page } from "./Aiba";
 import { dispatch } from "../store";
 import { YosoHyou } from "./YosoHyou";
 import { YosoKumi } from "./YosoKumi";

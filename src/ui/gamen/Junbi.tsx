@@ -5,6 +5,7 @@ import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
 import { Stable } from "../Stable";
 import { dispatch } from "../store";
+import { Aiba, type Page } from "./Aiba";
 import { Home, type Yukisaki } from "./Home";
 import { News } from "./News";
 import { Yoso, type ForecastStart } from "./Yoso";
@@ -25,7 +26,10 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     else if (to === "boku") setStart({ page: { view: "ranch" } });
     else if (to === "news") setStart({ news: true });
   };
-  if (start?.page) return <div className="ph s0"><div className="over"><Stable world={world} page={start.page} left={left} onPage={p => setStart(p ? { page: p } : null)} /></div></div>;
+  const owned = Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id && !h.retired);
+  const open = (p: Page | null) => setStart(p ? { page: p } : null);
+  if (start?.page && (start.page.view === "ranch" || !owned)) return <div className="ph s0"><div className="over"><Stable world={world} onPage={open} /></div></div>;
+  if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.news ? "news" : "yoso") : "home"}>
       {start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} onGo={go} />}
