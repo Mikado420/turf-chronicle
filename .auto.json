@@ -12,7 +12,9 @@
   "tests/data.test.ts": "3df196c2485b1c8f",
   "tests/sim.test.ts": "ae95641a50ad0ee1"
  },
- "fails": {},
+ "fails": {
+  "11": 1
+ },
  "browser": true,
  "log": [
   {
