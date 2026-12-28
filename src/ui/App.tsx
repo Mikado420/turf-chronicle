@@ -8,6 +8,7 @@ import { Result, type ResultStart } from "./Result";
 import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
 import { Record as YearRecord } from "./Record";
 import { NewOwner, Title } from "./Title";
+import { Junbi } from "./gamen/Junbi";
 import { useSound } from "./sound/audio";
 import { wantNames } from "./sound/names";
 import { check, resumed, updateGate } from "./update";
@@ -47,6 +48,7 @@ export function App() {
   const [raceStart, setRaceStart] = useState<RaceStart>();
   const [resultStart, setResultStart] = useState<ResultStart>();
   const [settings, setSettings] = useState(false);
+  const [home, setHome] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
   const weekSec = useWeekSec(world?.owners.length ? `${world.year}-${world.week}` : null);
@@ -65,6 +67,7 @@ export function App() {
       setRaceStart(scene.race);
       setResultStart(scene.result);
       setSettings(!!scene.settings);
+      setHome(!!scene.home);
       setScreen(scene.screen);
       setSceneReady(true);
     });
@@ -98,6 +101,7 @@ export function App() {
   }} />;
   else if (screen === "title" || !world?.owners.length) body = <Title world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
   else if (last?.week === 52 && world.seenRecord !== last.year) body = <YearRecord world={world} year={last.year} />;
+  else if (world.phase === "prep" && home) body = <Junbi key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} />; // 作業22で、ここを入口にする
   else if (world.phase === "prep") body = <Forecast key={`${world.year}-${world.week}`} world={world} weekSec={weekSec} start={start} />;
   else if (world.phase === "vote") body = <WatchSelect world={world} />;
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;

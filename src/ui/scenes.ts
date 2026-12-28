@@ -3,6 +3,7 @@ import { RACES } from "../core/calendar";
 import { ownerAt } from "../game/owner";
 import { apply, isFirstWeek, newWorld } from "../game/game";
 import { absWeek } from "../game/seed";
+import { coatOf } from "../game/keiro";
 import { weekOf } from "../game/koyomi";
 import { autoWeek } from "../game/run";
 import { monthAt, withOdds } from "../game/week";
@@ -14,7 +15,7 @@ import type { ForecastStart } from "./Forecast";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
 
-interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
+interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean; /** 新しい見た目の準備の画面から開く */ home?: boolean }
 
 /** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
 function firstWeek(): World {
@@ -58,6 +59,15 @@ function stableWeek(): { world: World; horseId: string } {
   return { world, horseId: own.id };
 }
 
+/** 愛馬が3頭（毛色ちがい）いて、1頭は次走が決まっている状態。準備の画面の◀▶を確かめるため */
+function threeHorses(): World {
+  const { world, horseId } = stableWeek(), me = ownerAt(world).id, coats = new Set([coatOf(world.horses[horseId]!)]), entered = new Set(world.races.flatMap(w => w.entries.map(e => e.horseId)));
+  const more = Object.values(world.horses).filter(h => h.kind === "fictional" && !h.retired && !h.ownerId && !entered.has(h.id) && h.records.length > 2 && !coats.has(coatOf(h)) && coats.add(coatOf(h))).slice(0, 2);
+  for (const h of more) h.ownerId = me;
+  if (more[0]) more[0].nextRace = RACES.find(r => r.week === world.week + 3 && /^G/.test(r.grade))?.id;
+  return world;
+}
+
 const STABLE: Record<string, "home" | "pick" | "detail"> = { "愛馬": "home", "愛馬-次走選び": "pick", "愛馬-詳細": "detail" };
 
 /** 1年ぶんを進めると撮影が待てないので、8週ぶんの記録をくり返して52週にする */
@@ -87,11 +97,12 @@ export function openScene(name: string): Scene | null {
     const { world, horseId } = stableWeek();
     return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
   }
-  if (name === "牧場") {
+  if (name === "準備") return { screen: "game", world: threeHorses(), home: true };
+  if (name === "牧場" || name === "準備-馬なし") {
     const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK });
     planWeek(world);
     world.races.forEach(w => withOdds(world, w));
-    return { screen: "game", world };
+    return { screen: "game", world, home: name !== "牧場" };
   }
   if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "レース", "結果", "結果-レース"].includes(name)) return null;
   const only = new URLSearchParams(location.search).get("race"), wk = only ? RACES.find(r => r.id === only)?.week ?? 0 : Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || undefined);
