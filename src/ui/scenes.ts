@@ -112,7 +112,7 @@ export function openScene(name: string): Scene | null {
     world.races.forEach(w => withOdds(world, w));
     return { screen: "game", world, ...(name === "牧場" && { start: { page: { view: "ranch" } as const } }) };
   }
-  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果", "結果-レース"].includes(name)) return null;
+  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   // 観戦の選択は、見本と同じ4レースの週と、いちばんレースが多い週
   const picked = name === "観戦の選択" ? RACES.find(r => r.grade === "G1" && r.max === 18 && count(r.week) === 4)?.week
@@ -138,6 +138,13 @@ export function openScene(name: string): Scene | null {
   return { screen: "game", world, start: { left: 140 } };
 }
 
+/** 異名を手に入れた週の見え方を確かめるため、愛馬に異名を1つ持たせる */
+function sampleTitle(world: World) {
+  const me = ownerAt(world), horse = Object.values(world.horses).find(h => h.ownerId === me.id)!;
+  horse.titles = ["府中の主"];
+  me.ledger!.got = [{ horseId: horse.id, titles: horse.titles, traits: [] }];
+}
+
 /** 締め切りより後の画面。レースは ?at=秒 で止める位置を変えられる */
 function afterClose(name: string, world: World): Scene {
   let w = apply(world, { type: "close" });
@@ -150,5 +157,7 @@ function afterClose(name: string, world: World): Scene {
     return { screen: "game", world: w, race: { ...(at !== null && { at: Number(at) }), ...(cam && { cam }) } };
   }
   w = apply(w, { type: "shown" });
-  return { screen: "game", world: w, result: name === "結果-レース" ? { race: w.races.length - 1 } : {} };
+  if (name === "ニュース") return { screen: "game", world: apply(w, { type: "next" }), start: { left: 130, news: true } };
+  if (name === "結果-愛馬") sampleTitle(w);
+  return { screen: "game", world: w, result: name === "結果-レース" ? { race: w.races.length - 1 } : name === "結果" ? { page: "week" } : {} };
 }

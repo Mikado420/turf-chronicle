@@ -6,6 +6,7 @@ import { Kirikae } from "../bu";
 import { Stable } from "../Stable";
 import { dispatch } from "../store";
 import { Home, type Yukisaki } from "./Home";
+import { News } from "./News";
 import { Yoso, type ForecastStart } from "./Yoso";
 
 export function Junbi({ world, start: first }: { world: World; start?: ForecastStart }) {
@@ -22,11 +23,12 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     else if (to === "yoso") setStart({});
     else if (to === "aiba") setStart({ page: horseId ? { view: "home", horseId } : { view: "ranch" } });
     else if (to === "boku") setStart({ page: { view: "ranch" } });
+    else if (to === "news") setStart({ news: true });
   };
   if (start?.page) return <div className="ph s0"><div className="over"><Stable world={world} page={start.page} left={left} onPage={p => setStart(p ? { page: p } : null)} /></div></div>;
   return (
-    <Kirikae id={start ? "yoso" : "home"}>
-      {start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} onGo={go} />}
+    <Kirikae id={start ? (start.news ? "news" : "yoso") : "home"}>
+      {start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} onGo={go} />}
     </Kirikae>
   );
 }

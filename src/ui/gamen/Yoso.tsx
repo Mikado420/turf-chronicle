@@ -16,7 +16,7 @@ import { YosoKumi } from "./YosoKumi";
 import { Kaime, Sengo, Torikeshi } from "./YosoMigi";
 import "./yoso.css";
 
-export interface ForecastStart { view?: "yoso" | "kaime" | "kumi"; race?: number; detail?: number; left?: number; page?: Page }
+export interface ForecastStart { view?: "yoso" | "kaime" | "kumi"; race?: number; detail?: number; left?: number; page?: Page; news?: boolean }
 
 export function Yoso({ world, left, start = {}, onBack }: { world: World; left: number; start?: ForecastStart; onBack: () => void }) {
   const views = useMemo(() => weekView(world), [world]);

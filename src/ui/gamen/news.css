@@ -1,0 +1,26 @@
+/* 競馬ニュースの紙の中（見本の news） */
+/* bu.css の打ち消しに負けないよう、.sc.sc の中に書く */
+.sc.sc {
+  .nw { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; color: #171c26; }
+  .nw-week { flex: none; display: flex; align-items: center; justify-content: space-between; height: 40px; background: linear-gradient(#39424d, #262d36); color: #fff; font-size: 13.5px; }
+  .nw-week button { width: 48px; height: 40px; border: 0; background: none; color: #fff; font-size: 24px; }
+  .nw-week button:disabled { opacity: .3; }
+  .nw-list, .nw-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .nw-row { display: flex; align-items: center; gap: 7px; width: 100%; height: 42px; padding: 0 8px; border: 0; border-bottom: 1px solid #cdd3d9; background: none; text-align: left; font: inherit; color: inherit; }
+  .nw-row b { font-size: 13.5px; line-height: 17px; max-height: 34px; overflow: hidden; }
+  .nw-row.on { background: linear-gradient(90deg, #f7dc8c, #fbeab4); }
+  .nw-none { padding: 14px; font-size: 13.5px; color: #3c4652; }
+  .nw-pic { flex: none; height: 124px; overflow: hidden; }
+  .nw-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%; }
+  .nw-body { padding: 8px 12px; }
+  .nw-body p { margin: 6px 0; font-size: 13.5px; line-height: 20px; color: #2b333e; }
+  .nw-next { font-size: 12px; border-top: 1px solid #cdd3d9; padding-top: 5px; }
+  .nw-next span { margin-right: 10px; color: #3c4652; }
+  .nw-top { margin-top: 8px; border-top: 1px solid #cdd3d9; padding-top: 5px; font-size: 12px; line-height: 18px; }
+  .nw-star { display: flex; align-items: center; gap: 5px; height: 56px; border-top: 1px solid rgba(255, 255, 255, .2); }
+  .nw-star > b { width: 14px; font-size: 25px; flex: none; }
+  .nw-star > span { flex: 1; min-width: 0; }
+  .nw-star span b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; }
+  .nw-star small { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .nw-star em { font-style: normal; font-weight: 700; font-size: 16px; }
+}

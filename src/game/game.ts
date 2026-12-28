@@ -142,6 +142,12 @@ export function apply(world: World, action: Action): World {
       endWeek(next);
       break;
     }
+    case "title": { // 結果の画面で異名を付ける
+      const h = next.horses[action.horseId];
+      need(h && h.ownerId === me.id && h.titles.includes(action.name), "その異名は付けられません");
+      h!.title = action.name;
+      break;
+    }
     case "recordSeen": next.seenRecord = next.log[next.log.length - 1]?.year; break;
   }
   return next;

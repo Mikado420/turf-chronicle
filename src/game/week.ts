@@ -15,6 +15,7 @@ export { monthAt };
 import { joinReady, refreshMarket } from "./market";
 import { birth, clinic, drawPlans, refreshMares } from "./seisan";
 import { finishSeri, makeSeri } from "./seri";
+import { makeNews } from "./news";
 import { choices } from "./next";
 import { mine } from "./owner";
 export { mine };
@@ -100,11 +101,17 @@ function learnTraits(world: World, h: Horse, w: WeekRace): void {
 function runAndFinish(world: World, w: WeekRace): void {
   if (w.entries.some(e => world.horses[e.horseId]!.kind === "player")) withOdds(world, w); // 愛馬の人気を成績に残す
   const result = w.result ?? runRace(w, world);
+  const before = w.entries.map(e => world.horses[e.horseId]!.titles);
   finishRace(w, world, result);
   w.entries.forEach((e, i) => {
     const h = world.horses[e.horseId]!;
     if (h.kind !== "player" || !h.ownerId) return;
-    if (!w.scratched.includes(i) && !w.excluded.includes(i)) { learnTraits(world, h, w); learnTokusei(world, h); }
+    if (!w.scratched.includes(i) && !w.excluded.includes(i)) {
+      learnTraits(world, h, w);
+      const traits = learnTokusei(world, h), titles = h.titles.filter(n => !before[i]!.includes(n));
+      const ledger = world.owners.find(o => o.id === h.ownerId)!.ledger!;
+      if (traits.length || titles.length) (ledger.got ??= []).push({ horseId: h.id, titles, traits });
+    }
     clinic(world.owners.find(o => o.id === h.ownerId)!, h, absWeek(world));
     afterRun(world, h, w.race, result.place[i] ?? null);
   });
@@ -172,7 +179,7 @@ export function payOut(world: World): void {
   for (const o of world.owners) {
     o.medals = o.ledger!.after;
     o.earned += o.ledger!.prize.reduce((a, p) => a + p.net, 0); // 枠の数はこれで決まる
-    for (const name of winSkills(world, o)) { o.skills.push(name); (world.pending ??= []).push({ owner: o.id, kind: "skill", name }); }
+    for (const name of winSkills(world, o)) { o.skills.push(name); (o.ledger!.skills ??= []).push(name); (world.pending ??= []).push({ owner: o.id, kind: "skill", name }); }
   }
   world.phase = "result";
 }
@@ -180,8 +187,11 @@ export function payOut(world: World): void {
 /** 次の週へ。月末の調教、8歳の引退、年替わり */
 export function endWeek(world: World): void {
   const month = monthAt(world.week);
+  const running = Object.values(world.horses).filter(h => h.kind === "legend" && !h.retired);
+  const last = { year: world.year, week: world.week, races: world.races, ledgers: world.owners.map(o => ({ owner: o.id, ledger: o.ledger! })) };
   closeKoyomi(world);
   stepWorld(world);
+  const retired = running.filter(h => h.retired).map(h => h.id);
   if (world.week >= 52 || monthAt(world.week + 1) !== month) for (const h of players(world)) if (!h.paused && h.restUntil <= absWeek(world) + 1) { // 次の週も休む馬は調教しない
     if (!h.resting && tsukareStep(h.fatigue) < 3) teach(world, h);
     drillMonth(h);
@@ -191,5 +201,6 @@ export function endWeek(world: World): void {
     newYear(world);
   } else world.week++;
   startWeek(world);
+  makeNews(world, { ...last, retired });
 }
 
