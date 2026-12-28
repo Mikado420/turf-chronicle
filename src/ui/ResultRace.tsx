@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { settle } from "../core/money";
 import type { Bet } from "../core/types";
+import { ownerAt } from "../game/owner";
 import type { World, WeekRace } from "../game/types";
 import type { RaceView } from "../game/view";
 import { BET_LABEL } from "./bets";
@@ -17,7 +18,7 @@ export function ResultRace({ world, week, view, bar, close }: { world: World; we
   const gone = (i: number) => week.excluded.includes(i) || week.scratched.includes(i);
   const finished = res.order.filter(i => !gone(i) && res.status[i] === "ok"), stopped = res.order.filter(i => !gone(i) && res.status[i] !== "ok");
   const rows = [...finished, ...stopped, ...week.excluded, ...week.scratched];
-  const settled = world.ledger!.bets.find(b => b.raceId === week.race.id)?.settled ?? [];
+  const settled = ownerAt(world).ledger!.bets.find(b => b.raceId === week.race.id)?.settled ?? [];
 
   // 払い戻しは 100枚を賭けたときの額
   const paid = (type: Bet["type"], sets: number[][]) => !od ? [] : sets.map(horses => ({ horses, pay: settle([{ type, horses, amount: 100 }], res.place, od as unknown as Parameters<typeof settle>[2])[0]!.pay })).filter(x => x.pay > 0);

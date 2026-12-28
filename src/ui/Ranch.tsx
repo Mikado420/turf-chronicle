@@ -1,5 +1,6 @@
 // 牧場：3頭から選び、名前を付けて迎える
 import { useState } from "react";
+import { ownerAt, slotsOf } from "../game/owner";
 import { marketWeeks } from "../game/stable";
 import type { World } from "../game/types";
 import { marketView } from "../game/view";
@@ -9,7 +10,7 @@ import { useSound } from "./sound/audio";
 import { dispatch, useStore } from "./store";
 
 export function Ranch({ world, owned, onBought }: { world: World; owned: number; onBought: (id: string) => void }) {
-  const me = world.owners[0]!, offers = marketView(world), full = owned >= me.slots;
+  const me = ownerAt(world), offers = marketView(world), full = owned >= slotsOf(me);
   const [buying, setBuying] = useState<number>();
   const [name, setName] = useState("");
   const { error } = useStore(), { names } = useSound();
@@ -24,7 +25,7 @@ export function Ranch({ world, owned, onBought }: { world: World; owned: number;
   return (
     <div style={{ position: "absolute", top: 36, left: 0, right: 0, bottom: 0, padding: "9px var(--R) 0 var(--L)", background: "#fff" }}>
       <div style={{ display: "flex", alignItems: "center", fontSize: 12.5, height: 22 }}>
-        <b style={{ fontSize: 15 }}>牧場から迎える</b>　所有 {owned}/{me.slots}頭
+        <b style={{ fontSize: 15 }}>牧場から迎える</b>　所有 {owned}/{slotsOf(me)}頭
         <span style={{ marginLeft: "auto", color: "#555" }}>次の3頭は{marketWeeks(world)}週後に入れ替わる</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 7 }}>

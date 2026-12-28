@@ -1,0 +1,27 @@
+// 持ち主。何人いてもよい。番号は owners の位置
+import { CONFIG } from "../config";
+import { conditionRaces } from "../core/calendar";
+import type { Horse } from "../core/types";
+import { FACILITIES, type Facility, type Owner, type World } from "./types";
+
+/** この端末で遊ぶ人の番号 */
+export const ME = 0;
+export const ownerAt = (world: World, no = ME): Owner => world.owners[no]!;
+
+export const newOwner = (id: string, name: string, silk: Owner["silk"]): Owner => ({
+  id, name, silk, medals: CONFIG.medal.start, keep: {}, market: [], earned: 0, mares: [], skills: [],
+  facilities: Object.fromEntries(FACILITIES.map(f => [f, 0])) as Record<Facility, number>, marks: {}, bets: {},
+  ledger: { prize: [], bets: [], allowance: 0, topUp: 0, before: CONFIG.medal.start, after: CONFIG.medal.start },
+});
+
+export const mine = (world: World, owner: Owner): Horse[] => Object.values(world.horses).filter(h => h.ownerId === owner.id && !h.retired);
+
+/** 走らせられる頭数（1〜6）。受け取った賞金の合計で増え、減らない */
+export const slotsOf = (owner: Owner): number => 1 + CONFIG.stable.slotAt.filter(x => owner.earned >= x).length;
+
+/** 準備の時間の上限（秒）。愛馬が出る週は長い */
+export function prepSec(world: World, no = ME): number {
+  const own = mine(world, ownerAt(world, no)), conditions = conditionRaces();
+  const runs = own.some(h => world.races.some(w => w.entries.some(e => e.horseId === h.id)) || (!world.answered.includes(h.id) && conditions.some(c => c.id === h.nextRace)));
+  return runs ? CONFIG.popup.prepOwnSec : CONFIG.popup.prepSec;
+}

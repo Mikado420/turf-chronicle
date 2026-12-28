@@ -6,11 +6,12 @@ import type { Bet } from "../core/types";
 import { planWeek } from "./entries";
 import { refreshMarket } from "./market";
 import { choices } from "./next";
+import { ME, mine, newOwner, slotsOf } from "./owner";
 import { makeWorld } from "./rivals";
 import { autoWeek } from "./run";
 import { absWeek } from "./seed";
 import type { Action, Owner, World } from "./types";
-import { closeWeek, endWeek, mine, monthAt, payOut, startWeek } from "./week";
+import { closeWeek, endWeek, monthAt, payOut, startWeek } from "./week";
 
 export const newWorld = (seed: number): World => makeWorld(seed);
 
@@ -22,19 +23,25 @@ export const isLastWeek = (world: World): boolean => world.week >= 52 || monthAt
 
 const need = (ok: unknown, message: string): void => { if (!ok) throw new Error(message); };
 
-function newGame(world: World, name: string, silk: Owner["silk"]): void {
-  need(!world.owners.length, "もう始まっています");
+function newGame(world: World, name: string, silk: Owner["silk"], no: number): void {
+  need(no === world.owners.length, "もう始まっています");
+  const owner = newOwner(`o${no + 1}`, name, silk);
+  if (no > 0) { // 2人目からは、進んでいる競馬界に加わる
+    need(world.phase === "prep", "今はできません");
+    world.owners.push(owner);
+    refreshMarket(world, owner, true);
+    return;
+  }
   for (let i = 0; i < 52; i++) autoWeek(world, planWeek(world)); // ライバルだけの1年。画面の「1年目」は year 2
-  const owner: Owner = { id: "o1", name, silk, medals: CONFIG.medal.start, keep: {}, slots: CONFIG.stable.slots, market: [] };
   world.owners = [owner];
   refreshMarket(world, owner, true);
   startWeek(world, false);
 }
 
-function buy(world: World, offer: number, name: string): void {
-  const o = world.owners[0]!, x = o.market[offer];
+function buy(world: World, o: Owner, offer: number, name: string): void {
+  const x = o.market[offer];
   need(x, "その馬はいません");
-  need(mine(world, o).length < o.slots, "厩舎に空きがありません");
+  need(mine(world, o).length < slotsOf(o), "厩舎に空きがありません");
   need(o.medals >= x!.price, "メダルが足りません");
   need(/^[ァ-ヴー]{2,9}$/.test(name), "馬名はカタカナ2〜9文字です");
   need(!Object.values(world.horses).some(h => h.name === name), "同じ名前の馬がいます");
@@ -45,7 +52,7 @@ function buy(world: World, offer: number, name: string): void {
   (o.sires ??= {})[x!.horse.id] = x!.sire;
 }
 
-function bet(world: World, raceId: string, bets: Bet[]): void {
+function bet(world: World, o: Owner, raceId: string, bets: Bet[]): void {
   const w = world.races.find(x => x.race.id === raceId);
   need(w, "そのレースはありません");
   for (const b of bets) {
@@ -53,31 +60,32 @@ function bet(world: World, raceId: string, bets: Bet[]): void {
     need(b.horses.length === (b.type === "quinella" ? 2 : 1) && new Set(b.horses).size === b.horses.length, "買い目が正しくありません");
     need(b.horses.every(i => Number.isInteger(i) && i >= 0 && i < w!.entries.length), "その馬は買えません");
   }
-  const others = Object.entries(world.bets).filter(([id]) => id !== raceId).flatMap(([, v]) => v);
-  need([...others, ...bets].reduce((a, b) => a + b.amount, 0) <= betLimit(world.owners[0]!.medals), "上限を超えています");
-  if (bets.length) world.bets[raceId] = bets;
-  else delete world.bets[raceId];
+  const others = Object.entries(o.bets).filter(([id]) => id !== raceId).flatMap(([, v]) => v);
+  need([...others, ...bets].reduce((a, b) => a + b.amount, 0) <= betLimit(o.medals), "上限を超えています");
+  if (bets.length) o.bets[raceId] = bets;
+  else delete o.bets[raceId];
 }
 
 export function apply(world: World, action: Action): World {
-  const next = structuredClone(world);
+  const next = structuredClone(world), no = action.owner ?? ME, me = next.owners[no]!;
+  need(action.type === "newGame" || me, "その馬主はいません");
   const phase = (p: World["phase"]) => need(next.owners.length && next.phase === p, "今はできません");
   if (action.sec && next.owners.length) (next.sec ??= {})[next.phase] = (next.sec[next.phase] ?? 0) + action.sec;
   switch (action.type) {
-    case "newGame": newGame(next, action.name, action.silk); break;
-    case "buy": phase("prep"); buy(next, action.offer, action.name); break;
+    case "newGame": newGame(next, action.name, action.silk, no); break;
+    case "buy": phase("prep"); buy(next, me, action.offer, action.name); break;
     case "mark": {
       phase("prep");
-      const marks = (next.marks[action.raceId] ??= {});
+      const marks = (me.marks[action.raceId] ??= {});
       if (action.mark) marks[action.n] = action.mark;
       else delete marks[action.n];
       break;
     }
-    case "bet": phase("prep"); bet(next, action.raceId, action.bets); break;
+    case "bet": phase("prep"); bet(next, me, action.raceId, action.bets); break;
     case "answer": {
       phase("prep");
       const h = next.horses[action.horseId];
-      need(h && h.ownerId === next.owners[0]!.id && !h.retired, "その馬はいません");
+      need(h && h.ownerId === me.id && !h.retired, "その馬はいません");
       if (action.policy && action.policy !== h!.policy) {
         // 方針は月の最初だけ方針を変えられる。買ったばかりの馬も決められる
         need(isFirstWeek(next) || !h!.records.length, "方針は月の最初の週だけ変えられます");
@@ -96,7 +104,7 @@ export function apply(world: World, action: Action): World {
     }
     case "close":
       phase("prep");
-      need(Object.values(next.horses).some(h => h.ownerId === next.owners[0]!.id), "最初の1頭を買ってください");
+      need(Object.values(next.horses).some(h => h.ownerId === me.id), "最初の1頭を買ってください");
       closeWeek(next);
       break;
     case "watch": {
@@ -110,9 +118,10 @@ export function apply(world: World, action: Action): World {
     case "shown": phase("race"); payOut(next); break;
     case "next": {
       phase("result");
-      const bets = Object.values(next.bets).flat();
-      const settled = next.ledger!.bets.flatMap(b => b.settled);
-      next.log.push({ year: next.year, week: next.week, sec: next.sec ?? {}, pay: settled.reduce((a, s) => a + s.pay, 0), hits: settled.filter(s => s.pay > 0 && !s.refund).length, refunds: settled.filter(s => s.refund).length, g1: next.races.some(w => w.race.grade === "G1" || w.race.grade === "Jpn1"), ...(action.mood && { mood: action.mood }), bet: bets.reduce((a, b) => a + b.amount, 0), points: bets.length, watch: Object.fromEntries(next.races.map(w => [w.race.id, w.watch ?? "skip"])), answered: next.answered.length > 0 });
+      for (const o of next.owners) {
+        const bets = Object.values(o.bets).flat(), settled = o.ledger!.bets.flatMap(b => b.settled);
+        next.log.push({ owner: o.id, year: next.year, week: next.week, sec: (o === me && next.sec) || {}, pay: settled.reduce((a, s) => a + s.pay, 0), hits: settled.filter(s => s.pay > 0 && !s.refund).length, refunds: settled.filter(s => s.refund).length, g1: next.races.some(w => w.race.grade === "G1" || w.race.grade === "Jpn1"), ...(o === me && action.mood && { mood: action.mood }), bet: bets.reduce((a, b) => a + b.amount, 0), points: bets.length, watch: Object.fromEntries(next.races.map(w => [w.race.id, w.watch ?? "skip"])), answered: next.answered.some(id => next.horses[id]?.ownerId === o.id) });
+      }
       delete next.sec;
       endWeek(next);
       break;

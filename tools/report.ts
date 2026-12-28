@@ -1,6 +1,7 @@
 // npm run sim -- 5 player：4つの方針で遊んだまとめ
 import { CONFIG } from "../src/config";
 import { raceById, rank } from "../src/core/calendar";
+import { ownerAt } from "../src/game/owner";
 import { POLICIES, playWeek, start } from "./player";
 
 export function playerReport(years: number): void {
@@ -12,7 +13,7 @@ export function playerReport(years: number): void {
     for (let y = 1; y <= years; y++) {
       let prize = 0, graded = 0, g1 = 0, hurt = 0, floor = 0;
       for (let k = 0; k < 52; k++) {
-        if (world.ledger!.topUp > 0) floor++;
+        if (ownerAt(world).ledger!.topUp > 0) floor++;
         hurt += world.notices!.filter(n => n.kind === "injury").length;
         const year = world.year, week = world.week;
         world = playWeek(world, play);
@@ -23,7 +24,7 @@ export function playerReport(years: number): void {
           if (r.place === 1 && !["maiden", "c1", "c2", "c3"].includes(r.grade)) { graded++; if (rank(r.grade) === 1) g1++; }
         }
       }
-      console.log(`| ${play} | ${y} | ${world.owners[0]!.medals} | ${prize} | ${graded} | ${g1} | ${hurt} | ${Math.round((floor / 52) * 100)}% |`);
+      console.log(`| ${play} | ${y} | ${ownerAt(world).medals} | ${prize} | ${graded} | ${g1} | ${hurt} | ${Math.round((floor / 52) * 100)}% |`);
     }
   }
 }

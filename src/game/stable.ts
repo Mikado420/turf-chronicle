@@ -2,14 +2,14 @@
 import { CONFIG } from "../config";
 import lines from "../data/lines.json";
 import { conditionRaces, raceById } from "../core/calendar";
-import { stepWeek } from "../core/horse";
+import { growthLine, stepWeek } from "../core/horse";
 import type { Horse, Race } from "../core/types";
 import { isFirstWeek } from "./game";
 import { choices, type Reason } from "./next";
+import { ME, mine } from "./owner";
 import { absWeek, mix } from "./seed";
 import type { World } from "./types";
 import { recommend } from "./view";
-import { mine } from "./week";
 
 const SHORT: Record<Reason, string> = { fit: "条件が合います", short: "距離が少し短め", far: "距離が少し長め", near: "間隔が手頃です", surface: "馬場が不安です", strong: "相手が強いです", easy: "勝ちを狙えます", trial: "前哨戦に向きます", rest: "休ませたいです" };
 const isCondition = (id: string) => conditionRaces().some(r => r.id === id);
@@ -22,8 +22,8 @@ export function needsAnswer(world: World, horseId: string): boolean {
   return !h.nextRace || (isFirstWeek(world) && !isCondition(h.nextRace));
 }
 
-export const waiting = (world: World): number => {
-  const o = world.owners[0];
+export const waiting = (world: World, no = ME): number => {
+  const o = world.owners[no];
   return o ? mine(world, o).filter(h => needsAnswer(world, h.id)).length : 0;
 };
 
@@ -74,7 +74,7 @@ export function picks(world: World, horseId: string): Pick[] {
 
 /** 調教師の見立て（距離と成長） */
 export function outlook(world: World, horseId: string): string {
-  const h = world.horses[horseId]!, a = h.aptitude, g = lines.growth[h.growth] as string | string[];
+  const h = world.horses[horseId]!, a = h.aptitude, g = lines.growth[growthLine(h.growth)] as string | string[];
   const surface = a.turf > a.dirt ? "芝向きです。" : a.dirt > a.turf ? "ダート向きです。" : "芝もダートもこなせます。";
   return `距離は${a.minDistance}〜${a.maxDistance}mが合いそうです。${surface}${Array.isArray(g) ? g[(mix(h.id, "growth") >>> 0) % g.length]! : g}`;
 }

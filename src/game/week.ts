@@ -1,20 +1,20 @@
 // 週の始め、締め切り（全レースの計算と精算）、週の終わり
 import { CONFIG } from "../config";
 import { ageOf, carried, conditionRaces, eligible, monthOf, racesOfWeek } from "../core/calendar";
-import { trainMonth } from "../core/horse";
+import { trainMonth, traitValues } from "../core/horse";
 import { prize, settle, weekStart } from "../core/money";
 import type { Horse, Race, TraitKey } from "../core/types";
 import { computeOdds, planWeek } from "./entries";
 import { refreshMarket } from "./market";
 import { choices } from "./next";
+import { mine } from "./owner";
+export { mine };
 import { makeFictional, newYear } from "./rivals";
 import { finishRace, runRace, stepWorld } from "./run";
 import { absWeek, seeded } from "./seed";
-import type { Owner, WeekRace, World } from "./types";
+import type { WeekRace, World } from "./types";
 
-const GRADED = ["G1", "Jpn1", "G2", "Jpn2", "G3", "Jpn3"];
 export const monthAt = (week: number): number => { for (let w = week; w >= 1; w--) { const r = racesOfWeek(w)[0]; if (r) return monthOf(r); } return 1; };
-export const mine = (world: World, owner: Owner): Horse[] => Object.values(world.horses).filter(h => h.ownerId === owner.id && !h.retired);
 export const players = (world: World): Horse[] => world.owners.flatMap(o => mine(world, o));
 
 /** 倍率を入れる。すでにあれば何もしない */
@@ -29,33 +29,32 @@ export function startWeek(world: World, allowance = true): void {
   const inMonth = Array.from({ length: 52 }, (_, i) => i + 1).filter(w => monthAt(w) === month);
   const k = inMonth.indexOf(world.week), n = inMonth.length, fee = CONFIG.medal.keepPerMonth;
   const due = Math.floor((fee * (k + 1)) / n) - Math.floor((fee * k) / n);
-  let given = 0, topUp = 0;
   for (const o of world.owners) {
+    let given = 0, topUp = 0;
     if (allowance) {
       const after = weekStart(o.medals);
       given = CONFIG.medal.weekly; topUp = after - o.medals - given; o.medals = after;
     }
     for (const h of mine(world, o)) o.keep[h.id] = (o.keep[h.id] ?? 0) + due;
     if (abs % CONFIG.market.refresh === 0) refreshMarket(world, o);
+    o.marks = {}; o.bets = {};
+    o.ledger = { prize: [], bets: [], allowance: given, topUp, before: o.medals, after: o.medals };
   }
   world.phase = "prep";
-  world.marks = {}; world.bets = {}; world.answered = []; world.condition = [];
+  world.answered = []; world.condition = [];
   world.notices = world.pending ?? []; world.pending = [];
   planWeek(world);
   const own = new Set(players(world).map(h => h.id));
   for (const w of world.races) w.watch = w.race.grade === "G1" || w.race.grade === "Jpn1" ? "full" : w.race.trial || w.entries.some(e => own.has(e.horseId)) ? "digest" : "skip";
-  const me = world.owners[0];
-  world.ledger = { prize: [], bets: [], allowance: given, topUp, before: me?.medals ?? 0, after: me?.medals ?? 0 };
 }
 
-/** 愛馬の1走の後始末：賞金、枠、個性、ケガの報告 */
+/** 愛馬の1走の後始末：賞金、ケガの報告 */
 function afterRun(world: World, h: Horse, race: Race, place: number | null): void {
   const o = world.owners.find(x => x.id === h.ownerId)!;
   if (place) {
     const p = prize(race.prize1, place, o.keep[h.id] ?? 0);
-    if (p.gross > 0) { o.keep[h.id] = 0; world.ledger!.prize.push({ horseId: h.id, race: race.name, place, ...p }); }
+    if (p.gross > 0) { o.keep[h.id] = 0; o.ledger!.prize.push({ horseId: h.id, race: race.name, place, ...p }); }
   }
-  if (place === 1 && GRADED.includes(race.grade)) o.slots = Math.min(CONFIG.stable.max, Math.max(o.slots, race.grade === "G1" || race.grade === "Jpn1" ? 3 : 2));
   if (h.retired) world.pending!.push({ horseId: h.id, kind: "retire" });
   else {
     const last = h.records[h.records.length - 1]!, weeks = h.restUntil - absWeek(world);
@@ -66,10 +65,10 @@ function afterRun(world: World, h: Horse, race: Race, place: number | null): voi
 /** 個性が効く条件で3走し、値が±1を超えるものは分かる（最大2つ） */
 function learnTraits(world: World, h: Horse, w: WeekRace): void {
   const hits: Record<TraitKey, boolean> = { gate: true, temper: w.race.distance >= 2000, nimble: ["中山", "福島", "小倉", "函館", "札幌"].includes(w.race.course), hand: w.race.direction.includes("左"), wet: w.going > 0, pack: w.entries.length >= 12 };
-  const seen = ((world.traitRuns ??= {})[h.id] ??= {});
+  const force = traitValues(h), seen = ((world.traitRuns ??= {})[h.id] ??= {});
   for (const key of Object.keys(hits) as TraitKey[]) {
     if (hits[key]) seen[key] = (seen[key] ?? 0) + 1;
-    if ((seen[key] ?? 0) >= 3 && Math.abs(h.traits[key]) > 1 && h.traitsKnown.length < 2 && !h.traitsKnown.includes(key)) h.traitsKnown.push(key);
+    if ((seen[key] ?? 0) >= 3 && Math.abs(force[key] ?? 0) > 1 && h.traitsKnown.length < 2 && !h.traitsKnown.includes(key)) h.traitsKnown.push(key);
   }
 }
 
@@ -112,16 +111,16 @@ export function closeWeek(world: World): void {
     const top = choices(world, h)[0];
     if (top) h.nextRace = top.race.id;
   }
-  const me = world.owners[0]!, ledger = world.ledger!;
-  ledger.before = me.medals;
+  for (const o of world.owners) o.ledger!.before = o.medals;
   for (const w of world.races) {
-    const bets = world.bets[w.race.id] ?? [];
-    if (bets.length) withOdds(world, w);
+    const buyers = world.owners.filter(o => o.bets[w.race.id]?.length);
+    if (buyers.length) withOdds(world, w);
     runAndFinish(world, w);
-    if (!bets.length) continue;
-    const settled = settle(bets, w.result!.place, (w.oddsAfterScratch ?? w.odds) as unknown as Parameters<typeof settle>[2], [...w.scratched, ...w.excluded]);
-    ledger.bets.push({ raceId: w.race.id, settled });
-    me.medals -= bets.reduce((a, b) => a + b.amount, 0);
+    for (const o of buyers) {
+      const bets = o.bets[w.race.id]!, settled = settle(bets, w.result!.place, (w.oddsAfterScratch ?? w.odds) as unknown as Parameters<typeof settle>[2], [...w.scratched, ...w.excluded]);
+      o.ledger!.bets.push({ raceId: w.race.id, settled });
+      o.medals -= bets.reduce((a, b) => a + b.amount, 0);
+    }
   }
   for (const { h, race } of due) {
     delete h.nextRace;
@@ -129,13 +128,18 @@ export function closeWeek(world: World): void {
   }
   // 今週の重賞に出られなかった馬は、次走を決め直す
   for (const h of players(world)) if (world.races.some(w => w.race.id === h.nextRace)) delete h.nextRace;
-  ledger.after = me.medals + ledger.bets.flatMap(b => b.settled).reduce((a, s) => a + s.pay, 0) + ledger.prize.filter(p => world.horses[p.horseId]!.ownerId === me.id).reduce((a, p) => a + p.net, 0);
+  for (const o of world.owners) {
+    const l = o.ledger!;
+    l.after = o.medals + l.bets.flatMap(b => b.settled).reduce((a, s) => a + s.pay, 0) + l.prize.reduce((a, p) => a + p.net, 0);
+  }
   world.phase = "vote";
 }
 
 export function payOut(world: World): void {
-  const ledger = world.ledger!;
-  world.owners[0]!.medals = ledger.after;
+  for (const o of world.owners) {
+    o.medals = o.ledger!.after;
+    o.earned += o.ledger!.prize.reduce((a, p) => a + p.net, 0); // 枠の数はこれで決まる
+  }
   world.phase = "result";
 }
 

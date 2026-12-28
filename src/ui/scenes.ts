@@ -1,5 +1,6 @@
 // 開発中の確認用。仮の進み具合を作る（保存はしない）
 import { RACES } from "../core/calendar";
+import { ownerAt } from "../game/owner";
 import { apply, isFirstWeek, newWorld } from "../game/game";
 import { absWeek } from "../game/seed";
 import { monthAt, withOdds } from "../game/week";
@@ -12,16 +13,23 @@ import type { ResultStart } from "./Result";
 
 interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
 
+/** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
+function firstWeek(): World {
+  const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK }), name = "アサギリロード";
+  for (const h of Object.values(world.horses)) if (h.name === name) h.name = "アサギリコード";
+  return apply(world, { type: "buy", offer: 0, name });
+}
+
 /** 重賞が多く、18頭立てのGⅠがある週で、愛馬が出ている状態 */
 function raceWeek(at?: number): { world: World; own: number } {
-  const world = apply(apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK }), { type: "buy", offer: 0, name: "アサギリロード" });
+  const world = firstWeek();
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   const big = RACES.filter(r => r.grade === "G1" && r.max === 18).sort((a, b) => count(b.week) - count(a.week) || a.week - b.week)[0]!;
   world.week = at ?? big.week;
   planWeek(world);
   world.races.forEach(w => withOdds(world, w));
   const main = world.races[world.races.length - 1]!, own = 6;
-  const horse = Object.values(world.horses).find(h => h.ownerId === world.owners[0]!.id)!;
+  const horse = Object.values(world.horses).find(h => h.ownerId === ownerAt(world).id)!;
   horse.records = world.horses[main.entries[own]!.horseId]!.records;
   main.entries[own] = { horseId: horse.id, weight: main.entries[own]!.weight };
   return { world, own };
@@ -31,9 +39,9 @@ const SILK = { pattern: 2, base: 3, accent: 4 };
 
 /** 6月の最初の週に、何度か走った愛馬がいる状態 */
 function stableWeek(): { world: World; horseId: string } {
-  const world = apply(apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK }), { type: "buy", offer: 0, name: "アサギリロード" });
+  const world = firstWeek();
   while (monthAt(world.week) !== 6 || !isFirstWeek(world)) world.week++;
-  const own = Object.values(world.horses).find(h => h.ownerId === world.owners[0]!.id)!;
+  const own = Object.values(world.horses).find(h => h.ownerId === ownerAt(world).id)!;
   const runs = (h: typeof own) => h.records.filter(r => r.status === "ok").length;
   const model = Object.values(world.horses).find(h => h.kind === "fictional" && !h.retired && world.year - h.birthYear === 3 && runs(h) >= 4 && h.records.some(r => r.place === 1))!;
   Object.assign(own, { birthYear: model.birthYear, sex: model.sex, aptitude: model.aptitude, peak: model.peak, records: model.records, earnings: model.earnings, traitsKnown: ["gate"], fatigue: 20, lastRun: absWeek(world) - 3 });
@@ -83,13 +91,13 @@ export function openScene(name: string): Scene | null {
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
   const third = Math.min(10, main.entries.length - 1);
-  world.marks[id] = { [own]: "○", 2: "◎", [third]: "▲", 0: "△" };
+  ownerAt(world).marks[id] = { [own]: "○", 2: "◎", [third]: "▲", 0: "△" };
   if (name === "予想") return { screen: "game", world, start: { detail: 4 } };
   const bet = (type: "win" | "quinella", horses: number[]) => ({ type, horses, amount: 100 });
-  world.bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, third])];
+  ownerAt(world).bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, third])];
   if (name === "予想-買い目") return { screen: "game", world };
   if (name !== "予想-取消") return afterClose(name, world);
-  world.bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, 3])];
+  ownerAt(world).bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, 3])];
   main.scratched = [3];
   main.scratchAt = 140;
   delete main.oddsAfterScratch;

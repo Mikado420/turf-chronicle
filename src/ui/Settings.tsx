@@ -1,5 +1,6 @@
 // 設定。音、記録の保存と読み込み、遊んだ結果の書き出し、最初からやり直し
 import { useEffect, useRef, useState } from "react";
+import { ownerAt } from "../game/owner";
 import type { World } from "../game/types";
 import { give, pack, unpack } from "./backup";
 import { weekLabel } from "./format";
@@ -12,7 +13,7 @@ const logOf = (world: World): string => JSON.stringify({ seed: world.seed, year:
 
 /** どの記録かを見分ける1行 */
 function About({ world }: { world: World }) {
-  const me = world.owners[0]!;
+  const me = ownerAt(world);
   return <b>{me.name}　{weekLabel(world.year, world.week)}<br />手持ち {me.medals.toLocaleString()}枚</b>;
 }
 

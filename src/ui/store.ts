@@ -3,9 +3,10 @@ import { useSyncExternalStore } from "react";
 import { del, get, set } from "idb-keyval";
 import { apply, newWorld } from "../game/game";
 import type { Action, World } from "../game/types";
+import { sound, START_NEW } from "./backup";
 import type { OddsReply, OddsRequest } from "./odds.worker";
 
-const KEY = "turf-chronicle";
+const KEY = "turf-chronicle-2", OLD_KEY = "turf-chronicle"; // OLD_KEY=第1段階の記録。読み込まず、消しもしない
 export interface State { world: World | null; loaded: boolean; error: string }
 
 let state: State = { world: null, loaded: false, error: "" };
@@ -53,9 +54,11 @@ worker.onmessage = (e: MessageEvent<OddsReply>) => {
 };
 
 export async function load(): Promise<void> {
-  const world = (await get<World>(KEY).catch(() => undefined)) ?? null;
+  const read = (key: string) => get<unknown>(key).catch(() => undefined);
+  const saved = await read(KEY), world = sound(saved) ? saved : null;
+  const old = !world && (saved ?? (await read(OLD_KEY))) !== undefined;
   tick();
-  emit({ world, loaded: true });
+  emit({ world, loaded: true, error: old ? START_NEW : "" });
   if (world) order(world);
 }
 

@@ -1,6 +1,7 @@
 // phase で画面を切り替える。開発中だけ /?scene=名前 で、仮の進み具合の画面を開ける
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CONFIG } from "../config";
+import { ownerAt } from "../game/owner";
 import { Forecast, type ForecastStart } from "./Forecast";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
@@ -36,8 +37,7 @@ function useWeekSec(week: string | null): number {
     if (last.current) { const sec = (Date.now() - last.current.at) / 1000; setDone(d => [...d, sec]); }
     last.current = { week, at: Date.now() };
   }, [week]);
-  const p = CONFIG.popup;
-  return done.length ? done.reduce((a, b) => a + b, 0) / done.length : p.prepSec + p.voteSec + p.keepResultSec;
+  return done.length ? done.reduce((a, b) => a + b, 0) / done.length : (CONFIG.pace.yearHours * 3600) / 52;
 }
 
 export function App() {
@@ -82,7 +82,7 @@ export function App() {
     return () => clearTimeout(id);
   }, [loaded, screen, turn]);
   // 愛馬の名前の声を、裏で作っておく
-  const mine = world?.owners.length ? Object.values(world.horses).filter(h => h.ownerId === world.owners[0]!.id && !h.retired).map(h => h.name).join("|") : "", make = useSound().names;
+  const mine = world?.owners.length ? Object.values(world.horses).filter(h => h.ownerId === ownerAt(world).id && !h.retired).map(h => h.name).join("|") : "", make = useSound().names;
   useEffect(() => { if (loaded && !sceneName && mine) void wantNames(mine.split("|")); }, [loaded, mine, make]);
   useEffect(() => { if (sceneReady && sceneName) document.body.dataset.scene = sceneName; }, [sceneReady]);
 

@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { ageOf } from "../core/calendar";
-import { makeStats, makeTraits, pickGrowth, total } from "../core/horse";
+import { makeStats, makeTraits, pickGrowth, pickTemper, styleOf, total } from "../core/horse";
 import { normal } from "../core/sim";
 import type { Horse, Sex, Surface } from "../core/types";
 import legendData from "../data/legends.json";
@@ -28,8 +28,8 @@ function newName(female: boolean, used: Set<string>, r: R): string {
   throw new Error("馬名が足りない");
 }
 
-const bodyOf = (sex: Sex, r: R) => Math.round((sex === "female" ? CONFIG.body.female : CONFIG.body.male) + normal(r) * CONFIG.body.sd);
-const blank = () => ({ trained: 0, traitsKnown: [], bodyDiff: 0, fatigue: 0, lastRun: 0, restUntil: 0, bleedCount: 0, earnings: 0, rights: [], records: [] });
+export const bodyOf = (sex: Sex, r: R) => Math.round((sex === "female" ? CONFIG.body.female : CONFIG.body.male) + normal(r) * CONFIG.body.sd);
+export const blank = () => ({ trained: 0, long: false, temper: "ふつう" as const, kodashi: 3, titles: [], traitsKnown: [], bodyDiff: 0, fatigue: 0, lastRun: 0, restUntil: 0, bleedCount: 0, earnings: 0, rights: [], records: [] });
 
 export interface Wish { age: number; id: string; used: Set<string>; year: number; sex?: Sex; surface?: Surface; distance?: number; level?: number }
 /** 架空馬を1頭作る。surface・distance・level・sex は、頭数が足りないレースに合わせるときだけ渡す */
@@ -39,11 +39,12 @@ export function makeFictional(w: Wish, r: R): Horse {
   const minDistance = center - C.reach, maxDistance = center + C.reach;
   const mean = w.level ?? CONFIG.classLevel[C.levels[pickIndex(C.levels.map(l => l[1]), r)]![0]]!;
   const other = C.offSurface[0]! + r() * (C.offSurface[1]! - C.offSurface[0]!);
+  const pref = Math.min(3, Math.max(0, pickIndex(C.pref, r) + (r() * 2 - 1) * C.prefJitter)), health = Math.round(CONFIG.health.mean + normal(r) * CONFIG.health.sd);
   return {
     ...blank(), id: w.id, name: newName(sex === "female", w.used, r), kind: "fictional", sex, birthYear: w.year - w.age,
     peak: makeStats(mean + normal(r) * C.levelSd, minDistance, maxDistance, r, undefined, dirt),
-    growth: pickGrowth(r), traits: makeTraits(r), aptitude: { turf: dirt ? other : 1, dirt: dirt ? 1 : other, minDistance, maxDistance },
-    pref: Math.min(3, Math.max(0, pickIndex(C.pref, r) + (r() * 2 - 1) * C.prefJitter)), body: bodyOf(sex, r), wave: normal(r),
+    ...pickGrowth(r), temper: pickTemper(r), traits: makeTraits(r), health, healthYoung: health, aptitude: { turf: dirt ? other : 1, dirt: dirt ? 1 : other, minDistance, maxDistance },
+    style: styleOf({ pref }), pref, body: bodyOf(sex, r), wave: normal(r),
   };
 }
 
@@ -51,8 +52,8 @@ function makeLegend(l: Legend, year: number, r: R): Horse {
   const fixedAge = PHASE_AGE[l.phases[l.phases.length - 1]!]!;
   return {
     ...blank(), id: l.id, name: l.name, kind: "legend", sex: l.sex, birthYear: year - fixedAge, fixedAge,
-    peak: makeStats(l.level, l.min, l.max, r, C.legendSd, l.dirt >= C.fit), growth: "normal",
-    traits: { gate: 0, temper: 0, nimble: 0, hand: 0, wet: 0, pack: 0 },
+    peak: makeStats(l.level, l.min, l.max, r, C.legendSd, l.dirt >= C.fit), growth: "普通",
+    traits: [], health: CONFIG.health.mean, healthYoung: CONFIG.health.mean, style: styleOf(l),
     aptitude: { turf: l.turf, dirt: l.dirt, minDistance: l.min, maxDistance: l.max },
     pref: l.pref, ...(l.flex && { flex: l.flex }), body: bodyOf(l.sex, r), wave: normal(r), noAccident: l.accident === "never",
   };
@@ -70,7 +71,7 @@ export function makeRivals(seed: number, year = 1): Horse[] {
 
 /** 愛馬のいない世界。1年目の1週から始まる */
 export function makeWorld(seed: number): World {
-  return { version: 1, seed, year: 1, week: 1, phase: "prep", horses: Object.fromEntries(makeRivals(seed).map(h => [h.id, h])), owners: [], races: [], bias: {}, marks: {}, bets: {}, answered: [], log: [], condition: [] };
+  return { version: 2, seed, year: 1, week: 1, phase: "prep", horses: Object.fromEntries(makeRivals(seed).map(h => [h.id, h])), owners: [], races: [], bias: {}, answered: [], log: [], condition: [] };
 }
 
 /** 年を1つ進めて1週に戻し、9歳になる架空馬を引退させて2歳馬を足す */

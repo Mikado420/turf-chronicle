@@ -1,9 +1,9 @@
 // 予想の画面。残り時間と取消の知らせもここで持つ
 import { useEffect, useMemo, useState } from "react";
-import { CONFIG } from "../config";
 import { betLimit } from "../core/money";
 import type { Bet } from "../core/types";
 import { STYLES, type World } from "../game/types";
+import { ownerAt, prepSec } from "../game/owner";
 import { waiting } from "../game/stable";
 import { weekView } from "../game/view";
 import { nextMark, sum } from "./bets";
@@ -21,11 +21,12 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   const views = useMemo(() => weekView(world), [world]);
   const [tab, setTab] = useState(start.race ?? Math.max(0, views.length - 1));
   const [side, setSide] = useState<Side>(start.detail !== undefined ? { kind: "detail", n: start.detail } : { kind: "buy" });
-  const [deadline] = useState(() => Date.now() + (start.left ?? CONFIG.popup.prepSec) * 1000);
-  const [left, setLeft] = useState(start.left ?? CONFIG.popup.prepSec);
+  const me = ownerAt(world);
+  const [left, setLeft] = useState(() => start.left ?? prepSec(world));
+  const [deadline] = useState(() => Date.now() + left * 1000);
   const [returned, setReturned] = useState<Record<string, Bet[]>>({});
   // 愛馬の画面は上に重ねる。馬がいなければ牧場から始める
-  const [page, setPage] = useState<Page | null>(() => start.page ?? (Object.values(world.horses).some(h => h.ownerId === world.owners[0]!.id && !h.retired) ? null : { view: "ranch" }));
+  const [page, setPage] = useState<Page | null>(() => start.page ?? (Object.values(world.horses).some(h => h.ownerId === me.id && !h.retired) ? null : { view: "ranch" }));
   useEffect(() => {
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
@@ -39,15 +40,15 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
   useEffect(() => {
     world.races.forEach((w, i) => {
       if (!told(i)) return;
-      const bets = world.bets[w.race.id] ?? [], back = bets.filter(b => b.horses.some(h => w.scratched.includes(h)));
+      const bets = me.bets[w.race.id] ?? [], back = bets.filter(b => b.horses.some(h => w.scratched.includes(h)));
       if (!back.length) return;
       setReturned(r => ({ ...r, [w.race.id]: [...(r[w.race.id] ?? []), ...back] }));
       dispatch({ type: "bet", raceId: w.race.id, bets: bets.filter(b => !back.includes(b)) });
     });
-  }, [toldKey, world.bets]);
+  }, [toldKey, me.bets]);
   useEffect(() => { if (told(tab)) setSide({ kind: "scratch" }); else if (side.kind === "scratch") setSide({ kind: "buy" }); }, [toldKey, tab]);
 
-  const me = world.owners[0]!, year = Math.round((weekSec * 52) / 60);
+  const year = Math.round((weekSec * 52) / 60);
   const stable = page && <div className="over"><Stable world={world} page={page} left={left} onPage={setPage} /></div>;
   const bar = (
     <div className="A" style={{ height: 36, gap: 12 }}>
@@ -72,8 +73,8 @@ export function Forecast({ world, weekSec, start = {} }: { world: World; weekSec
     const out = notice && week.scratched.includes(i), od = notice ? week.oddsAfterScratch : undefined;
     return { ...e, out, ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }) };
   });
-  const id = view.race.id, marks = world.marks[id] ?? {}, bets = world.bets[id] ?? [];
-  const limit = betLimit(me.medals) - sum(Object.entries(world.bets).filter(([k]) => k !== id).flatMap(([, v]) => v));
+  const id = view.race.id, marks = me.marks[id] ?? {}, bets = me.bets[id] ?? [];
+  const limit = betLimit(me.medals) - sum(Object.entries(me.bets).filter(([k]) => k !== id).flatMap(([, v]) => v));
   const race = view.race, styles = STYLES.map(s => ({ s, k: entries.filter(e => !e.out && e.horse.style === s).length })).filter(x => x.k || ["逃げ", "先行", "差し", "追込"].includes(x.s)).map(x => `${x.s}${x.k}`);
   const picked = side.kind === "detail" ? entries[side.n] : undefined;
   return (

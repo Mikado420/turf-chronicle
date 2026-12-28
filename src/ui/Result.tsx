@@ -1,5 +1,6 @@
 // 結果。左に今週の収支、右にレースごとの3着まで
 import { useMemo, useState } from "react";
+import { ownerAt } from "../game/owner";
 import { isLastWeek } from "../game/game";
 import type { Mood, World } from "../game/types";
 import { weekView } from "../game/view";
@@ -15,7 +16,7 @@ export function Result({ world, start = {} }: { world: World; start?: ResultStar
   const [open, setOpen] = useState<number | null>(start.race ?? null);
   const [mood, setMood] = useState<Mood>();
   const ask = isLastWeek(world);
-  const ledger = world.ledger!, me = world.owners[0]!;
+  const me = ownerAt(world), ledger = me.ledger!;
   const bets = ledger.bets.flatMap(b => b.settled);
   const prizes = ledger.prize.filter(p => world.horses[p.horseId]?.ownerId === me.id);
   const total = ledger.after - ledger.before;

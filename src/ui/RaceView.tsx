@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "./race.css";
 import { monthOf } from "../core/calendar";
 import type { Bet } from "../core/types";
+import { ownerAt } from "../game/owner";
 import type { World, WeekRace } from "../game/types";
 import { captions } from "../game/captions";
 import { positions, replay, segments, smooth, stoppedAt, type Replay } from "../game/replay";
@@ -34,7 +35,7 @@ export function RaceView({ world, start = {} }: { world: World; start?: RaceStar
   useEffect(() => { if (!queue.length) finish(); }, []);
   const i = queue[k];
   if (i === undefined) return null;
-  return <One key={i} world={world} week={world.races[i]!} view={views[i]!} bets={world.bets[world.races[i]!.race.id] ?? []} used={used.current} at={start.at} first={start.cam} skip={finish} on3d={on3d} turn={(v, save) => { setOn3d(v); if (save) keep3d(v); }} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
+  return <One key={i} world={world} week={world.races[i]!} view={views[i]!} bets={ownerAt(world).bets[world.races[i]!.race.id] ?? []} used={used.current} at={start.at} first={start.cam} skip={finish} on3d={on3d} turn={(v, save) => { setOn3d(v); if (save) keep3d(v); }} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
 }
 
 type Pick = "auto" | "me" | "jk" | "sky";
@@ -58,7 +59,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
   const mine0 = view.entries.findIndex(e => e.horse.mine);
   const cues = useMemo(() => captions(r, week.seed, { name, race: week.race.name, mine: mine0 < 0 ? undefined : mine0 }, used), [r]);
   const dots = useMemo(() => view.entries.map(e => ({ n: e.n, frame: frame(e.n, size), mine: e.horse.mine })), [view]);
-  const silks = useMemo(() => view.entries.map(e => silkOf(e, world.owners[0])), [view]);
+  const silks = useMemo(() => view.entries.map(e => silkOf(e, ownerAt(world))), [view]);
   const parts = useMemo(() => segments(r, week.watch === "full" ? "full" : "digest"), [r]);
   const [t, setT] = useState(at ?? (on3d ? -WAIT : 0)); // 文字の更新は1秒に10回まで
   const [over, setOver] = useState(false);
@@ -108,7 +109,7 @@ function One({ world, week, view, bets, used, at, first, on3d, turn, next, skip 
     stage3d().then(s => {
       if (!live) return;
       st = s; s.onLost = s.onSlow = () => turn(false, false); // 描けなくなったとき、いちばん粗くしても遅いときは2Dにする
-      s.setRace({ race: view.race, month: monthOf(view.race), going: view.going, horses: view.entries.map((e, i) => (r.alive.includes(i) ? stageHorse(e, size, world.owners[0]) : null)), sel });
+      s.setRace({ race: view.race, month: monthOf(view.race), going: view.going, horses: view.entries.map((e, i) => (r.alive.includes(i) ? stageHorse(e, size, ownerAt(world)) : null)), sel });
       s.canvas.className = "film"; film.current!.replaceChildren(s.canvas);
       const px = () => (film.current!.getBoundingClientRect().width / CANVAS.w) * devicePixelRatio;
       s.setPixels(px()); s.warm(look(clock.current));

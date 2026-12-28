@@ -1,6 +1,7 @@
 // 愛馬の画面。上の帯、愛馬・次走選び・詳細・牧場の切り替え
 import { useState } from "react";
 import type { Policy } from "../core/types";
+import { ownerAt, slotsOf } from "../game/owner";
 import { isFirstWeek } from "../game/game";
 import { needsAnswer, nextRows, planned, waiting } from "../game/stable";
 import type { HorseView, World } from "../game/types";
@@ -23,7 +24,7 @@ export const Badge = ({ n }: { n: number }) => (n ? <i className="bdg" style={{ 
 const POLICIES: [Policy, string][] = [["speed", "スピード"], ["stamina", "スタミナ"], ["slow", "じっくり"], ["aim", "次走に合わせる"]];
 
 export function Stable({ world, page, left, onPage }: { world: World; page: Page; left: number; onPage: (p: Page | null) => void }) {
-  const horses = stableView(world), me = world.owners[0]!;
+  const horses = stableView(world), me = ownerAt(world);
   const horse = horses.find(h => h.id === page.horseId) ?? horses.find(h => needsAnswer(world, h.id)) ?? horses[0];
   const view = horse ? page.view : "ranch";
   const bar = (
@@ -59,7 +60,7 @@ export function Stable({ world, page, left, onPage }: { world: World; page: Page
               </div>
             );
           })}
-          {horses.length < me.slots && <button className="btn wh" style={{ width: 160, height: 28, margin: "10px auto", fontSize: 12 }} onClick={() => open("ranch")}>牧場から迎える</button>}
+          {horses.length < slotsOf(me) && <button className="btn wh" style={{ width: 160, height: 28, margin: "10px auto", fontSize: 12 }} onClick={() => open("ranch")}>牧場から迎える</button>}
         </div>
         <Report key={horse.id} world={world} horse={horse} onPick={() => open("pick")} />
       </div>

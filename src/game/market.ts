@@ -3,7 +3,7 @@ import { CONFIG } from "../config";
 import lines from "../data/lines.json";
 import names from "../data/names.json";
 import { monthOf, racesOfWeek } from "../core/calendar";
-import { levelForPrice } from "../core/horse";
+import { growthLine, levelForPrice } from "../core/horse";
 import { normal } from "../core/sim";
 import { makeFictional } from "./rivals";
 import { absWeek, seeded } from "./seed";
@@ -26,10 +26,10 @@ export function refreshMarket(world: World, owner: Owner, first = false): void {
     const price = Math.round(Math.min(i === 0 && empty ? min : max, noisy) / 10) * 10;
     horse.kind = "player";
     if (won) {
-      horse.growth = "early";
+      horse.growth = "早熟";
       horse.records = [{ raceId: "maiden-t1600", name: "未勝利", grade: "maiden", year: world.year, week: Math.max(1, world.week - 1), surface: horse.aptitude.turf === 1 ? "turf" : "dirt", distance: horse.aptitude.minDistance + CONFIG.rivals.reach, place: 1, status: "ok", margin: 0, corners: [], last3f: 0, last3fRank: 1 }];
     }
-    const comment = lines.growth[horse.growth] as string | string[];
+    const comment = lines.growth[growthLine(horse.growth)] as string | string[];
     return { horse, price, sire: names.sire[Math.floor(r() * names.sire.length)]!, comment: Array.isArray(comment) ? comment[Math.floor(r() * comment.length)]! : comment };
   });
 }

@@ -1,9 +1,10 @@
 // 数値はすべてここ。根拠は docs/spec/05・06・10 と docs/資料-*.md。変えたら NOTES.md に前後の結果を書く
 export const CONFIG = {
-  medal: { start: 3000, weekly: 50, floor: 500, minBet: 10, betRate: 0.5, keepPerMonth: 70, cut: 0.2 },
+  medal: { start: 3000, weekly: 50, floor: 500, minBet: 10, betRate: 0.5, keepPerMonth: 70, cut: 0.15 },
   prizeShare: [1, 0.4, 0.25, 0.15, 0.1], // 1〜5着
-  popup: { keepResultSec: 60, prepSec: 150, voteSec: 10 },
-  stable: { slots: 1, second: "重賞の初勝利", third: "GⅠ・JpnⅠの初勝利", max: 3 },
+  popup: { prepOwnSec: 300, prepSec: 150, voteSec: 10 }, // prepOwnSec=愛馬が出る週の準備の上限
+  pace: { yearHours: 5 }, // 1年の目安
+  stable: { slotAt: [1000, 5000, 15000, 35000, 70000], mares: 6, skills: 20, facilityMax: 2 }, // slotAt=受け取った賞金の合計がここに届くと、走らせる馬が2頭→6頭に増える
   odds: { samples: 300 },
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均
@@ -11,7 +12,16 @@ export const CONFIG = {
   youngAdjust: [[3, -11], [3.42, -6], [3.8, -3]] as [number, number][], // [年齢未満, 平均の補正]
   letters: [[78, "A"], [73, "B"], [68, "C"], [62, "D"], [56, "E"], [50, "F"], [-99, "G"]] as [number, string][],
   ratingSteps: [[6, 1], [3, 2], [0, 3]] as [number, number][], // [出走数以上, 評価の幅（段階）]
-  growth: { types: { early: [0.3, 3.8], normal: [0.55, 4.8], late: [0.15, 5.8] } as Record<string, [number, number]>, debut: 2.45, drop: 13, pow: 1.4, decline: 1.5, trainMax: 4, trainFit: 0.2, trainMiss: 0.05, trainTired: 60 },
+  growth: { types: { // share=割合、peak=強くなりきる年齢、plain・long=[強い時期の年数, そのあと1年で落ちる点]（long は成長力あり）
+      早熟: { share: 0.1, peak: 3.3, plain: [0.3, 3], long: [1.3, 1.7] }, 早め: { share: 0.2, peak: 3.8, plain: [0.6, 2.4], long: [1.8, 1.4] }, 普通: { share: 0.45, peak: 4.3, plain: [0.9, 2], long: [2.2, 1.2] },
+      遅め: { share: 0.17, peak: 5.1, plain: [0.8, 1.9], long: [2.2, 1.1] }, 晩成: { share: 0.08, peak: 6, plain: [0.8, 1.7], long: [2, 1] },
+    } as Record<string, { share: number; peak: number; plain: [number, number]; long: [number, number] }>, longShare: 0.3, debut: 2.45, drop: 13, pow: 1.4, trainMax: 4, trainFit: 0.2, trainMiss: 0.05, trainTired: 60 },
+  health: { mean: 73, sd: 7 }, // 体質（80〜とても丈夫、74〜丈夫、66〜ふつう、60〜弱い）
+  temper: { 素直: 0.2, ふつう: 0.45, 前向き: 0.17, 激しい: 0.09, 気分屋: 0.09 } as Record<string, number>,
+  traits: { max: 5, innate: [0.4, 0.4, 0.2] }, // innate=生まれつき0・1・2つの割合
+  traitForce: { ロケットスタート: { gate: 1.5 }, 出遅れ癖: { gate: -1.5 }, 馬群を割る: { thread: 1 }, 馬群が苦手: { pack: -1.5 }, もたれ癖: { lean: 1 } } as Record<string, Record<string, number>>, // レースの計算での効き目
+  temperForce: { 素直: { temper: -1 }, ふつう: {}, 前向き: { temper: 1.2 }, 気分屋: { mood: 0.5 }, 激しい: { temper: 1.2, mood: 0.5 } } as Record<string, Record<string, number>>,
+  styles: { 大逃げ: [4], 逃げ: [3], 自在先行: [2, 1], 先行: [2], 自在: [1.5, 2], 自在差し: [1, 1], 差し: [1], 追込: [0] } as Record<string, [number, number?]>, // [pref, flex]
   wave: { keep: 0.6, aim: 0.4 }, // 調子の波（標準偏差1）。aim=次走に合わせる
   fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, policy: { speed: 2, stamina: 2, slow: -1, aim: 1 } as Record<string, number>, idle: -3, idleGap: 5, start: 30, warn: 50 },
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, after: { fall: [.6, .25, .12, .03], stop: [0, .35, .45, .2] }, longRest: [13, 40], retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
