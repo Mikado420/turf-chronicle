@@ -1,4 +1,4 @@
-// 今の倍率の表（友達の賭けで少し動いたもの）と、3連単の倍率の足し込み
+// 今の倍率の表（大きな賭けが集まった組だけ下げたもの）と、3連単の倍率の足し込み
 import { withFriends } from "../core/money";
 import { trifectaOdds } from "./entries";
 import type { OddsTable, WeekRace, World } from "./types";

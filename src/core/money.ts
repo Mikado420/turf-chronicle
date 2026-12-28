@@ -18,18 +18,19 @@ export function oddsOf(od: PayTable, type: BetType, horses: number[]): number {
   const t = od[type];
   return (typeof t === "function" ? (t as (...h: number[]) => number)(...horses) : t?.[comboKey(type, horses)]) ?? 0;
 }
-/** 友達の賭けを足した倍率の表。ほかの客が大勢いるので少ししか動かず、幅は元の倍率の上下 move まで */
+/** 全員の賭けを足した倍率の表。同じ組への合計が still 枚を超えた組だけ、超えた分に比例して下がる（full 枚以上で move 下がって止まる）。ほかの組は変えない */
 export function withFriends<T extends PayTable>(od: T, bets: Bet[]): T {
-  if (!bets.length) return od;
-  const { crowd, move } = C.odds, next = { ...od };
+  const { still, full, move } = C.odds, next = { ...od }, sum = new Map<string, number>();
+  for (const b of bets) { const k = `${b.type}:${comboKey(b.type, b.horses)}`; sum.set(k, (sum.get(k) ?? 0) + b.amount); }
+  const heavy = [...sum].filter(([, on]) => on > still).map(([k]) => k);
+  if (!heavy.length) return od;
   for (const type of Object.keys(BET_TYPES) as BetType[]) {
-    const mine = bets.filter(b => b.type === type), all = mine.reduce((a, b) => a + b.amount, 0);
-    if (!all) continue;
+    if (!heavy.some(k => k.startsWith(`${type}:`))) continue;
     const at = (o: number, key: string) => {
-      if (!o) return o;
-      const on = mine.filter(b => comboKey(type, b.horses) === key).reduce((a, b) => a + b.amount, 0);
-      const x = Math.min(o * (1 + move), Math.max(o * (1 - move), (o * (crowd + all)) / (crowd + on * o)));
-      return Math.max(1.1, Math.floor(x * 10 + 1e-6) / 10);
+      const on = sum.get(`${type}:${key}`) ?? 0;
+      if (!o || on <= still) return o;
+      const down = move * Math.min(1, (on - still) / (full - still));
+      return Math.max(1.1, Math.ceil(o * (1 - down) * 10 - 1e-6) / 10); // 0.1 刻み。move より多く下げないよう切り上げる
     };
     if (type === "win" || type === "place") next[type] = od[type].map((o, i) => at(o, String(i)));
     else { const t = od[type]; if (t && typeof t !== "function") Object.assign(next, { [type]: Object.fromEntries(Object.entries(t).map(([k, o]) => [k, at(o, k)])) }); }

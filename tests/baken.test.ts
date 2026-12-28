@@ -62,13 +62,29 @@ describe("同着は当たりの組の数で分ける", () => {
   });
 });
 
-it("友達の賭けで動く幅は上限まで。賭けが無ければ同じ表", () => {
-  expect(withFriends(od, [])).toBe(od);
-  const moved = withFriends(od, [{ type: "win", horses: [0], amount: 10_000_000 }]);
-  expect(moved.win[0]).toBeGreaterThanOrEqual(20 * (1 - CONFIG.odds.move));
-  expect(moved.win[0]).toBeLessThan(20);
-  expect(moved.win[1]).toBeGreaterThan(20);
-  expect(moved.win[1]).toBeLessThanOrEqual(20 * (1 + CONFIG.odds.move));
+describe("友達の賭けで倍率が動くのは、同じ組に1万枚を超えて集まったときだけ", () => {
+  const base: PayTable = { ...od, trifecta: { ...(od.trifecta as Record<string, number>), "0-1-2": 500 } };
+  const bet = (amount: number, type: BetType = "trifecta", horses = [0, 1, 2]) => ({ type, horses, amount });
+  const at = (amount: number) => (withFriends(base, [bet(amount)]).trifecta as Record<string, number>)["0-1-2"];
+  it("500倍の組に100枚でも1万枚でも動かない", () => {
+    expect(withFriends(base, [])).toBe(base);
+    expect(withFriends(base, [bet(100)])).toEqual(base);
+    expect(withFriends(base, [bet(10_000)])).toEqual(base);
+  });
+  it("超えた分に比例して下がり、10万枚で10%下がって止まる", () => {
+    expect(at(55_000)).toBe(475);
+    expect(at(100_000)).toBe(450);
+    expect(at(10_000_000)).toBe(450);
+  });
+  it("全員の合計で数え、順を問わない賭け方は同じ組にまとめる", () => {
+    expect(withFriends(base, [bet(5_000), bet(5_000)])).toEqual(base);
+    expect(withFriends(base, [bet(50_000, "quinella", [0, 1]), bet(50_000, "quinella", [1, 0])]).quinella["0-1"]).toBe(18);
+  });
+  it.each(TYPES)("%s：下がるのは買われた組だけ。下がる割合は倍率によらない", type => {
+    const horses = [0, 1, 2].slice(0, BET_TYPES[type].size), key = comboKey(type, horses);
+    const moved = withFriends(od, [bet(100_000, type, horses)]);
+    expect(moved).toEqual({ ...od, [type]: Object.assign(Array.isArray(od[type]) ? [...od[type]] : { ...od[type] }, { [key]: 18 }) });
+  });
 });
 
 const runners = (n: number, r: () => number): Runner[] => Array.from({ length: n }, (_, i) => ({
