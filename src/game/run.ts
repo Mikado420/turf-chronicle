@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { rank } from "../core/calendar";
-import { afterRun, afterStop, injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
+import { afterRun, afterStop, injuryAfterRace, stepWeek, stopRisk } from "../core/horse";
 import { exactAge, tire, type Effort } from "../core/ikusei";
 import { injure, kegaAfterRun, kegaAfterStop, wake } from "../core/kega";
 import { placesOf, prize } from "../core/money";
@@ -9,6 +9,9 @@ import type { Note, Race, RunRecord } from "../core/types";
 import { planWeek } from "./entries";
 import { closeKoyomi } from "./koyomi";
 import { newYear } from "./rivals";
+import { award } from "./imyo";
+import { details } from "./seiseki";
+import { runnerOf } from "./tokusei";
 import { fated, isRelive, remember, settled } from "./saigen";
 import { absWeek, seeded } from "./seed";
 import { wakePause } from "./sewa";
@@ -28,7 +31,7 @@ export function marginText(sec: number): string {
 export function runRace(w: WeekRace, world: World): RaceResult {
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const horses = alive.map(i => world.horses[w.entries[i]!.horseId]!);
-  const runners = horses.map((h, k) => toRunner(h, w.race, world.year, world.week, w.entries[alive[k]!]!.weight));
+  const runners = horses.map((_, k) => runnerOf(world, w, alive[k]!));
   const risk = horses.map(stopRisk);
   const again = isRelive(w, world), input = again ? fated(w, world, alive, runners, risk) : { runners, risk };
   w.input = structuredClone(input);
@@ -61,6 +64,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
   const { race } = w, abs = absWeek(world), r = seeded(w.seed, "finish"), I = CONFIG.injury;
   const best = Math.min(...result.order.filter(i => result.place[i] === 1).map(i => result.time[i]!));
   const gap = result.place.filter(p => p === 1).length > 1 ? 0 : Math.min(...result.order.filter(i => (result.place[i] ?? 0) > 1).map(i => result.time[i]!)) - best; // 勝ち馬と、次の馬の秒差
+  const more = details(w, world, result, gap);
   w.entries.forEach((e, i) => {
     const h = world.horses[e.horseId]!, out = w.scratched.includes(i) ? "scratch" : w.excluded.includes(i) ? "exclude" : null;
     const status: RunRecord["status"] = out ?? result.status[i]!, place = result.place[i]!;
@@ -68,7 +72,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
     h.records.push({
       raceId: race.id, name: race.name, grade: race.grade, year: world.year, week: world.week, surface: race.surface, distance: race.distance, place, status,
       margin: place ? Math.max(0, result.time[i]! - best) : 0, corners: result.corners[i]!, last3f: result.last3f[i]!, last3fRank: result.last3fRank[i]!,
-      ...(status === "ok" && note && { note }),
+      ...(status === "ok" && note && { note }), ...more[i],
     });
     h.rights = h.rights.filter(x => x !== race.id);
     if (h.nextRace === race.id) delete h.nextRace;
@@ -97,6 +101,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
       if (race.trial && place <= race.trial.top && !h.rights.includes(race.trial.race)) h.rights.push(race.trial.race);
     }
   });
+  for (const e of w.entries) award(world, world.horses[e.horseId]!); // 異名は、賞金とケガまで入れてから
 }
 /** 降着になった馬＝不利を与えた側 */
 const demotedHorse = (x: RaceResult) => x.inquiry!.by;

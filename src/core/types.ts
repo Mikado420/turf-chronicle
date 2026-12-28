@@ -22,7 +22,9 @@ export interface Pedigree { id: string; name: string; sire: Pedigree | null; dam
 export type Stats = Record<StatKey, number>;
 export interface Race { id: string; name: string; grade: string; week: number; label: string; course: string; surface: Surface; track: string; distance: number; direction: string; max: number; age: string; sex: "any" | "female" | "maleFemale"; weight: "allowance" | "age" | "fixed" | "handicap"; prize1: number; trial?: { race: string; top: number } }
 export type Note = "late" | "boxed" | "bump" | "hampered" | "shoe" | "bleed" | "fib" | "demoted";
-export interface RunRecord { raceId: string; name: string; grade: string; year: number; week: number; surface: Surface; distance: number; place: number | null; status: "ok" | "stop" | "fall" | "exclude" | "scratch"; margin: number; corners: number[]; last3f: number; last3fRank: number; note?: Note }
+export interface RunRecord extends RunMore { raceId: string; name: string; grade: string; year: number; week: number; surface: Surface; distance: number; place: number | null; status: "ok" | "stop" | "fall" | "exclude" | "scratch"; margin: number; corners: number[]; last3f: number; last3fRank: number; note?: Note }
+/** 画面に見える、くわしいこと（異名と特性の条件に使う）。course 競馬場、going 0良〜3不良、field 頭数、waku 枠、beat 勝ったときの2着との差（秒）、winner 勝った馬、over 重賞で負かした馬、top 3着以内にいっしょに入った馬 */
+export interface RunMore { course?: string; going?: number; field?: number; pop?: number; odds?: number; waku?: number; body?: number; beat?: number; notes?: Note[]; tie?: boolean; record?: boolean; oonige?: boolean; top?: string[]; winner?: string; over?: string[]; stars?: boolean; fav?: boolean; triple?: boolean }
 export interface Horse {
   id: string; name: string; kind: "player" | "legend" | "fictional"; ownerId?: string; sex: Sex;
   birthYear: number;              // 年齢 = 今の年 - birthYear
@@ -45,5 +47,6 @@ export interface Horse {
   // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週
   drill?: Partial<Stats>; hurt?: { type: string; weeks: number; healed?: number }; leg?: { type: string; from: number }; tendon?: boolean; boost?: number; tune?: number; skillWeek?: number; asked?: number; road?: Road;
   price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean;
+  serious?: number[]; // 重いケガをした週（通しの週）
 }
 export interface Bet { type: "win" | "place" | "quinella"; horses: number[]; amount: number } // horses は 0 からの番号

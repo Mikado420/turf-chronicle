@@ -19,6 +19,9 @@ export const CONFIG = {
   temper: { 素直: 0.2, ふつう: 0.45, 前向き: 0.17, 激しい: 0.09, 気分屋: 0.09 } as Record<string, number>,
   traits: { max: 5, innate: [0.4, 0.4, 0.2] }, // innate=生まれつき0・1・2つの割合
   traitForce: { ロケットスタート: { gate: 1.5 }, 出遅れ癖: { gate: -1.5 }, 馬群を割る: { thread: 1 }, 馬群が苦手: { pack: -1.5 }, もたれ癖: { lean: 1 } } as Record<string, Record<string, number>>, // レースの計算での効き目
+  // 特性。stat=条件が合うときに5つの能力へ足し引きする点、small=効き目の小さい特性、rest=「休み明け」になる週、wave=大駆け・堅実派が調子の波に掛ける数、inherit=親から受けつぐ割合（miracle=奇跡の血量のとき）
+  tokusei: { stat: 1.2, small: 0.6, rest: 10, wave: { 大駆け: 1.5, 堅実派: 0.5 } as Record<string, number>, inherit: { good: 0.25, bad: 0.15, miracle: 2 }, badRate: 0.5,
+    left: ["東京", "中京", "新潟", "盛岡", "川崎", "船橋", "浦和"], tight: ["福島", "小倉", "函館", "札幌", "川崎", "浦和", "園田", "名古屋", "佐賀", "高知", "金沢"], main: ["東京", "中山", "京都", "阪神"], winter: [12, 1, 2], summer: [6, 7, 8] },
   temperForce: { 素直: { temper: -1 }, ふつう: {}, 前向き: { temper: 1.2 }, 気分屋: { mood: 0.5 }, 激しい: { temper: 1.2, mood: 0.5 } } as Record<string, Record<string, number>>,
   styles: { 大逃げ: [4], 逃げ: [3], 自在先行: [2, 1], 先行: [2], 自在: [1.5, 2], 自在差し: [1, 1], 差し: [1], 追込: [0] } as Record<string, [number, number?]>, // [pref, flex]
   wave: { keep: 0.6, aim: 0.4 }, // 調子の波（標準偏差1）。aim=次走に合わせる

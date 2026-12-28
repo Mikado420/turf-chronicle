@@ -7,6 +7,7 @@ import { prize, settle, weekStart } from "../core/money";
 import type { Horse, Race, TraitKey } from "../core/types";
 import { MEIBA } from "./data";
 import { computeOdds, planWeek } from "./entries";
+import { award } from "./imyo";
 import { closeKoyomi, monthAt } from "./koyomi";
 export { monthAt };
 import { refreshMarket } from "./market";
@@ -18,6 +19,7 @@ import { finishRace, runRace, stepWorld } from "./run";
 import { absWeek, seeded } from "./seed";
 import { ageNow, giveRoad } from "./sewa";
 import { winSkills } from "./skill";
+import { learnTokusei } from "./tokusei";
 import type { WeekRace, World } from "./types";
 
 export const players = (world: World): Horse[] => world.owners.flatMap(o => mine(world, o));
@@ -57,6 +59,7 @@ export function startWeek(world: World, allowance = true): void {
 function leave(world: World, h: Horse): void {
   h.retired = true;
   giveRoad(world, h);
+  award(world, h);
   (world.pending ??= []).push({ horseId: h.id, kind: "retire" });
 }
 
@@ -84,12 +87,13 @@ function learnTraits(world: World, h: Horse, w: WeekRace): void {
 }
 
 function runAndFinish(world: World, w: WeekRace): void {
+  if (w.entries.some(e => world.horses[e.horseId]!.kind === "player")) withOdds(world, w); // 愛馬の人気を成績に残す
   const result = w.result ?? runRace(w, world);
   finishRace(w, world, result);
   w.entries.forEach((e, i) => {
     const h = world.horses[e.horseId]!;
     if (h.kind !== "player" || !h.ownerId) return;
-    if (!w.scratched.includes(i) && !w.excluded.includes(i)) learnTraits(world, h, w);
+    if (!w.scratched.includes(i) && !w.excluded.includes(i)) { learnTraits(world, h, w); learnTokusei(world, h); }
     afterRun(world, h, w.race, result.place[i] ?? null);
   });
 }

@@ -16,6 +16,7 @@ export function injure(h: Horse, type: string, abs: number, r: R): Kega {
   if (type === "屈腱炎") h.tendon = true;
   delete h.leg;
   if (retire) h.retired = true;
+  else if (heavy) (h.serious ??= []).push(abs);
   h.hurt = { type, weeks };
   h.restUntil = Math.max(h.restUntil, abs + weeks);
   return { type, weeks, retire };

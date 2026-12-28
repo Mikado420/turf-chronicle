@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { carried, eligible, entryOrder, monthOf, pickGoing, racesOfWeek, rank } from "../core/calendar";
-import { statsNow, toRunner, total } from "../core/horse";
+import { statsNow, total } from "../core/horse";
+import { runnerOf } from "./tokusei";
 import { hasFever } from "../core/kega";
 import { normal, odds, scratches } from "../core/sim";
 import type { Horse, Race } from "../core/types";
@@ -101,7 +102,7 @@ export function planWeek(world: World): WeekRace[] {
 export function computeOdds(w: WeekRace, world: World): { odds: OddsTable; oddsAfterScratch?: OddsTable } {
   const table = (out: number[]): OddsTable => {
     const alive = w.entries.map((_, i) => i).filter(i => !out.includes(i)), n = w.entries.length;
-    const runners = alive.map(i => toRunner(world.horses[w.entries[i]!.horseId]!, w.race, world.year, world.week, w.entries[i]!.weight));
+    const runners = alive.map(i => runnerOf(world, w, i));
     const o = odds(runners, { ...w.race, going: w.going }, mix(w.seed, "odds"), { samples: CONFIG.odds.samples, bias: alive.map(i => world.bias[w.entries[i]!.horseId] ?? 0) });
     const spread = (v: number[]) => { const a: number[] = Array(n).fill(0); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
     const pop = alive.map((_, k) => k).sort((a, b) => o.win[a]! - o.win[b]! || a - b), ranks: number[] = [];

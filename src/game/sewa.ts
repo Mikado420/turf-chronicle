@@ -4,6 +4,7 @@ import { rank } from "../core/calendar";
 import { healthNow, healthStep, tsukareStep } from "../core/ikusei";
 import type { Horse, Road } from "../core/types";
 import { computeOdds } from "./entries";
+import { award } from "./imyo";
 import { monthAt } from "./koyomi";
 import { say, SODAN } from "./kotoba";
 import { absWeek } from "./seed";
@@ -116,4 +117,5 @@ export function retire(world: World, h: Horse, road?: Road): void {
   if (h.paused) resume(h, absWeek(world));
   h.retired = true;
   giveRoad(world, h, road);
+  award(world, h);
 }

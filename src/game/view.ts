@@ -1,5 +1,5 @@
 // 画面に渡す形。隠す値（能力、個性、調子、疲れ、成長）はここで言葉と評価に変える
-import coats from "../data/coats.json";
+import { coatOf } from "./keiro";
 import lines from "../data/lines.json";
 import names from "../data/names.json";
 import { raceById, wins } from "../core/calendar";
@@ -13,11 +13,7 @@ import { ageNow, clockOf, roadsOf, sodanOf } from "./sewa";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
-const COAT_RATE: [string, number][] = [["鹿毛", 0.47], ["栗毛", 0.72], ["黒鹿毛", 0.86], ["青鹿毛", 0.915], ["青毛", 0.925], ["栃栗毛", 0.93], ["芦毛", 1]];
-export function coatOf(h: Horse): string {
-  const u = (mix(h.id, "coat") % 10007) / 10007;
-  return (h.kind === "legend" && (coats as Record<string, string>)[h.name]) || COAT_RATE.find(c => u < c[1])![0];
-}
+export { coatOf };
 
 type Text = string | string[];
 const pick = (v: Text, ...seed: (string | number)[]): string => (Array.isArray(v) ? v[(mix(...seed) >>> 0) % v.length]! : v);

@@ -4,6 +4,7 @@ import { monthOf, raceById, RACES, racesOfWeek } from "../core/calendar";
 import type { Horse, RunRecord } from "../core/types";
 import nitteiData from "../data/nittei.json";
 import { MEIBA, toHorse, type Meiba, type Saigen, type SaigenHorse, type Senreki, type yearLoader } from "./data";
+import { award } from "./imyo";
 import { absWeek } from "./seed";
 import type { World } from "./types";
 
@@ -77,7 +78,11 @@ function statusOf(v: Row[number] | undefined): Pick<RunRecord, "place" | "status
 /** 史実の1走。raceId は空にして、ゲームで走ったレースと分ける */
 function recordOf(row: Row, year: number, week: number): RunRecord {
   const num = (i: number) => (Number.isFinite(Number(row[i])) ? Number(row[i]) : 0);
-  return { raceId: "", name: text(row[4]), grade: gradeOf(row[5]), year, week, surface: text(row[6]).includes("ダ") ? "dirt" : "turf", distance: num(7), ...statusOf(row[11]), margin: Math.max(0, num(12)), corners: [], last3f: num(14), last3fRank: 0 };
+  const place = text(row[3]), going = ["良", "稍", "重", "不"].findIndex(g => text(row[8]).startsWith(g)), status = statusOf(row[11]);
+  return {
+    raceId: "", name: text(row[4]), grade: gradeOf(row[5]), year, week, surface: text(row[6]).includes("ダ") ? "dirt" : "turf", distance: num(7), ...status, margin: Math.max(0, num(12)), corners: [], last3f: num(14), last3fRank: 0,
+    course: place === "府中" ? "東京" : place, ...(going >= 0 && { going }), ...(num(9) && { field: num(9) }), ...(num(10) && { pop: num(10) }), ...(status.place === 1 && { beat: Math.abs(num(12)) }),
+  };
 }
 const dateOf = (row: Row): number => Number(row[1]) * 100 + Number(row[2]);
 
@@ -165,6 +170,13 @@ function addHorse(plan: Plan, id: string, all: Row[], runs: Run[], from: number,
   if (Math.max(from * +!!runs.length, 0, ...all.map(r => Number(r[0]))) <= from) plan.last.set(id, Math.max(0, ...events.map(e => e.week)));
 }
 
+/** 名馬の生涯の戦績（異名の検査に使う） */
+export function careerOf(m: Meiba): Horse {
+  const rows = file<Senreki>(m.guest ? SHOTAI : senrekiPath(m.born))[m.id] ?? [];
+  const records = [...rows].sort((x, y) => Number(x[0]) - Number(y[0]) || dateOf(x) - dateOf(y)).map(r => recordOf(r, Number(r[0]), weekOf(Number(r[1]), Number(r[2]))));
+  return { ...toHorse(m), records, retired: true };
+}
+
 /** その年に入る名馬。first＝世界の始まり。2周目の1年目も同じ（2〜9歳の全頭と、それまでの戦績） */
 export function arrivals(year: number, first = false): Horse[] {
   return lapsOf(year).flatMap(lap => births(lap.year).filter(b => first || lap.year === K.first || lap.year - b === 2).flatMap(b => {
@@ -181,7 +193,9 @@ function moved(m: Meiba, shift: number, records: RunRecord[], year: number): Hor
   const h = toHorse(m), last = records[records.length - 1];
   h.birthYear += shift;
   if (h.breed) h.breed = { from: h.breed.from + shift, to: h.breed.to && h.breed.to + shift };
-  return { ...h, records, lastRun: last ? absWeek(last) : absWeek({ year, week: 1 }) - 52 };
+  const moved: Horse = { ...h, records, lastRun: last ? absWeek(last) : absWeek({ year, week: 1 }) - 52 };
+  award(undefined, moved);
+  return moved;
 }
 
 /** 週の始め：海外にいる名馬に印を付け、招待馬を日本で走る週だけ入れる */
@@ -211,6 +225,7 @@ export function closeKoyomi(world: World): void {
     const h = world.horses[id];
     if (!h) continue;
     h.records.push({ ...record });
+    award(world, h);
     if (record.status !== "scratch" && record.status !== "exclude") h.lastRun = abs;
     if (abroad && record.place === 1 && record.grade === "G1" && world.owners.length) (world.pending ??= []).push({ horseId: id, kind: "abroad", name: h.name, race: record.name });
   }
