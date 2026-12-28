@@ -11,11 +11,11 @@ import type { World } from "../game/types";
 import { planWeek } from "../game/entries";
 import { assignJockeys } from "../game/hito";
 import { autoYear } from "./auto";
-import type { ForecastStart } from "./Forecast";
+import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
 
-interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean; /** 新しい見た目の準備の画面から開く */ home?: boolean }
+interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
 
 /** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
 function firstWeek(): World {
@@ -105,14 +105,14 @@ export function openScene(name: string): Scene | null {
     const { world, horseId } = stableWeek();
     return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
   }
-  if (name === "準備") return { screen: "game", world: threeHorses(), home: true };
+  if (name === "準備") return { screen: "game", world: threeHorses() };
   if (name === "牧場" || name === "準備-馬なし") {
     const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK });
     planWeek(world);
     world.races.forEach(w => withOdds(world, w));
-    return { screen: "game", world, home: name !== "牧場" };
+    return { screen: "game", world, ...(name === "牧場" && { start: { page: { view: "ranch" } as const } }) };
   }
-  if (!["予想", "予想-買い目", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果", "結果-レース"].includes(name)) return null;
+  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果", "結果-レース"].includes(name)) return null;
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   // 観戦の選択は、見本と同じ4レースの週と、いちばんレースが多い週
   const picked = name === "観戦の選択" ? RACES.find(r => r.grade === "G1" && r.max === 18 && count(r.week) === 4)?.week
@@ -126,7 +126,8 @@ export function openScene(name: string): Scene | null {
   if (name === "予想") return { screen: "game", world, start: { detail: 4 } };
   const bet = (type: "win" | "quinella", horses: number[]) => ({ type, horses, amount: 100 });
   ownerAt(world).bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, third])];
-  if (name === "予想-買い目") return { screen: "game", world };
+  if (name === "予想-買い目") return { screen: "game", world, start: { view: "kaime" } };
+  if (name === "予想-組み合わせ") return { screen: "game", world, start: { view: "kumi" } };
   if (name !== "予想-取消") return afterClose(name, world);
   ownerAt(world).bets[id] = [bet("win", [2]), bet("quinella", [2, own]), bet("quinella", [2, 3])];
   main.scratched = [3];

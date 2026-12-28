@@ -1,0 +1,126 @@
+/* 予想の画面。元は見本の gamen.js の yoso と gamen2.js の kaime・sanren */
+.sc.sc {
+  /* 上の帯 */
+  .y-back { position: absolute; left: 30px; top: 7px; width: 46px; height: 40px; text-align: center; font: 600 34px/36px BC, MP; }
+  .y-tabs { position: absolute; left: 78px; top: 7px; width: 624px; height: 40px; display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+  .y-tabs > span { flex: none; }
+  .bu.y-tab { height: 26px; padding: 0 13px; font-size: 13.5px; color: #d3d9df; }
+  .bu.y-tab.on { height: 32px; color: #14181d; }
+  .y-tab small { font-size: 12px; margin-left: 4px; }
+  .y-time { position: absolute; right: 44px; top: 13px; display: flex; align-items: baseline; gap: 7px; font-size: 12px; }
+  .y-time b { font: 600 24px/1.1 BC, MP; }
+  .y-none { display: block; padding-top: 48px; text-align: center; font-size: 16px; }
+
+  /* 表の見出し */
+  .y-head { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 10px; white-space: nowrap; }
+  .y-head em { font-size: 16px; }
+  .y-head span { font-size: 12px; color: #3c4652; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .y-head b.dirt, .y-run i.dirt { color: #a4511a; }
+  .y-head .b-tag, .y-head .bu span { color: #fff; }
+  .y-only { margin-left: auto; flex: none; position: relative; height: 22px; padding: 0 9px; background: #1d232b; color: #fff; font-size: 12px; border-radius: 3px; }
+  .y-only.on { background: #136b36; }
+  .y-only::after { content: ""; position: absolute; inset: -9px -6px; }
+  .y-th, .y-row { display: grid; grid-template-columns: 26px 34px 132px 60px 78px 78px 78px 1fr; align-items: center; text-align: center; }
+  .y-th { height: 19px; font-size: 12px; color: #fff; background: linear-gradient(#39424d, #262d36); }
+  .y-th .l { text-align: left; padding-left: 4px; }
+  .y-th .run { grid-column: span 3; }
+  .y-rows { height: 273px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+  .y-row { height: 39px; border-bottom: 1px solid #cdd3d9; }
+  .y-row.sel { box-shadow: inset 3px 0 0 #b8161e; }
+  .y-row.hon { background: linear-gradient(90deg, #fbeab4, #fdf6dc); }
+  .y-row.out { background: #dde1e5; color: #3c4652; }
+  .y-row.out .y-name i { color: #9c0f16; }
+  .y-row.out .y-odds small { font-size: 13.5px; }
+  .y-mark { height: 39px; text-align: center; font-size: 15px; color: #6a747f; }
+  .y-mark.on { font-size: 20px; color: #b8161e; }
+  .y-mark.maru { font-size: 14px; }
+  .y-name { height: 39px; min-width: 0; padding-left: 4px; white-space: nowrap; overflow: hidden; }
+  .y-name b { display: block; font-size: 14px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; }
+  .y-name b.mine { color: #0b339d; }
+  .y-name small { display: block; font-size: 12px; line-height: 16px; color: #4a5460; overflow: hidden; text-overflow: ellipsis; }
+  .y-name i { color: #a4511a; }
+  .y-jk { font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .y-run { display: flex; align-items: center; gap: 4px; text-align: left; white-space: nowrap; overflow: hidden; }
+  u.p1, u.p2, u.p3, .y-run u, .y-past u { flex: none; width: 19px; height: 25px; text-align: center; font: 600 17px/25px BC, MP; background: #e1e5e9; color: #171c26; border-radius: 2px; }
+  .y-run u.p1, .y-past u.p1 { background: linear-gradient(#ffe88a, #e3b536); color: #2a1d00; }
+  .y-run u.p2, .y-past u.p2 { background: linear-gradient(#cfe4fb, #8fb8e4); color: #0c2748; }
+  .y-run u.p3, .y-past u.p3 { background: linear-gradient(#ffd2c4, #e79a85); color: #4a1206; }
+  .y-run s { display: block; font-size: 12px; line-height: 16px; }
+  .y-run small { display: block; font: 600 13px/15px BC, MP; }
+  .y-odds { line-height: 1.1; }
+  .y-odds b { display: block; font: 600 20px/22px BC, MP; }
+  .y-odds b.low { color: #b8161e; }
+  .y-odds small { display: block; font-size: 12px; color: #4a5460; }
+
+  /* 右の紙 */
+  .y-side { height: 100%; padding: 9px 10px; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+  .y-side.flex { display: flex; flex-direction: column; overflow: hidden; }
+  .y-who { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .y-who em { font-size: 15px; overflow: hidden; }
+  .y-prof { display: flex; gap: 7px; margin: 6px 0; }
+  .y-prof p { font-size: 12px; line-height: 17.5px; white-space: nowrap; }
+  .y-prof i { color: #a4511a; }
+  .y-past { display: flex; align-items: center; gap: 6px; height: 33px; border-top: 1px solid #d3d8de; font-size: 12px; white-space: nowrap; }
+  .y-past u { width: 18px; height: 22px; font-size: 15px; line-height: 22px; }
+  .y-past > div { flex: 1; min-width: 0; }
+  .y-past p { display: flex; justify-content: space-between; gap: 4px; line-height: 15.5px; }
+  .y-past s { min-width: 0; overflow: hidden; }
+  .y-past small { font: 600 13px/15.5px BC, MP; color: #3c4652; }
+  .y-past small i { font: 700 12px/15px MP; color: #b34700; margin-left: 3px; }
+  .y-past p b { font: 600 15px/15.5px BC, MP; }
+  .y-more { border-top: 1px solid #d3d8de; padding-top: 4px; font-size: 12px; color: #3c4652; white-space: normal; }
+
+  .y-kh { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; }
+  .y-kh em { font-size: 16px; }
+  .y-kh em b { font: 600 19px/1 BC, MP; }
+  .y-kh em i { font-size: 12px; }
+  .y-kh span { font-size: 12px; color: #3c4652; }
+  .y-kh span b { font: 600 15px/1 BC, MP; }
+  .y-tile { flex: none; width: 100%; height: 32px; margin-top: 6px; text-align: center; background: #1d232b; color: #fff; font-size: 14.5px; border-radius: 3px; }
+  .y-tile.sub { height: 30px; margin-top: 2px; background: #4d5966; }
+  .y-amt { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+  .y-amt button { height: 29px; text-align: center; font: 600 17px/1 BC, MP; background: #fdfdfe; border: 1px solid #7b858f; border-radius: 3px; color: #171c26; }
+  .y-amt button.ji { font-size: 12px; }
+  .y-amt button.on { background: #136b36; border-color: #136b36; color: #fff; }
+  .y-free { flex: none; display: flex; align-items: center; justify-content: space-between; margin-top: 3px; }
+  .y-free button { width: 36px; height: 24px; text-align: center; font: 600 14px/1 BC, MP; border: 1px solid #7b858f; border-radius: 3px; }
+  .y-free b { font: 600 18px/1 BC, MP; }
+  .y-bets { flex: 1; min-height: 0; margin-top: 2px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
+  .y-bets > div { display: flex; align-items: center; gap: 4px; min-height: 31px; border-bottom: 1px solid #d3d8de; white-space: nowrap; }
+  .y-bets > div > span:first-child:not(.y-kumi) { width: 40px; font-size: 13px; }
+  .y-bets em { margin-left: auto; font-size: 12px; }
+  .y-bets em b { font: 600 18px/1 BC, MP; }
+  .y-bets s { font: 600 16px/1 BC, MP; }
+  .y-bets > div > button { width: 28px; height: 31px; margin-right: -6px; text-align: center; font-size: 18px; color: #4d5763; }
+  .y-bets > div.back { color: #6a747f; }
+  .y-bets > div.back s { text-decoration: line-through; }
+  .y-bets > div.back em { color: #b8161e; }
+  .y-bets p { padding-top: 6px; font-size: 12px; color: #4a5460; white-space: normal; }
+  .y-lim { flex: none; font-size: 12px; text-align: right; color: #4a5460; }
+  .y-kumi, .y-kumi > span { display: inline-flex; align-items: center; }
+  .y-kumi i { margin: 0 3px; color: #4d5763; }
+  .y-kumi .bu span { width: auto; font-size: inherit; }
+  .y-note { flex: none; padding: 7px 8px; border: 1px solid #d9a0a0; background: #fff3f2; font-size: 12px; line-height: 17px; white-space: normal; }
+  .y-note b { display: block; color: #b8161e; font-size: 13.5px; }
+  .y-note em { display: block; font-size: 13.5px; }
+  .y-go b { font: 600 25px/1 BC, MP; margin-right: 2px; }
+
+  /* 組み合わせ */
+  .bu.y-type { justify-content: center; font-size: 13px; }
+  .bu.y-type.b-kuro { color: #d3d9df; }
+  .y-th.kumi, .y-row.kumi { grid-template-columns: 34px 34px 1fr 62px 162px; }
+  .y-th.kumi { height: 20px; }
+  .boxes { display: flex; justify-content: center; gap: 8px; }
+  .y-th u { width: 46px; }
+  .y-rows.kumi { height: 268px; }
+  .y-shirushi { font-size: 16px; color: #b8161e; }
+  .y-kn { text-align: left; padding-left: 4px; font-size: 14.5px; white-space: nowrap; overflow: hidden; }
+  .y-box { width: 46px; height: 32px; text-align: center; font-size: 16px; background: #fdfdfe; border: 1px solid #8a939d; border-radius: 3px; color: transparent; }
+  .y-box.on { background: #136b36; border-color: #136b36; color: #fff; }
+  .y-side.kumi { padding: 10px 13px; }
+  .y-side.kumi .y-bets > div { min-height: 28px; }
+  .y-total { flex: none; margin-top: 4px; text-align: right; font-size: 12px; white-space: nowrap; }
+  .y-total b { font: 600 17px/1 BC, MP; }
+  .y-total strong { font: 600 24px/1 BC, MP; }
+  .y-total.over { color: #b8161e; }
+}

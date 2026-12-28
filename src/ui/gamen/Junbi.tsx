@@ -1,27 +1,32 @@
-// 準備の画面と、そこから開く画面のつなぎ。新しい画面ができるまで、行き先は今ある画面を開く
+// 準備の週：準備の画面から、予想・愛馬・僕の牧場へ行き来する
 import { useEffect, useState } from "react";
 import { prepSec } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
-import { Forecast, type ForecastStart } from "../Forecast";
+import { Stable } from "../Stable";
 import { dispatch } from "../store";
 import { Home, type Yukisaki } from "./Home";
+import { Yoso, type ForecastStart } from "./Yoso";
 
-export function Junbi({ world, weekSec }: { world: World; weekSec: number }) {
-  const [left, setLeft] = useState(() => prepSec(world)), [deadline] = useState(() => Date.now() + left * 1000);
-  const [start, setStart] = useState<ForecastStart | null>(null);
+export function Junbi({ world, start: first }: { world: World; start?: ForecastStart }) {
+  const [left, setLeft] = useState(() => first?.left ?? prepSec(world)), [deadline] = useState(() => Date.now() + left * 1000);
+  const [start, setStart] = useState<ForecastStart | null>(first ?? null);
   useEffect(() => {
-    if (start) return; // 開いた先の画面が、残りを引き継いで数える
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
-  }, [deadline, start]);
-  // 1頭も持たないうちは締め切れない（game.ts の "close"）ので、時間が来ても閉じない
+  }, [deadline]);
+  // 時間が来たら締め切る。ただし馬も若駒もいないうちは、買うまで待つ。ほかの画面にいる間は、戻ってから
   useEffect(() => { if (left === 0 && !start && (world.owners[0]?.colts?.length || Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id))) dispatch({ type: "close" }); }, [left, start]);
   const go = (to: Yukisaki, horseId?: string) => {
     if (to === "junbi") dispatch({ type: "close" });
-    else if (to === "yoso") setStart({ left });
-    else if (to === "aiba") setStart({ left, page: horseId ? { view: "home", horseId } : { view: "ranch" } });
-    else if (to === "boku") setStart({ left, page: { view: "ranch" } });
+    else if (to === "yoso") setStart({});
+    else if (to === "aiba") setStart({ page: horseId ? { view: "home", horseId } : { view: "ranch" } });
+    else if (to === "boku") setStart({ page: { view: "ranch" } });
   };
-  return <Kirikae id={start ? "yoso" : "home"}>{start ? <Forecast world={world} weekSec={weekSec} start={start} /> : <Home world={world} left={left} onGo={go} />}</Kirikae>;
+  if (start?.page) return <div className="ph s0"><div className="over"><Stable world={world} page={start.page} left={left} onPage={p => setStart(p ? { page: p } : null)} /></div></div>;
+  return (
+    <Kirikae id={start ? "yoso" : "home"}>
+      {start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} onGo={go} />}
+    </Kirikae>
+  );
 }
