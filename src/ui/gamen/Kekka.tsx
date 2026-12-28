@@ -24,7 +24,7 @@ export function Kekka({ world, onRace, onNext }: { world: World; onRace: (index:
   const [at, setAt] = useState(0), runs = ownRuns(world), run = runs[at]!;
   const me = ownerAt(world), ledger = me.ledger!, horse = world.horses[run.id]!, v = horseView(world, horse, false, 0);
   const pay = ledger.prize.filter(p => p.horseId === run.id), net = pay.reduce((a, p) => a + p.net, 0), fee = pay.reduce((a, p) => a + p.fee, 0);
-  const got = (ledger.got ?? []).filter(g => g.horseId === run.id), titles = got.flatMap(g => g.titles).slice(-2), traits = got.flatMap(g => g.traits);
+  const got = (ledger.got ?? []).filter(g => g.horseId === run.id), titles = got.flatMap(g => g.titles).slice(-2), learned = got.flatMap(g => g.learned);
   const big = ookii(v.coatName);
   return (
     <Gamen bg="./gamen/bg_kekka.jpg">
@@ -43,8 +43,8 @@ export function Kekka({ world, onRace, onNext }: { world: World; onRace: (index:
           <b className="kin f12" style={{ whiteSpace: "nowrap" }}>{name}</b>
           <Tile iro="#57616d" style={{ width: titles.length > 1 ? 40 : 58, height: 40, justifyContent: "center", fontSize: 12 }} label={`${name}を付ける`} disabled={horse.title === name} onClick={() => dispatch({ type: "title", horseId: run.id, name })}>{horse.title === name ? "付けた" : "付ける"}</Tile>
         </span>)}
-        {traits.length > 0 && <span className="f12">{traits.join("、")}</span>}
-        {!titles.length && !traits.length && <span className="f12 g">なし</span>}
+        {learned.length > 0 && <span className="f12">{learned.join("、")}</span>}
+        {!titles.length && !learned.length && <span className="f12 g">なし</span>}
       </Ita>
       <Ita x={82} y={322} w={340} h={40} style={ROW}>{label("スキル")}{ledger.skills?.length ? <b className="f16">{ledger.skills.join("、")}</b> : <span className="f12 g">なし</span>}</Ita>
       <Ita x={474} y={332} w={126} h={44} style={{ justifyContent: "center" }} disabled={run.index < 0} onClick={() => onRace(run.index)}><span className={run.index < 0 ? "g" : ""}>レースの結果</span></Ita>

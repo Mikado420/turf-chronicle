@@ -142,7 +142,7 @@ export function openScene(name: string): Scene | null {
 function sampleTitle(world: World) {
   const me = ownerAt(world), horse = Object.values(world.horses).find(h => h.ownerId === me.id)!;
   horse.titles = ["府中の主"];
-  me.ledger!.got = [{ horseId: horse.id, titles: horse.titles, traits: [] }];
+  me.ledger!.got = [{ horseId: horse.id, titles: horse.titles, learned: [] }];
 }
 
 /** 締め切りより後の画面。レースは ?at=秒 で止める位置を変えられる */

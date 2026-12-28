@@ -1,6 +1,6 @@
 import type { Runner } from "../core/sim"; import type { Fate } from "./settle";
 // 画面と計算をつなぐ約束。変えるときは、使っている所をすべて直してから NOTES.md に書く
-import type { Bet, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey, TraitName } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
+import type { Bet, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
@@ -22,7 +22,7 @@ export interface OddsTable { places: number; win: number[]; place: number[]; qui
 export interface RaceResult { order: number[]; place: (number | null)[]; time: number[]; margin: string[]; last3f: number[]; last3fRank: number[]; corners: number[][]; status: ("ok" | "stop" | "fall")[]; events: SimEvent[]; inquiry: null | { by: number; i: number; demoted: boolean; was: number }; ties: [number, number][]; passed?: number[] } // passed=直線で先頭に立ってから抜かれた馬番（愛馬のいるレースだけ）
 export interface WeekRace { race: Race; going: number; seed: number; entries: Entry[]; scratched: number[]; scratchAt: number; excluded: number[]; odds?: OddsTable; oddsAfterScratch?: OddsTable; result?: RaceResult; watch?: Watch; input?: RaceInput } // scratchAt=残り何秒で知らせるか、input=観戦の再生に使う走る前の値（画面には出さない）
 export interface RaceInput { runners: Runner[]; risk: number[]; fate?: Fate } // fate=再現の回の、先に決めた着順。画面に渡す形（View）には入れない
-export interface Ledger { prize: { horseId: string; race: string; place: number; gross: number; cut: number; fee: number; net: number }[]; bets: { raceId: string; settled: Settled[] }[]; got?: { horseId: string; titles: string[]; traits: TraitName[] }[]; skills?: string[] /* 今週手に入れた異名・特性・スキル */; allowance: number; topUp: number; before: number; after: number }
+export interface Ledger { prize: { horseId: string; race: string; place: number; gross: number; cut: number; fee: number; net: number }[]; bets: { raceId: string; settled: Settled[] }[]; got?: { horseId: string; titles: string[]; learned: string[] /* 覚えた特性の名前（画面に見せる言葉） */ }[]; skills?: string[] /* 今週手に入れた異名・特性・スキル */; allowance: number; topUp: number; before: number; after: number }
 export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; sec?: PlayLog["sec"]; seenRecord?: number; best?: Record<string, number>; foals?: Record<string, FoalNote>; seri?: Seri; news?: NewsIssue[] /* 新しい順の最後が今週 */; newsTop?: { score: number; title: string }[] /* 今年の10大ニュースの候補 */ } // foals=引退して外した馬の、親と勝ち数（"id|生まれ年"）、asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
 /** 子の成績の記録（種付け料・借り賃・牝系に使う）。g=重賞の勝ち数、g1=GⅠの勝ち数（地方の大レースは2つで1つ） */
 export interface FoalNote { id: string; born: number; sireId?: string; damId?: string; g: number; g1: number }

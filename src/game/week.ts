@@ -108,9 +108,9 @@ function runAndFinish(world: World, w: WeekRace): void {
     if (h.kind !== "player" || !h.ownerId) return;
     if (!w.scratched.includes(i) && !w.excluded.includes(i)) {
       learnTraits(world, h, w);
-      const traits = learnTokusei(world, h), titles = h.titles.filter(n => !before[i]!.includes(n));
+      const learned: string[] = learnTokusei(world, h), titles = h.titles.filter(n => !before[i]!.includes(n));
       const ledger = world.owners.find(o => o.id === h.ownerId)!.ledger!;
-      if (traits.length || titles.length) (ledger.got ??= []).push({ horseId: h.id, titles, traits });
+      if (learned.length || titles.length) (ledger.got ??= []).push({ horseId: h.id, titles, learned });
     }
     clinic(world.owners.find(o => o.id === h.ownerId)!, h, absWeek(world));
     afterRun(world, h, w.race, result.place[i] ?? null);
