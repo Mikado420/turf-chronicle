@@ -56,5 +56,21 @@ export const CONFIG = {
   handicap: { perPoint: 1 / 3, max: 4 }, allowanceG1: { per: 1, max: 3 },
   // 騎手と調教師（kimari 3）。jockey・trainer=力1点の効き目、good=得意、combo=[乗った回数, 効き目]、usual=すすめのままのコンビの平均、finish=仕上げ1点（GⅠの日）、teach=調教した月に近づく点
   hito: { jockey: 0.2, trainer: 0.13, good: 0.3, combo: [[10, 0.3], [6, 0.2], [3, 0.1]] as [number, number][], usual: 0.18, finish: 0.1, teach: 0.15 },
+  // 配合（kimari 4・5）。素質の平均＝父の成績＋父の子出し＋母の基礎＋母の子出し＋母の成績＋配合の点
+  haigo: {
+    sd: 4, denseSd: 5.5, // 濃いクロスは当たり外れが大きい
+    sire: [[5000, 65], [3000, 64.5], [1500, 64], [500, 63.5], [0, 62.5]] as [number, number][], // 始まりの種付け料がこの枚数以上の父
+    kodashi: [0, -1, -0.5, 0, 1, 2], damKodashi: 0.5, kodashiRandom: [0.05, 0.15, 0.6, 0.15, 0.05], kodashiShift: 0.2, // 子出しの段（1低い〜5とても高い）の点、母の効き目、ランダムの割合、名馬を1段ずらす割合
+    famous: 1, dam: { none: -1, few: -0.5, many: 0, graded: 0.7, g1: 1, manyWins: 4 }, // 母の基礎（名馬の牝馬・名牝）と、愛馬の母の成績
+    point: { nicks: 1, bms: 1, line: 1, thin: 1, miracle: 1.5, dense: 0 }, good: 2, lineG1: 2, // 札1つの点、良い配合の札の数、牝系の札に要るGⅠ馬の頭数
+    blood: { miracle: 18.7, dense: 18.8 }, depth: 5, // 血量%の境目
+    lean: { thin: 1.5, miracle: 3, dense: 1, bms: 1.5 }, strong: 2, // 伸びる力の寄り、平均よりこの点だけ高い力を「得意」とする
+    shape: 0.5, distanceSd: 150, distanceCross: 100, dirtCross: 0.04, offSurface: [0.75, 0.9], neutral: [1400, 2200], // 親の能力の形と適性の伝わり方
+    health: { keep: 0.5, out: 3, dense: -8 }, temper: { parent: 0.35, rough: 0.3, gentle: 0.25 },
+    growth: { same: [0.15, 0.7, 0.15], one: [0.45, 0.5, 0.05], both: [0.75, 0.25, 0], mixed: [0.25, 0.5, 0.25] }, // 早熟・普通・晩成になる割合
+    long: [0.15, 0.35, 0.6], longCross: { thin: 0.1, miracle: 0.2, dense: 0.1 }, // 成長力（持つ親が0・1・2頭）
+    fee: { step: 1000, max: 6000, none: 100, graded: 500, g1: [1500, 3000, 5000] }, oldFoal: 5, // 種付け料。oldFoal=記録のない史実の子が、この年齢で勝ったあととみなす
+    breed: { least: 5, male: { age: 25, base: [0.022, 0.03, 0.042, 0.052, 0.076] }, female: { age: 20, base: [0.014, 0.026, 0.03, 0.042, 0.05] }, grow: 0.3 }, // 愛馬の繁殖が終わる割合（とても丈夫〜とても弱い）
+  },
 };
 export type Config = typeof CONFIG;

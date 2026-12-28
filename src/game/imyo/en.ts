@@ -3,7 +3,7 @@ import type { Horse, Kin } from "../../core/types";
 import { miracle } from "../blood";
 import { HINBA, kinOf } from "../data";
 import { coatOf } from "../keiro";
-import { at, count, gr, isG1, N, nset, sameYear, unbeaten, won, type C, type Test } from "./kata";
+import { at, count, g1Count, gr, isG1, N, nset, sameYear, unbeaten, won, type C, type Test } from "./kata";
 import { COLTS, FILLIES } from "./kanmuri";
 
 const meihin = new Set(HINBA.filter(h => h.meihin).map(h => h.id ?? `d:${h.name}`));
@@ -52,8 +52,7 @@ export const EN: Record<string, Test> = {
   重賞の常連: c => count(c.A, gr) >= 10, 重賞の主役: c => c.G.length >= 4, 重賞の支配者: c => c.G.length >= 8,
   大舞台の顔なじみ: c => count(c.A, isG1) >= 8,
   億万長者: c => c.h.earnings >= 10000, 五億円の看板馬: c => c.h.earnings >= 50000, 十億円の名馬: c => c.h.earnings >= 100000,
-  // 地方の JpnI と東京大賞典は、2つで1つと数える
-  殿堂の星: c => { const half = count(c.g1, r => r.name === "東京大賞典" || r.grade === "Jpn1"); return c.g1.length - half + Math.floor(half / 2) >= 2; },
+  殿堂の星: c => g1Count(c.g1) >= 2,
   愛馬の中の愛馬: c => { const mine = owned(c); return mine.length >= 10 && c.h.earnings > 0 && mine.every(x => x.earnings <= c.h.earnings); },
 
   一世一代の逃走劇: c => c.g1.some(r => r.oonige),

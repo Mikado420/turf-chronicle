@@ -12,6 +12,11 @@ export const raceOf = (r: RunRecord) => byName.get(N(r.name));
 /** 格のない昔の戦績は、今の同じ名前のレースの格で数える */
 export const isG1 = (r: RunRecord) => (r.grade ? r.grade === "G1" || r.grade === "Jpn1" : !!raceOf(r)?.grade.endsWith("1"));
 export const gr = (r: RunRecord) => /^(G|Jpn)/.test(r.grade) || (!r.grade && !!raceOf(r));
+/** GⅠの勝ち数。地方の JpnⅠ と東京大賞典は、2つで1つと数える */
+export function g1Count(wins: RunRecord[]): number {
+  const g1 = wins.filter(isG1), half = g1.filter(r => r.name === "東京大賞典" || r.grade === "Jpn1").length;
+  return g1.length - half + Math.floor(half / 2);
+}
 export const nar = ["大井", "川崎", "船橋", "浦和", "盛岡", "水沢", "門別", "旭川", "帯広", "金沢", "笠松", "名古屋", "園田", "姫路", "高知", "佐賀", "荒尾", "宇都宮", "足利", "高崎", "上山", "福山"];
 export const courses = ["札幌", "函館", "福島", "新潟", "東京", "中山", "中京", "京都", "阪神", "小倉", ...nar];
 export const month = (r: RunRecord) => monthAt(r.week);

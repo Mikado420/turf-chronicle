@@ -7,6 +7,7 @@ import names from "../data/names.json";
 import type { World } from "./types";
 import { MEIBA } from "./data";
 import { blank, bodyOf } from "./blank";
+import { endBreeding, keepNote } from "./hanshoku";
 import { arrivals } from "./koyomi";
 import { forget } from "./saigen";
 import { absWeek, pickIndex, seeded } from "./seed";
@@ -69,8 +70,9 @@ export function newYear(world: World): void {
   const r = seeded(world.seed, world.year, "newYear");
   for (const h of Object.values(world.horses)) {
     h.rights = [];
-    if (h.kind !== "player" && (h.retired || ageOf(h, world.year) > (h.kind === "legend" ? C.lastAge + 1 : C.lastAge))) delete world.horses[h.id];
+    if (h.kind !== "player" && (h.retired || ageOf(h, world.year) > (h.kind === "legend" ? C.lastAge + 1 : C.lastAge))) { keepNote(world, h); delete world.horses[h.id]; }
   }
+  endBreeding(world);
   // その場で足した馬で増えた分は、年上で弱い馬から引退させ、2歳馬を入れて total にそろえる
   const old = Object.values(world.horses).filter(h => h.kind === "fictional"), over = old.length + C.byAge[2] - C.total;
   old.sort((a, b) => a.birthYear - b.birthYear || total(a.peak) - total(b.peak)).slice(0, Math.max(0, over)).forEach(h => delete world.horses[h.id]);
