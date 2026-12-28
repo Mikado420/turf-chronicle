@@ -35,7 +35,8 @@ export function runRace(w: WeekRace, world: World): RaceResult {
   const risk = horses.map(stopRisk);
   const again = isRelive(w, world), input = again ? fated(w, world, alive, runners, risk) : { runners, risk };
   w.input = structuredClone(input);
-  const raw = simulate(prepare(input.runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk: input.risk });
+  const watch = horses.some(h => h.kind === "player"); // 途中の位置が要るのは愛馬の条件だけ
+  const raw = simulate(prepare(input.runners, { ...w.race, going: w.going }), w.seed, watch, undefined, { risk: input.risk });
   const res = again ? settled({ ...w, entries: alive.map(i => w.entries[i]!), scratched: [], excluded: [] }, raw) : raw;
   const spread = <T>(v: T[], empty: () => T): T[] => { const a = Array.from({ length: n }, empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
   const back = (k: number) => alive[k]!;
@@ -54,7 +55,18 @@ export function runRace(w: WeekRace, world: World): RaceResult {
     last3f: spread(res.last3f, () => 0), last3fRank: spread(last3fRank, () => 0), corners: spread(alive.map((_, k) => res.pos.map(p => p[k]!)), () => []),
     status: spread(res.status, () => "ok"), events: res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }) })),
     inquiry: res.inquiry && { ...res.inquiry, i: back(res.inquiry.i), by: back(res.inquiry.by) }, ties: res.ties.map(([a, b]) => [back(a), back(b)]),
+    ...(res.trace && { passed: passed(res.trace, w.race.distance, placesOf(res)).map(back) }),
   };
+}
+
+/** 直線の入口では先頭でなく、直線で先頭に立ってから抜かれて負けた馬（toku5_run.mjs と同じ見方：残り320〜30m） */
+function passed(trace: { s: Float32Array }[], distance: number, place: (number | null)[]): number[] {
+  return place.flatMap((p, k) => {
+    if (p === null || p === 1) return [];
+    const straight = trace.filter(f => f.s[k]! >= distance - 320 && f.s[k]! < distance);
+    const ahead = (f: { s: Float32Array }) => f.s.every((v, j) => j === k || v < f.s[k]!);
+    return straight.length && !ahead(straight[0]!) && straight.some(f => f.s[k]! < distance - 30 && ahead(f)) ? [k] : [];
+  });
 }
 
 /** 結果を全馬に反映する（成績・賞金・疲れ・ケガ・優先出走権） */

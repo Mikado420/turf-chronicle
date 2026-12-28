@@ -32,7 +32,6 @@ const most = (a: RunRecord[], key: (r: RunRecord) => string | undefined) => { co
 const layoffs = (a: RunRecord[]) => a.filter((r, i) => i > 0 && at(r) - at(a[i - 1]!) >= T.rest);
 const firsts = (a: RunRecord[]) => a.filter((r, i) => r.course && !a.slice(0, i).some(x => x.course === r.course));
 const has = (r: RunRecord, note: NonNullable<RunRecord["note"]>) => !!(r.notes?.includes(note) || r.note === note);
-const led = (r: RunRecord) => r.corners[r.corners.length - 1] === 1;
 const top2 = (r: RunRecord) => r.place! <= 2;
 
 /** 特性ごとの、条件を満たした回数。0なら満たしていない。「○○巧者」は競馬場ごとに venue で数える */
@@ -40,39 +39,39 @@ export const CONDITIONS: Record<Exclude<TraitName, `${string}巧者`> | "右回�
   右回り巧者: a => over(many(r => right(r.course) && r.place === 1)(a), 5),
   大舞台に強い: many(r => g1(r) && r.place === 1),
   リピーター: a => over(most(a.filter(r => graded(r) && top2(r)), r => r.name), 2),
-  勢いに乗る: a => streak(a, 3, r => r.place === 1),
+  勢いに乗る: a => streak(a, 4, r => r.place === 1),
   刺客: many(r => !!r.fav),
   大駆け: a => over(many(r => (r.pop ?? 0) >= 6 && top2(r))(a), 2),
   小回り巧者: a => over(many(r => tight(r.course) && top2(r))(a), 2),
-  左回り巧者: a => over(many(r => left(r.course) && top2(r))(a), 5),
+  左回り巧者: a => over(many(r => left(r.course) && top2(r))(a), 6),
   外枠に強い: a => over(many(r => (r.waku ?? 0) >= 6 && top2(r))(a), 4),
-  内枠に強い: a => over(many(r => !!r.waku && r.waku <= 3 && top2(r))(a), 4),
-  休み明けに強い: a => streak(layoffs(a), 2, top2),
+  内枠に強い: a => over(many(r => !!r.waku && r.waku <= 3 && top2(r))(a), 5),
+  休み明けに強い: a => streak(layoffs(a), 3, top2),
   冬場に強い: a => over(many(r => T.winter.includes(month(r)) && r.place === 1)(a), 2),
   遠征に強い: a => over(many(r => graded(r) && far(r.course) && top2(r))(a), 2),
   巻き返し: a => over(many((r, i) => i > 0 && a[i - 1]!.place! >= 8 && r.place === 1)(a), 2),
-  堅実派: a => streak(a, 6, r => r.place! <= 5),
-  夏場に強い: a => over(many(r => T.summer.includes(month(r)) && r.place === 1)(a), 2),
+  堅実派: a => streak(a, 9, r => r.place! <= 5),
+  夏場に強い: a => over(many(r => T.summer.includes(month(r)) && r.place === 1)(a), 3),
   ロケットスタート: a => over(many(r => r.place === 1 && r.corners[0] === 1)(a), 2),
   馬群を割る: a => over(many(r => has(r, "boxed") && top2(r))(a), 2),
-  右回りが苦手: a => over(many(r => right(r.course) && r.place! >= 10)(a), 6),
-  大歓声が苦手: a => over(many(r => g1(r) && r.place! >= 8)(a), 3),
-  負け癖: a => streak(a, 6, r => r.place! >= 6),
-  人気を裏切る: a => over(many(r => r.pop === 1 && r.place! >= 10)(a), 3),
+  右回りが苦手: a => over(many(r => right(r.course) && r.place! >= 10)(a), 7),
+  大歓声が苦手: a => over(many(r => g1(r) && r.place! >= 10)(a), 4),
+  負け癖: a => streak(a, 7, r => r.place! >= 8),
+  人気を裏切る: a => over(many(r => r.pop === 1 && r.place! >= 5)(a), 3),
   小回りが苦手: a => over(many(r => tight(r.course) && r.place! >= 10)(a), 2),
-  左回りが苦手: a => over(many(r => left(r.course) && r.place! >= 6)(a), 6),
-  初コースが苦手: a => streak(firsts(a), 3, r => r.place! >= 8),
+  左回りが苦手: a => over(many(r => left(r.course) && r.place! >= 6)(a), 9),
+  初コースが苦手: a => streak(firsts(a), 3, r => r.place! >= 10),
   夏場が苦手: a => streak(a.filter(r => T.summer.includes(month(r))), 2, r => r.place! >= 10),
   冬場が苦手: a => streak(a.filter(r => T.winter.includes(month(r))), 2, r => r.place! >= 10),
-  休み明けが苦手: a => over(many(r => r.place! >= 6)(layoffs(a)), 3),
-  出遅れ癖: a => many((_, i) => i >= 2 && has(a[i]!, "late") && a.slice(Math.max(0, i - 4), i + 1).filter(r => has(r, "late")).length >= 3)(a),
+  休み明けが苦手: a => over(many(r => r.place! >= 10)(layoffs(a)), 8),
+  出遅れ癖: a => many((_, i) => i >= 2 && has(a[i]!, "late") && a.slice(Math.max(0, i - 6), i + 1).filter(r => has(r, "late")).length >= 3)(a),
   遠征が苦手: a => streak(a.filter(r => graded(r) && far(r.course)), 2, r => r.place! >= 10),
-  馬群が苦手: a => over(many(r => has(r, "boxed") && r.place! >= 10)(a), 3),
+  馬群が苦手: a => over(many(r => has(r, "boxed") && r.place! >= 7)(a), 2),
   もたれ癖: many(r => has(r, "bump")),
-  物見癖: a => over(many(r => led(r) && r.place! > 1)(a), 2),
+  物見癖: a => over(many(r => !!r.passed)(a), 2),
 };
-/** その競馬場の重賞で3回3着以内 */
-export const venue = (course: string) => (a: RunRecord[]) => over(many(r => graded(r) && r.course === course && r.place! <= 3)(a), 3);
+/** その競馬場の重賞で3回4着以内 */
+export const venue = (course: string) => (a: RunRecord[]) => over(many(r => graded(r) && r.course === course && r.place! <= 4)(a), 3);
 
 export const isBad = (t: string) => (BAD_TRAITS as readonly string[]).includes(t);
 const room = (held: readonly string[], t: string) => held.length < CONFIG.traits.max && !held.includes(t) && !held.some(x => opposite(x, t));

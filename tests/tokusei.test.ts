@@ -34,36 +34,36 @@ const EXAMPLES: Record<Name, [Rec[], Rec[]]> = {
   右回り巧者: [rep(5, { course: "中山" }), [...rep(4, { course: "中山" }), { course: "東京" }]],
   大舞台に強い: [[{ grade: "G1" }], [{ grade: "G1", place: 2 }, { grade: "G2" }]],
   リピーター: [[{ name: "記念", place: 2 }, { name: "記念" }], [{ name: "記念" }, { name: "大賞典" }]],
-  勢いに乗る: [rep(3, {}), [{}, {}, { place: 2 }, {}]],
+  勢いに乗る: [rep(4, {}), [{}, {}, {}, { place: 2 }, {}]],
   刺客: [[{ fav: true }], [{}]],
   大駆け: [rep(2, { pop: 6, place: 2 }), [{ pop: 6 }, { pop: 5 }]],
   小回り巧者: [rep(2, { course: "小倉", place: 2 }), [{ course: "小倉" }, { course: "東京" }]],
-  左回り巧者: [rep(5, { place: 2 }), rep(4, {})],
+  左回り巧者: [rep(6, { place: 2 }), rep(5, {})],
   外枠に強い: [rep(4, { waku: 6 }), [...rep(3, { waku: 8 }), { waku: 5 }]],
-  内枠に強い: [rep(4, { waku: 3 }), [...rep(3, { waku: 1 }), { waku: 4 }]],
-  休み明けに強い: [rested(2, {}), rep(3, {})],
+  内枠に強い: [rep(5, { waku: 3 }), [...rep(4, { waku: 1 }), { waku: 4 }]],
+  休み明けに強い: [rested(3, {}), rested(2, {})],
   冬場に強い: [inMonth(1, 2, {}), inMonth(4, 2, {})],
   遠征に強い: [rep(2, { course: "小倉" }), rep(2, { course: "東京" })],
   巻き返し: [[{ place: 9 }, {}, { place: 8 }, {}], [{ place: 9 }, {}, { place: 7 }, {}]],
-  堅実派: [rep(6, { place: 5 }), [...rep(5, { place: 5 }), { place: 6 }]],
-  夏場に強い: [inMonth(7, 2, {}), inMonth(4, 2, {})],
+  堅実派: [rep(9, { place: 5 }), [...rep(8, { place: 5 }), { place: 6 }]],
+  夏場に強い: [inMonth(7, 3, {}), inMonth(7, 2, {})],
   ロケットスタート: [rep(2, { corners: [1, 1, 1, 1] }), rep(2, { corners: [2, 1, 1, 1] })],
   馬群を割る: [rep(2, { notes: ["boxed"] }), rep(2, {})],
-  右回りが苦手: [rep(6, { course: "中山", place: 10 }), rep(5, { course: "中山", place: 10 })],
-  大歓声が苦手: [rep(3, { grade: "G1", place: 8 }), rep(3, { grade: "G2", place: 8 })],
-  負け癖: [rep(6, { place: 6 }), [...rep(5, { place: 6 }), { place: 5 }]],
-  人気を裏切る: [rep(3, { pop: 1, place: 10 }), rep(3, { pop: 2, place: 10 })],
+  右回りが苦手: [rep(7, { course: "中山", place: 10 }), rep(6, { course: "中山", place: 10 })],
+  大歓声が苦手: [rep(4, { grade: "G1", place: 10 }), rep(4, { grade: "G1", place: 9 })],
+  負け癖: [rep(7, { place: 8 }), [...rep(6, { place: 8 }), { place: 7 }]],
+  人気を裏切る: [rep(3, { pop: 1, place: 5 }), [...rep(3, { pop: 2, place: 5 }), ...rep(3, { pop: 1, place: 4 })]],
   小回りが苦手: [rep(2, { course: "函館", place: 10 }), rep(2, { course: "函館", place: 9 })],
-  左回りが苦手: [rep(6, { place: 6 }), rep(5, { place: 6 })],
-  初コースが苦手: [tour(["東京", "中山", "京都"], { place: 8 }), tour(["東京", "東京", "京都"], { place: 8 })],
+  左回りが苦手: [rep(9, { place: 6 }), rep(8, { place: 6 })],
+  初コースが苦手: [tour(["東京", "中山", "京都"], { place: 10 }), tour(["東京", "東京", "京都"], { place: 10 })],
   夏場が苦手: [inMonth(7, 2, { place: 10 }), inMonth(4, 2, { place: 10 })],
   冬場が苦手: [inMonth(1, 2, { place: 10 }), inMonth(4, 2, { place: 10 })],
-  休み明けが苦手: [rested(3, { place: 6 }), rested(2, { place: 6 })],
-  出遅れ癖: [[{ notes: ["late"] }, {}, { notes: ["late"] }, {}, { notes: ["late"] }], [{ notes: ["late"] }, {}, {}, { notes: ["late"] }, {}]],
+  休み明けが苦手: [rested(8, { place: 10 }), rested(7, { place: 10 })],
+  出遅れ癖: [[{ notes: ["late"] }, {}, {}, { notes: ["late"] }, {}, {}, { notes: ["late"] }], [{ notes: ["late"] }, {}, {}, {}, { notes: ["late"] }, {}, {}, { notes: ["late"] }]],
   遠征が苦手: [rep(2, { course: "小倉", place: 10 }), rep(2, { course: "東京", place: 10 })],
-  馬群が苦手: [rep(3, { notes: ["boxed"], place: 10 }), rep(2, { notes: ["boxed"], place: 10 })],
+  馬群が苦手: [rep(2, { notes: ["boxed"], place: 7 }), [{ notes: ["boxed"], place: 7 }, { notes: ["boxed"], place: 6 }]],
   もたれ癖: [[{ notes: ["bump"] }], [{}]],
-  物見癖: [rep(2, { corners: [1, 1, 1, 1], place: 2 }), rep(2, { corners: [1, 1, 1, 1] })],
+  物見癖: [rep(2, { passed: true, place: 2 }), [{ passed: true, place: 2 }, { corners: [1, 1, 1, 1], place: 2 }]],
 };
 
 describe("特性", () => {
@@ -73,7 +73,8 @@ describe("特性", () => {
       expect(CONDITIONS[name](career(...no)), `${name} 付かない`).toBe(0);
     }
     // 34種目は ○○巧者
-    expect(venue("東京")(career(...rep(3, { place: 3 })))).toBeGreaterThan(0);
+    expect(venue("東京")(career(...rep(3, { place: 4 })))).toBeGreaterThan(0);
+    expect(venue("東京")(career(...rep(3, { place: 5 })))).toBe(0);
     expect(venue("東京")(career(...rep(2, {}), { grade: "c1" }))).toBe(0);
     expect(Object.keys(EXAMPLES).sort()).toEqual(Object.keys(CONDITIONS).sort());
     expect(Object.keys(CONDITIONS).length + 1).toBe(34);
@@ -129,7 +130,7 @@ function lives(seed: number, count: number): Horse[] {
   const own: Horse[] = Array.from({ length: count }, (_, i) => {
     // 素質の散らばりと引退の年は toku5_spec.py と同じ。平均は、GⅠを勝つ愛馬が10頭に1頭ほど（kimari 2）になる高さへ下げる
     const u = r(), mid = u < 0.55 ? 63 : u < 0.75 ? 66 : 65, normal = Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-    const h = makeFictional({ age: 2, id: `me${i}`, used: new Set(), year: world.year, level: mid - 6 + 4 * normal }, r);
+    const h = makeFictional({ age: 2, id: `me${i}`, used: new Set(), year: world.year, level: mid - 3 + 4 * normal }, r);
     const e = r();
     end.set(h.id, e < 0.2 ? 6 : e < 0.5 ? 7 : e < 0.8 ? 8 : 9);
     return { ...h, name: `愛馬${i}`, kind: "player", lastRun: abs0 - 52 };
@@ -137,10 +138,11 @@ function lives(seed: number, count: number): Horse[] {
   for (const h of own) world.horses[h.id] = h;
   const target = new Map<Horse, { race: Race; at: number }>();
   const active = (h: Horse) => !h.retired && world.year - born <= end.get(h.id)!;
+  const free = new Map<Horse, number>(); // 次の出走までの間隔は kega_sim.py の「ふつう」（8.5週の0.6〜1.4倍）
   while (own.some(active)) {
     const abs = absWeek(world);
     for (const h of own) {
-      if (!active(h) || (target.get(h)?.at ?? -1) >= abs) continue;
+      if (!active(h) || (target.get(h)?.at ?? -1) >= abs || abs + 1 < (free.get(h) ?? 0)) continue;
       // 4勝するまではおもに条件戦。重賞は、距離と芝・ダートが合う10週先までのどれか
       const all = choices(world, h), cond = all.filter(c => isCondition(c.race));
       const fit = all.filter(c => !isCondition(c.race) && c.ahead <= 10 && !["surface", "far", "short"].includes(c.reason));
@@ -149,6 +151,7 @@ function lives(seed: number, count: number): Horse[] {
     }
     const go = own.filter(h => active(h) && target.get(h)?.at === abs && h.restUntil <= abs && h.fatigue <= CONFIG.fatigue.start && eligible(h, target.get(h)!.race, world.year));
     for (const h of own) delete h.nextRace;
+    for (const h of go) free.set(h, abs + Math.round(8.5 * (0.6 + 0.8 * r())));
     for (const h of go) if (racesOfWeek(world.week).some(x => x.id === target.get(h)!.race.id)) h.nextRace = target.get(h)!.race.id;
     for (const w of planWeek(world)) {
       const mine = w.entries.map(e => world.horses[e.horseId]!).filter(h => h.kind === "player");

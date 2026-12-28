@@ -38,6 +38,7 @@ export function details(w: WeekRace, world: World, result: RaceResult, gap: numb
       ...(win && graded && others.some(o => STARS.has(o.x.id)) && { stars: true }),
       ...(win && others.some(o => odds?.pop[o.k] === 1 && wonG1(o.x)) && { fav: true }),
       ...(win && others.some(o => isTriple(o.x)) && { triple: true }),
+      ...(result.passed?.includes(i) && { passed: true }),
     };
   });
 }
