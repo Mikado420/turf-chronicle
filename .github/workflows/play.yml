@@ -1,6 +1,6 @@
 # 保存されるたびに、スマホで遊べるページを作り直す（gh-pages ブランチに置く）
 name: 遊べるページを作る
-on: { push: { branches-ignore: [gh-pages, voice-data, voice-samples] }, workflow_dispatch: {} }
+on: { push: { branches: [main] }, workflow_dispatch: {} } # 第2段階（dai2）は Cloudflare で出す
 permissions: { contents: write }
 concurrency: { group: play, cancel-in-progress: true }
 jobs:

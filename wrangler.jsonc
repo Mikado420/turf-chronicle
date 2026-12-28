@@ -1,0 +1,3 @@
+// Cloudflare で遊べるページを出す設定。Cloudflare の画面で GitHub とつなぐと、dai2 に保存されるたびに作り直す
+// 32（サーバー）で main と durable_objects を足す
+{ "name": "turf-chronicle", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist" } }

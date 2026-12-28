@@ -1,6 +1,6 @@
 # 実況の声（VOICEVOX:玄野武宏）を作り、voice-data ブランチに置く。足りない物だけ作り、終わったら遊べるページを作り直す
 name: 実況の声を作る
-on: { push: { branches: [main, voice], paths: ["voice/**", ".github/workflows/voice.yml"] }, workflow_dispatch: {} }
+on: { push: { branches: [main, voice, dai2], paths: ["voice/**", ".github/workflows/voice.yml"] }, workflow_dispatch: {} }
 permissions: { contents: write, actions: write }
 concurrency: { group: voice }
 jobs:

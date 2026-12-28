@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { raceById, rank } from "../core/calendar";
-import { afterRun, injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
+import { afterRun, afterStop, injuryAfterRace, stepWeek, stopRisk, toRunner } from "../core/horse";
 import { placesOf, prize } from "../core/money";
 import { prepare, simulate } from "../core/sim";
 import type { Note, RunRecord } from "../core/types";
@@ -65,7 +65,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
     if (h.nextRace === race.id) delete h.nextRace;
     if (out) { h.restUntil = Math.max(h.restUntil, abs + CONFIG.scratchRest); return; }
 
-    const stopped = status !== "ok", injury = injuryAfterRace(h, stopped, r); // 疲れを足す前の値で決める
+    const injury = status === "ok" ? injuryAfterRace(h, r) : afterStop(h, status === "fall" ? "fall" : "stop", r); // 疲れを足す前の値で決める
     let rest = injury.rest;
     if (injury.type === "retire") h.retired = true;
     if (result.events.some(x => x.i === i && x.type === "bleed")) rest = Math.max(rest, I.bleedRest[Math.min(h.bleedCount++, I.bleedRest.length - 1)]!);

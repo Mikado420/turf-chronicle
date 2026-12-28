@@ -1,0 +1,7 @@
+[
+{"race":"r173","name":"ホープフルS","md":[12,7],"n":11,"R":{"course":"中山","surface":"turf","distance":2000,"track":"inner","going":3},"H":[{"h":"テンポイント","o":1,"p":1,"mg":1.1,"pref":1.96,"flex":0,"kg":-3,"tk":0,"id":"m1","j":"鹿戸明"}]},
+{"race":"r093","name":"函館2歳S","md":[8,31],"n":10,"R":{"course":"函館","surface":"turf","distance":1200,"track":"single","going":0},"H":[{"h":"クライムカイザー","o":4,"p":2,"mg":0.5,"pref":1.49,"flex":1,"kg":4,"tk":0,"id":"m3","j":"加賀武見"}]},
+{"race":"r148","name":"京王杯2歳S","md":[10,19],"n":7,"R":{"course":"東京","surface":"turf","distance":1400,"track":"single","going":3},"H":[{"h":"クライムカイザー","o":2,"p":4,"mg":0.4,"pref":1.49,"flex":1,"kg":4,"tk":0,"id":"m3","j":"加賀武見"}]},
+{"race":"r170","name":"朝日杯フューチュリティS","md":[12,7],"n":8,"R":{"course":"阪神","surface":"turf","distance":1600,"track":"outer","going":3},"H":[{"h":"クライムカイザー","o":4,"p":3,"mg":0.4,"pref":1.45,"flex":1,"kg":2,"tk":0,"id":"m3","j":"加賀武見"}]},
+{"race":"r106","name":"新潟2歳S","md":[8,31],"n":11,"R":{"course":"新潟","surface":"turf","distance":1600,"track":"outer","going":0},"H":[{"h":"テイタニヤ","o":4,"p":1,"pref":1.9,"flex":0,"kg":2.0,"tk":0,"id":"m5","j":"嶋田功"}]}
+]

@@ -1,6 +1,7 @@
 // 終わったレースを同じ種で走らせ直し、観戦で使う位置を取り出す。着順やタイムは計算のまま、見せる走りだけを flow.ts でなめらかに直す
 import { course, prepare, simulate, type SimEvent } from "../core/sim";
 import { flow } from "./flow";
+import { settle, type Fate } from "./settle";
 import type { WeekRace } from "./types";
 
 /** s と d の並びは 0 からの馬番。出ていない馬は NaN */
@@ -11,7 +12,7 @@ export interface Replay {
   frames: { t: number; s: number[]; d: number[] }[]; end: number;
 }
 
-export function replay(w: WeekRace, plain = false): Replay | null { // plain=true は、直す前の計算どおりの位置（確認用）
+export function replay(w: WeekRace, plain = false, fate?: Fate): Replay | null { // plain=true は、直す前の計算どおりの位置（確認用）
   if (!w.input || !w.result) return null;
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const race = { ...w.race, going: w.going }, { runners, risk } = structuredClone(w.input);
@@ -21,13 +22,13 @@ export function replay(w: WeekRace, plain = false): Replay | null { // plain=tru
   // 直線の長さは、向こう正面がある長い距離の形から取る
   const far = course({ ...race, distance: 4000 }).corners, at = (no: number) => far.find(x => x[0] === no)?.[1] ?? 0;
   const passed = (no: number, fallback: number) => { const m = c.corners.filter(x => x[0] === no).map(x => x[1]); return c.D - (m.length ? Math.min(...m) : fallback); };
-  const time = spread(res.time, 0), status = spread(res.status, "ok" as const), events = res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }),
+  let time = spread(res.time, 0); const status = spread(res.status, "ok" as const), events = res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }),
     ...(e.type === "boxed" && { t: res.trace!.find(f => f.s[e.i]! >= e.s)?.t ?? e.t }) })); // 前が塞がったのは直線。計算の記録は時刻が0なので、場所から求める
-  const raw = res.trace!.map(f => ({ t: f.t, s: spreadOut(spread(f.s, NaN), f.t), d: spread(f.d, NaN) })), frames = plain ? raw : flow(raw, { D: c.D, alive, time, status, events });
+  let raw = res.trace!.map(f => ({ t: f.t, s: spreadOut(spread(f.s, NaN), f.t), d: spread(f.d, NaN) })); if (fate) ({ frames: raw, time } = settle(raw, c.D, time, fate)); const frames = plain ? raw : flow(raw, { D: c.D, alive, time, status, events });
   return {
     D: c.D, left: c.left, ...(far.length ? { run: c.run, R: c.R, straight: Math.max(c.run, at(2) - at(3)) } : { run: c.D + 30, R: 60, straight: c.D + 90 }), // 直線だけのコースは、長い直線の輪として描く
     corner3: passed(3, Math.min(c.D, c.run + Math.PI * Math.max(0, c.R))), corner4: passed(4, 600),
-    alive, order: res.order.map(back), time, status, events, frames,
+    alive, order: fate ? res.order.map(back).sort((a, b) => (status[a] === "ok" ? time[a]! : 1e9) - (status[b] === "ok" ? time[b]! : 1e9)) : res.order.map(back), time, status, events, frames,
     end: Math.max(frames[frames.length - 1]!.t, ...alive.filter(i => status[i] === "ok").map(i => time[i]!)) + 1,
   };
 }

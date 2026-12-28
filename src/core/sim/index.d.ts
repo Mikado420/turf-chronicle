@@ -2,7 +2,7 @@
 import type { Stats, TraitKey, Surface } from "../types";
 export interface Runner { stats: Stats; aptitude: { turf: number; dirt: number; minDistance?: number; maxDistance?: number }; pref: number; flex?: number; fatigue: number; wave: number; weightDiff: number; bodyWeight: number; traits?: Partial<Record<TraitKey, number>> }
 export interface SimRace { course: string; surface: Surface; track?: string; distance: number; going?: number }
-export interface SimEvent { i: number; type: "late" | "boxed" | "bump" | "hampered" | "shoe" | "bleed" | "fib" | "stop" | "fall"; t: number; s: number; by?: number }
+export interface SimEvent { i: number; type: "late" | "boxed" | "bump" | "hampered" | "shoe" | "bleed" | "fib" | "stop" | "fall" | "stray" | "fade" | "pull"; t: number; s: number; by?: number }
 export interface Frame { t: number; s: Float32Array; d: Float32Array; v: Float32Array; e: Float32Array } // s=進んだ距離m d=内の柵からm v=速さ e=脚の残り0〜1
 export interface SimResult { order: number[]; status: ("ok" | "stop" | "fall")[]; time: number[]; last3f: number[]; pos: number[][]; laps: number[]; events: SimEvent[]; inquiry: null | { by: number; i: number; demoted: boolean; was: number }; ties: [number, number][]; trace: Frame[] | null }
 export type Prepared = { readonly n: number };

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>レース中継の確認</title>
+<meta name="claude:search" content="ターフクロニクルのレース中継を、本馬場入場から3Dのまま再生して確かめるページ。8つの競馬場のレースを切り替え、場面へ飛んだり、ゆっくり再生したりできる。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@500;700;900&family=Noto+Serif+JP:wght@900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d1a13;--ink:#f3f1e8;--sub:#a9b8ac;--gold:#e3bd62;--line:#2b3f33}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Noto Sans JP",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1608;font-weight:700}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+main{max-width:1240px;margin:auto}#v{position:relative;background:#000;aspect-ratio:844/390;width:min(100%,calc(100dvh*2.164));margin:auto;overflow:hidden}
+#v canvas{display:block;width:100%!important;height:100%!important}
+#big{position:absolute;inset:0;border:0;border-radius:0;width:100%;display:grid;place-items:center;background:#0009;font-weight:700;font-size:18px}#big[hidden]{display:none}
+.row{display:flex;gap:8px;padding:10px 16px 0;align-items:center;flex-wrap:wrap}.row .g{flex:1}
+#t{font:600 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);min-width:92px}
+input[type=range]{flex:1 1 160px;accent-color:var(--gold);height:44px;margin:0}
+p{margin:0;padding:12px 16px 24px;color:var(--sub);font-size:14px}h2{font-size:14px;margin:14px 16px 0;color:var(--sub);font-weight:500}h2+.row{padding-top:6px}
+#v{container-type:inline-size}
+#go{--u:max(calc(100cqw/844),.8px);height:calc(44*var(--u));min-height:0;padding:0 calc(16*var(--u)) 0 calc(12*var(--u));border-radius:calc(22*var(--u));border:max(1px,calc(1.5*var(--u))) solid #ffffff80;color:#fff;align-items:center;gap:calc(10*var(--u));font:700 calc(15*var(--u))/1 "Noto Sans JP",sans-serif;white-space:nowrap;background:#08101eb8;transition:background .2s,border-color .2s;display:flex;position:absolute;top:1.65877cqw;right:5.21327cqw}
+#go[hidden]{display:none}
+#go i{gap:calc(4*var(--u));display:flex}
+#go u{width:calc(24*var(--u));height:calc(24*var(--u));border:max(1px,calc(1.5*var(--u))) solid #ffffff8c;color:#ffffffc8;font-size:calc(12*var(--u));border-radius:50%;place-items:center;text-decoration:none;display:grid}
+#go u.y{color:#08160c;background:#5ed27a;border-color:#5ed27a}
+#go b{font-size:calc(11*var(--u));letter-spacing:-.12em;padding-right:.1em}
+#go[data-s=wait]{color:#1d212b;background:#f0c957;border-color:#f0c957}
+#go[data-s=wait] u:not(.y){color:#1d212bb0;border-color:#1d212b80}
+#go[data-s=wait] u.y{color:#fff;background:#1c7a3a;border-color:#1c7a3a}
+#go[data-s=go]{color:#08160c;background:#5ed27a;border-color:#5ed27a}
+#go[data-s=go] u.y{color:#5ed27a;background:#08160c;border-color:#08160c}
+#ma{opacity:0;pointer-events:none;background:#000;transition:opacity .35s;position:absolute;inset:0}
+#ma.on{opacity:1}
+@media(orientation:landscape) and (max-height:500px){h1{display:none}}
+</style></head><body><main>
+<div id="v"><div id="ma"></div><button id="go" hidden></button><button id="big">読み込み中…</button></div>
+<div class="row"><button id="play" aria-pressed="false">再生</button><span id="t">0:00.0</span><input id="seek" type="range" min="0" max="1" value="0" aria-label="再生する場所"><button id="slow" aria-pressed="false">ゆっくり</button></div>
+<h2>発走前を飛ばす（友達の役を動かして試す）</h2><div class="row"><button data-f="A" aria-pressed="false">友達Aが押す</button><button data-f="B" aria-pressed="false">友達Bが押す</button><button id="solo" aria-pressed="false">1人で見る</button></div><h2>天気と馬場</h2><div class="row"><button data-g="0" aria-pressed="true">晴れ・良</button><button data-g="1" aria-pressed="false">くもり・稍重</button><button data-g="2" aria-pressed="false">雨・重</button><button data-g="3" aria-pressed="false">雨・不良</button></div><h2>レースを選ぶ</h2><div class="row"><button data-r="k" aria-pressed="true">京都 2200m</button><button data-r="t" aria-pressed="false">東京 2400m</button><button data-r="ari" aria-pressed="false">中山 2500m</button><button data-r="oka" aria-pressed="false">阪神 1600m</button><button data-r="ibis" aria-pressed="false">新潟 直線1000m</button><button data-r="taka" aria-pressed="false">中京 1200m</button><button data-r="tdt" aria-pressed="false">大井 2000m</button><button data-r="kawa" aria-pressed="false">川崎 2100m</button></div><h2>レース前</h2><div class="row" id="pre"></div><h2>レース</h2><div class="row" id="marks"></div>
+
+<p id="note">直してほしい所は、金色の時間で教えてください。（例：中山の2:05、京都の前1:10）</p>
+</main><script type="module" src="./live.js"></script></body></html>
