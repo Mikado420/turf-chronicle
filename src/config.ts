@@ -14,7 +14,7 @@ export const CONFIG = {
   growth: { types: { // share=割合、peak=強くなりきる年齢、plain・long=[強い時期の年数, そのあと1年で落ちる点]（long は成長力あり）
       早熟: { share: 0.1, peak: 3.3, plain: [0.3, 3], long: [1.3, 1.7] }, 早め: { share: 0.2, peak: 3.8, plain: [0.6, 2.4], long: [1.8, 1.4] }, 普通: { share: 0.45, peak: 4.3, plain: [0.9, 2], long: [2.2, 1.2] },
       遅め: { share: 0.17, peak: 5.1, plain: [0.8, 1.9], long: [2.2, 1.1] }, 晩成: { share: 0.08, peak: 6, plain: [0.8, 1.7], long: [2, 1] },
-    } as Record<string, { share: number; peak: number; plain: [number, number]; long: [number, number] }>, longShare: 0.3, debut: 2.45, drop: 13, pow: 1.4, trainMax: 4, trainFit: 0.2, trainMiss: 0.05, trainTired: 60 },
+    } as Record<string, { share: number; peak: number; plain: [number, number]; long: [number, number] }>, longShare: 0.3, debut: 2.45, drop: 13, pow: 1.4, trainMax: 4 },
   health: { mean: 73, sd: 7 }, // 体質（80〜とても丈夫、74〜丈夫、66〜ふつう、60〜弱い）
   temper: { 素直: 0.2, ふつう: 0.45, 前向き: 0.17, 激しい: 0.09, 気分屋: 0.09 } as Record<string, number>,
   traits: { max: 5, innate: [0.4, 0.4, 0.2] }, // innate=生まれつき0・1・2つの割合
@@ -22,7 +22,20 @@ export const CONFIG = {
   temperForce: { 素直: { temper: -1 }, ふつう: {}, 前向き: { temper: 1.2 }, 気分屋: { mood: 0.5 }, 激しい: { temper: 1.2, mood: 0.5 } } as Record<string, Record<string, number>>,
   styles: { 大逃げ: [4], 逃げ: [3], 自在先行: [2, 1], 先行: [2], 自在: [1.5, 2], 自在差し: [1, 1], 差し: [1], 追込: [0] } as Record<string, [number, number?]>, // [pref, flex]
   wave: { keep: 0.6, aim: 0.4 }, // 調子の波（標準偏差1）。aim=次走に合わせる
-  fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, policy: { speed: 2, stamina: 2, slow: -1, aim: 1 } as Record<string, number>, idle: -3, idleGap: 5, start: 30, warn: 50 },
+  fatigue: { run: 35, runG1: 40, rest: -8, restAfter: -4, afterWeeks: 2, start: 30 }, // 架空馬と名馬の軽い計算。愛馬は下の ikusei
+  // 愛馬の疲れ。steps=ふつう・疲れ気味・限界の始まり、gain・back=体質5段（とても丈夫〜とても弱い）の、たまり方と抜け方、easy・close=2着（勝ち馬）との秒差、layoff=[間隔の週, 能力の低下]
+  ikusei: { steps: [20, 38, 56], floor: 5, run: 33, runG1: 36, gain: [30 / 36, 33 / 36, 1, 44 / 36, 46 / 36], back: [1.1, 1, 1, 0.85, 0.75], week: -8, afterWeek: -4, afterWeeks: 2, restRate: 2,
+    close: { sec: 0.08, add: 10 }, easy: { sec: 0.35, add: -8 }, long: { from: 2400, add: 3 }, trip: [0, 3, 6], order: { auto: 0, speed: 0.5, stamina: 0.5, slow: -1, aim: 0.5 } as Record<string, number>, layoff: [[31, 2], [21, 0.7]] as [number, number][],
+    build: { from: 3.7, to: 4.4, weak: 66, rate: 0.4, gain: [8, 14] }, // 体質の成長：若いときの値から大人の値へ移る年齢と、弱い若駒が丈夫になる割合・点
+    young: -4, fade: -0.5, misread: 0.2, // 成長の言葉：「まだ緩い」と「下り坂」の境（全盛期との差）、買うときの見立てが外れる割合
+    monthly: { auto: 0.12, fit: 0.2, miss: 0.05 }, statMax: 8 }, // 月1回の指示の上乗せ（5能力の平均）。合計は growth.trainMax まで
+  // 愛馬のケガ。rate=1走あたり、rest=休む週、retire=引退の割合。骨折は、レースの途中でやめた分を引いてある。重いケガは mult（疲れの段）倍で、stopMax=レースの途中でやめる危険の上限。sign の割合に前触れがあり、そのまま走ると hit で起きる
+  kega: { mult: [0.5, 1, 1.6, 2.5], stopMax: 3, sign: 0.6, hit: 0.5, recur: 3, leg: 4, fever: { rate: 0.012, rest: [2, 4] }, light: { 筋肉痛: { rate: 0.02, rest: [2, 4] }, ソエ: { rate: 0.03, rest: [4, 8], until: 3.5 }, 裂蹄: { rate: 0.012, rest: [4, 8] } } as Record<string, { rate: number; rest: [number, number]; until?: number }>,
+    heavy: { 骨折: { rate: 0.0125, rest: [12, 24], retire: 0.2 }, 屈腱炎: { rate: 0.009, rest: [24, 36], retire: 0.6 }, 繋靭帯炎: { rate: 0.0015, rest: [24, 36], retire: 0.5 } } as Record<string, { rate: number; rest: [number, number]; retire: number }> },
+  rest: { big: [22, 27, 47, 52], bigWeeks: [6, 3, 0], tired: [3, 5], summer: [27, 28], summerWeeks: [6, 3, 0], again: 4, max: 26, pauseMax: 104 }, // 休養をたずねる場面。big=春と秋の大きなレースの週、again=断ったあと聞かない週、pauseMax=休止の上限
+  gear: { calm: 0.3, dull: -0.7, focus: 1, push: 0.8, look: 0.7, slow: -1, stiff: -0.7 }, // 馬具。calm=気性の残る割合、dull・stiff=合わない馬の能力、focus=馬群、push=力み、look=物見癖の集中、slow=スタート
+  skill: { train: [0.4, 0.8, 1.6], cure: [0.1, 0.25, 0.5], boost: [1.5, 2, 3], relax: [0.4, 0.6, 0.8], heal: [2, 4, 6], tune: [0.4, 0.8, 1.4], healMax: 0.5, tier: [70, 25, 5], run: [0.2, 0.5, 1], hit: 0.2 }, // 段ごとの効き目。tier=段の出る割合、run=出走で手に入る割合（着外・2〜3着・1着）、hit=的中したレースごと
+  retire: { age: 8, breedAge: 4, breedMonth: 4 },
   injury: { light: [0.01, 0.001], lightRest: [3, 6], heavy: [0.0015, 0.00015], heavyRest: 13, after: { fall: [.6, .25, .12, .03], stop: [0, .35, .45, .2] }, longRest: [13, 40], retireFrom: 50, retire: 0.0004, bleedRest: [4, 9, 13], fibRest: 4, stopRisk: 0.1 }, // heavy はレース後に分かる分。レース中の中止は計算の中で起きる
   body: { male: 480, female: 455, sd: 14 },
   market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5, noise: 0.15, femaleOff: 0.9, refresh: 4, firstMax: 3000 },

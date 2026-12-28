@@ -1,6 +1,6 @@
 export type Surface = "turf" | "dirt";
 export type Sex = "male" | "female" | "gelding";
-export type Policy = "speed" | "stamina" | "slow" | "aim";
+export type Policy = "auto" | "speed" | "stamina" | "slow" | "aim";
 export type StatKey = "speed" | "stamina" | "burst" | "guts" | "power";
 export type TraitKey = "gate" | "temper" | "nimble" | "hand" | "wet" | "pack";
 export type SimTrait = TraitKey | "thread" | "lean" | "mood"; // レースの計算に渡す個性
@@ -13,6 +13,8 @@ export type Temper = "素直" | "ふつう" | "前向き" | "激しい" | "気�
 export const GOOD_TRAITS = ["右回り巧者", "大舞台に強い", "リピーター", "勢いに乗る", "○○巧者", "刺客", "大駆け", "小回り巧者", "左回り巧者", "外枠に強い", "内枠に強い", "休み明けに強い", "冬場に強い", "遠征に強い", "巻き返し", "堅実派", "夏場に強い", "ロケットスタート", "馬群を割る"] as const;
 export const BAD_TRAITS = ["右回りが苦手", "大歓声が苦手", "負け癖", "人気を裏切る", "小回りが苦手", "左回りが苦手", "初コースが苦手", "夏場が苦手", "冬場が苦手", "休み明けが苦手", "出遅れ癖", "遠征が苦手", "馬群が苦手", "もたれ癖", "物見癖"] as const;
 export type TraitName = Exclude<(typeof GOOD_TRAITS)[number], "○○巧者"> | (typeof BAD_TRAITS)[number] | `${string}巧者`;
+/** 引退後：種牡馬、繁殖牝馬、功労馬 */
+export type Road = "stud" | "mare" | "merit";
 export type Gear = "メンコ" | "ブリンカー" | "シャドーロール" | "リングハミ";
 /** 血統表の1頭。親は id でつなぎ、分からない親は入れない */
 export interface Kin { id: string; name: string; born?: number; sireId?: string; damId?: string }
@@ -40,6 +42,8 @@ export interface Horse {
   trainerId?: string; jockeyId?: string; gear?: Gear;
   resting?: boolean; paused?: { from: number; to: number }; abroad?: { place: string; until: number }; // 休養（返事で選ぶ）、休止と海外遠征（通しの週）
   breed?: { from: number; to: number | null }; // 繁殖の始まりと終わりの年。null は今も続く
+  // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週
+  drill?: Partial<Stats>; hurt?: { type: string; weeks: number; healed?: number }; leg?: { type: string; from: number }; tendon?: boolean; boost?: number; tune?: number; skillWeek?: number; asked?: number; road?: Road;
   price?: number; policy?: Policy; nextRace?: string; noAccident?: boolean; retired?: boolean;
 }
 export interface Bet { type: "win" | "place" | "quinella"; horses: number[]; amount: number } // horses は 0 からの番号
