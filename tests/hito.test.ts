@@ -133,5 +133,5 @@ describe("騎手と調教師", () => {
     const ran = list.flatMap(h => h.records).filter(r => r.status === "ok" && r.raceId !== "win");
     expect(ran.length).toBeGreaterThan(0);
     expect(ran.filter(r => !r.jockey)).toEqual([]);
-  });
+  }, 20_000); // 単独で約3.4秒。全テストと並ぶと5秒を超えることがある
 });
