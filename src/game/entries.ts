@@ -50,15 +50,19 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   all.filter(h => h.kind === "player" && h.nextRace === race.id && !h.retired && h.restUntil <= abs && eligible(h, race, year))
     .sort(entryOrder(race)).slice(0, Math.min(Math.floor(race.max / 2), race.max - field.length)).forEach(add);
 
+  // 名馬の史実の着順に届く頭数（愛馬のほかに）。再現の回かどうかが頭数から分からないように、いつも同じに数える
+  const guests = field.filter(h => h.kind === "player").length, lowest = Math.max(0, ...(history?.past?.H ?? []).filter(h => field.some(x => x.id === h.id)).map(h => h.o || 0));
+  const least = Math.min(race.max, Math.max(C.minField, lowest + guests));
+
   // 架空馬で、史実の頭数まで埋める。優先出走権のある馬が先
   const usual = rank(race.grade) === G1 ? race.max : Math.round(race.max * (C.fieldFill + (1 - C.fieldFill) * r()));
-  const size = Math.min(race.max, Math.max(C.minField, history?.n ?? usual));
+  const size = Math.min(race.max, Math.max(least, history?.n ?? usual));
   const others = all.filter(h => h.kind === "fictional" && ready(h, abs) && fits(h, race) && eligible(h, race, year)), right = (h: Horse) => +h.rights.includes(race.id);
   for (const h of shuffle(others, r).sort((a, b) => right(b) - right(a) || (right(a) && entryOrder(race)(a, b)))) if (field.length < size) add(h);
 
-  if (field.length < C.minField) {
+  if (field.length < least) {
     const used = new Set([...Object.values(world.horses), ...MEIBA].map(h => h.name));
-    for (let k = 0; field.length < Math.min(C.minField, race.max); k++) {
+    for (let k = 0; field.length < least; k++) {
       const h = makeFictional({
         age: ages[Math.floor(r() * ages.length)]!, id: `x${abs}-${index}-${k}`, used, year, surface: race.surface, distance: race.distance,
         sex: race.sex === "female" ? "female" : race.sex === "maleFemale" ? "male" : undefined,
@@ -72,7 +76,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   const g1Wins = (h: Horse) => h.records.filter(x => x.place === 1 && abs - absWeek(x) <= 52 && /^(G|Jpn)1$/.test(x.grade)).length;
   const hints = hintsFor(field, r);
   const entries = field.map((h, i): Entry => ({ horseId: h.id, weight: carried(h, race, year, est[i]!, avg, g1Wins(h)), ...(hints[i] && { hint: hints[i] }) }));
-  const out = scratches(field.length, mix(seed, "scratch")).filter(x => CONFIG.legendAccidents || field[x.i]!.kind !== "legend");
+  const out = scratches(field.length, mix(seed, "scratch")).filter(x => CONFIG.legendAccidents || field[x.i]!.kind !== "legend").slice(0, Math.max(0, field.length - guests - lowest)); // 取消で、史実の着順に届かなくしない
   const [from, to] = CONFIG.scratchNotice as [number, number];
   return {
     race, seed, entries, going: pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), scratchAt: Math.round(from + r() * (to - from)),

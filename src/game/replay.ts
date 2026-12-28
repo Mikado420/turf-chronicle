@@ -12,7 +12,7 @@ export interface Replay {
   frames: { t: number; s: number[]; d: number[] }[]; end: number;
 }
 
-export function replay(w: WeekRace, plain = false, fate?: Fate): Replay | null { // plain=true は、直す前の計算どおりの位置（確認用）
+export function replay(w: WeekRace, plain = false, fate: Fate | undefined = w.input?.fate): Replay | null { // plain=true は、直す前の計算どおりの位置（確認用）
   if (!w.input || !w.result) return null;
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const race = { ...w.race, going: w.going }, { runners, risk } = structuredClone(w.input);

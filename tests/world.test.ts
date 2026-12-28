@@ -5,6 +5,8 @@ import { computeOdds, fits, planWeek } from "../src/game/entries";
 import { makeRivals, makeWorld } from "../src/game/rivals";
 import { autoWeek, finishRace, marginText, runRace } from "../src/game/run";
 import { absWeek } from "../src/game/seed";
+import { planOf } from "../src/game/koyomi";
+import { isRelive } from "../src/game/saigen";
 import type { World } from "../src/game/types";
 
 /** weeks 週を進めながら、出走の決まりを破った件数を数える */
@@ -29,10 +31,12 @@ function play(world: World, weeks: number) {
         if (h.fatigue > CONFIG.rivals.maxFatigue) bad.tired++;
       }
     }
+    // 再現の回で、史実でも途中でやめた名馬だけは、途中でやめてよい
+    const past = new Set(races.filter(w => isRelive(w, world)).flatMap(w => planOf(world.year).races.get(w.race.id)!.past!.H.filter(h => h.id && !(h.o > 0)).map(h => w.race.id + h.id)));
     for (const w of autoWeek(world, races)) {
       const r = w.result!, out = [...w.scratched, ...w.excluded];
       if (r.order.length + out.length !== w.entries.length || out.some(i => r.place[i] !== null || r.order.includes(i))) bad.result++;
-      w.entries.forEach((e, i) => { if (world.horses[e.horseId]?.kind === "legend" && r.status[i] !== "ok") bad.legendStop++; });
+      w.entries.forEach((e, i) => { if (world.horses[e.horseId]?.kind === "legend" && r.status[i] !== "ok" && !past.has(w.race.id + e.horseId)) bad.legendStop++; });
     }
   }
   return bad;

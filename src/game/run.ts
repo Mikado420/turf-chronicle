@@ -7,6 +7,7 @@ import type { Note, RunRecord } from "../core/types";
 import { planWeek } from "./entries";
 import { closeKoyomi } from "./koyomi";
 import { newYear } from "./rivals";
+import { fated, isRelive, remember, settled } from "./saigen";
 import { absWeek, seeded } from "./seed";
 import type { RaceResult, WeekRace, World } from "./types";
 
@@ -26,8 +27,10 @@ export function runRace(w: WeekRace, world: World): RaceResult {
   const horses = alive.map(i => world.horses[w.entries[i]!.horseId]!);
   const runners = horses.map((h, k) => toRunner(h, w.race, world.year, world.week, w.entries[alive[k]!]!.weight));
   const risk = horses.map(stopRisk);
-  w.input = structuredClone({ runners, risk });
-  const res = simulate(prepare(runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk });
+  const again = isRelive(w, world), input = again ? fated(w, world, alive, runners, risk) : { runners, risk };
+  w.input = structuredClone(input);
+  const raw = simulate(prepare(input.runners, { ...w.race, going: w.going }), w.seed, false, undefined, { risk: input.risk });
+  const res = again ? settled({ ...w, entries: alive.map(i => w.entries[i]!), scratched: [], excluded: [] }, raw) : raw;
   const spread = <T>(v: T[], empty: () => T): T[] => { const a = Array.from({ length: n }, empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
   const back = (k: number) => alive[k]!;
 
@@ -51,6 +54,7 @@ export function runRace(w: WeekRace, world: World): RaceResult {
 /** 結果を全馬に反映する（成績・賞金・疲れ・ケガ・優先出走権） */
 export function finishRace(w: WeekRace, world: World, result: RaceResult): void {
   w.result = result;
+  remember(w, world);
   const { race } = w, abs = absWeek(world), r = seeded(w.seed, "finish"), I = CONFIG.injury;
   const best = Math.min(...result.order.filter(i => result.place[i] === 1).map(i => result.time[i]!));
   w.entries.forEach((e, i) => {

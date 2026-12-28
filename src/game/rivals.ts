@@ -8,6 +8,7 @@ import type { World } from "./types";
 import { MEIBA } from "./data";
 import { blank, bodyOf } from "./blank";
 import { arrivals } from "./koyomi";
+import { forget } from "./saigen";
 import { absWeek, pickIndex, seeded } from "./seed";
 
 const C = CONFIG.rivals;
@@ -64,6 +65,7 @@ export function makeWorld(seed: number, year: number = CONFIG.koyomi.first): Wor
 /** 年を1つ進めて1週に戻し、引退した名馬と9歳になる架空馬を外して、2歳馬を足す */
 export function newYear(world: World): void {
   world.year++; world.week = 1;
+  forget(world);
   const r = seeded(world.seed, world.year, "newYear");
   for (const h of Object.values(world.horses)) {
     h.rights = [];

@@ -1,4 +1,4 @@
-import type { Runner } from "../core/sim";
+import type { Runner } from "../core/sim"; import type { Fate } from "./settle";
 // 画面と計算をつなぐ約束。変えるときは、使っている所をすべて直してから NOTES.md に書く
 import type { Bet, Horse, Policy, Race, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
 export type Phase = "prep" | "vote" | "race" | "result";
@@ -14,9 +14,9 @@ export interface Entry { horseId: string; weight: number; hint?: { kind: "tired"
 export interface OddsTable { places: number; win: number[]; place: number[]; quinella: Record<string, number>; pop: number[] } // pop=人気順
 export interface RaceResult { order: number[]; place: (number | null)[]; time: number[]; margin: string[]; last3f: number[]; last3fRank: number[]; corners: number[][]; status: ("ok" | "stop" | "fall")[]; events: SimEvent[]; inquiry: null | { by: number; i: number; demoted: boolean; was: number }; ties: [number, number][] }
 export interface WeekRace { race: Race; going: number; seed: number; entries: Entry[]; scratched: number[]; scratchAt: number; excluded: number[]; odds?: OddsTable; oddsAfterScratch?: OddsTable; result?: RaceResult; watch?: Watch; input?: RaceInput } // scratchAt=残り何秒で知らせるか、input=観戦の再生に使う走る前の値（画面には出さない）
-export interface RaceInput { runners: Runner[]; risk: number[] }
+export interface RaceInput { runners: Runner[]; risk: number[]; fate?: Fate } // fate=再現の回の、先に決めた着順。画面に渡す形（View）には入れない
 export interface Ledger { prize: { horseId: string; race: string; place: number; gross: number; cut: number; fee: number; net: number }[]; bets: { raceId: string; settled: Settled[] }[]; allowance: number; topUp: number; before: number; after: number }
-export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; sec?: PlayLog["sec"]; seenRecord?: number } // notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
+export interface World { version: 2; seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; sec?: PlayLog["sec"]; seenRecord?: number } // asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
 export interface Notice { horseId: string; kind: "injury" | "retire" | "abroad"; weeks?: number; name?: string; race?: string } // abroad=名馬が海外のGⅠ（race）を勝った
 export interface PlayLog { owner: string; year: number; week: number; sec: Partial<Record<Phase, number>>; bet: number; points: number; watch: Record<string, Watch>; answered: boolean; mood?: Mood; pay?: number; hits?: number; refunds?: number; g1?: boolean } // sec=段階ごとの秒、bet=賭けた枚数、pay=払い戻し（返還を含む）、refunds=返還の点数
 export type Mood = "退屈" | "ふつう" | "面白い"
