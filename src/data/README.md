@@ -19,5 +19,6 @@
 - `meijikkyo.json`：`{"年|レース":[{h(馬id),w(流す場面。captions.ts の when),s(言葉),b?(相手),pos?,f?(1 先頭のとき 2 勝つとき),need?(前提のレース)}]}`
 - `shuboba.json`：`{kaigai,nihon:[{name,from,to,fee,kodashi,…}],kodashi:{id:0〜5}}`（0ランダム 1低い 2やや低い 3ふつう 4高い 5とても高い）
 - `hinba.json`：390頭 `{id?,name,kind:"haha"(母として有名)|"meiba"(名馬の牝馬),meihin,from?,to?(ない馬は meiba の breed),kodashi,foals:{子の名前:1 GⅠ馬|0 重賞馬など},rentFirst,rent}`
+- `ketto.json`：史実の父と母 `{馬の名前:[父,母]}`。約6,000頭。分からない所は空の文字。引くときは `kinOf`（`src/game/data.ts`）を使う
 - `hito.json`：`{kishu,chokyoshi:[{id,name,from,to(9999 今も),only?(1なら海外から来た騎手。使える年は from〜to のまま),st[5],rank(SABC×5),good}]}`
 - `imyo.json`：`{id,name,female(空なら王→女王),cond,rare 1〜4,cat}`、`hitokoto.json`：`{レース:[言葉]}`、`styles.json`・`calls.json`：実況の文

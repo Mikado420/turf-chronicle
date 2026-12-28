@@ -5,6 +5,7 @@ import type { GrowthType, Horse, Kin, Sex, Style, Temper, TraitName } from "../c
 import hinbaData from "../data/hinba.json";
 import hitoData from "../data/hito.json";
 import imyoData from "../data/imyo.json";
+import kettoData from "../data/ketto.json";
 import meibaData from "../data/meiba.json";
 import shubobaData from "../data/shuboba.json";
 import { blank, bodyOf } from "./blank";
@@ -30,6 +31,8 @@ export const MEIBA = meibaData as unknown as Meiba[];
 export const HINBA = hinbaData as unknown as Hinba[];
 export const SHUBOBA = shubobaData as unknown as { kaigai: Shuboba[]; nihon: Shuboba[]; kodashi: Record<string, number> };
 export const HITO = hitoData as unknown as { kishu: Hito[]; chokyoshi: Hito[] };
+/** 史実の父と母の名前（分からなければ空）。kinBook だけが使う */
+const KETTO = kettoData as unknown as Record<string, [string, string]>;
 export const IMYO = imyoData as unknown as Imyo[];
 
 const kodashiOf = new Map<string, number>([...HINBA.flatMap(h => (h.id ? [[h.id, h.kodashi] as [string, number]] : [])), ...Object.entries(SHUBOBA.kodashi)]);
@@ -68,6 +71,18 @@ function kinBook(): Map<string, Kin> {
     k.damId = dam;
     book.delete(`u:${id}`);
   }
+  // 史実の父と母。上でつながった所はそのままにし、空いている所だけを足す
+  const females = new Map([...HINBA.map(h => [h.name, damKey(h)] as const), ...MEIBA.filter(m => m.sex === "female").map(m => [m.name, m.id] as const)]);
+  const link = (k: Kin): void => {
+    const [sire, dam] = KETTO[k.name] ?? ["", ""];
+    if (sire && !k.sireId) k.sireId = sireId(sire, k.born);
+    if (dam && (!k.damId || k.damId.startsWith("u:"))) {
+      if (k.damId) book.delete(k.damId);
+      k.damId = females.get(dam) ?? `m:${dam}`;
+      if (!book.has(k.damId)) book.set(k.damId, { id: k.damId, name: dam });
+    }
+  };
+  for (const k of book.values()) link(k); // 足した親も、この繰り返しの中で順に回る
   return book;
 }
 const KIN = kinBook();
