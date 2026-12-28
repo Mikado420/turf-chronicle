@@ -18,7 +18,7 @@ export interface ColtView { id: string; name: string; sire: string; sex: string;
 /** 繁殖牝馬。sell=いま手放すと受け取る枚数 */
 export interface MareView { id: string; name: string; age: number; price: number; sell: number }
 /** セリの1頭。grade=馬体の評価、leader=いまの買い手の名前、limit=自分の上限額、own=自分の出した馬 */
-export interface LotView { sex: string; sire: string; bms: string; cross: string[]; grade: "A" | "B" | "C"; opinion: string; start: number; price: number; leader?: string; limit: number; own: boolean; done: boolean }
+export interface LotView { label: string; sex: string; sire: string; bms: string; cross: string[]; grade: "A" | "B" | "C"; opinion: string; start: number; price: number; leader?: string; limit: number; own: boolean; done: boolean }
 
 const sexText = (h: Horse) => (h.sex === "female" ? "牝" : "牡");
 
@@ -37,7 +37,7 @@ function lotView(world: World, o: Owner, lot: Lot, i: number): LotView {
   const cross = h.sireId && h.damId ? crossesOf(h.sireId, h.damId, lookupOf(world)).map(c => c.name) : [];
   const leader = lot.sold ?? lot.leader;
   return {
-    sex: sexText(h), sire: lot.sire, bms: lot.bms || nameOf(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined), cross,
+    label: `${nameOf(world, h.damId) || lot.sire}の1歳`, sex: sexText(h), sire: lot.sire, bms: lot.bms || nameOf(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined), cross,
     grade: seen >= S.grade[1]! ? "A" : seen >= S.grade[0]! ? "B" : "C", opinion: mitateText(h, B.facility.miss[o.facilities.育成厩舎]!),
     start: lot.start, price: lot.price, ...(leader && { leader: world.owners.find(x => x.id === leader)?.name ?? "ほかの馬主" }),
     limit: lot.limits[o.id] ?? 0, own: lot.consignor === o.id, done: i < world.seri!.at,

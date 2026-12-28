@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { prepSec } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
-import { Stable } from "../Stable";
 import { dispatch } from "../store";
 import { Aiba, type Page } from "./Aiba";
+import { Bokujo } from "./bokujo/Bokujo";
 import { Home, type Yukisaki } from "./Home";
 import { News } from "./News";
 import { Yoso, type ForecastStart } from "./Yoso";
@@ -28,7 +28,7 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
   };
   const owned = Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id && !h.retired);
   const open = (p: Page | null) => setStart(p ? { page: p } : null);
-  if (start?.page && (start.page.view === "ranch" || !owned)) return <div className="ph s0"><div className="over"><Stable world={world} onPage={open} /></div></div>;
+  if (start?.page && (start.page.view === "ranch" || !owned)) return <Bokujo world={world} left={left} page={start.page.boku} onBack={() => setStart(null)} aiba={horseId => open({ view: "home", horseId })} />;
   if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.news ? "news" : "yoso") : "home"}>

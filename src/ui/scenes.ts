@@ -13,6 +13,7 @@ import { assignJockeys, recommendJockeys } from "../game/hito";
 import { IMYO } from "../game/data";
 import { nextRows } from "../game/stable";
 import { autoYear } from "./auto";
+import { BOKUJO, bokujoWorld } from "./scenes-bokujo";
 import type { View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
@@ -120,11 +121,13 @@ export function openScene(name: string): Scene | null {
     return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
   }
   if (name === "準備") return { screen: "game", world: threeHorses() };
-  if (name === "牧場" || name === "準備-馬なし") {
+  const boku = BOKUJO[name];
+  if (boku) return { screen: "game", world: bokujoWorld(boku, SILK), start: { left: 130, page: { view: "ranch", boku } } };
+  if (name === "準備-馬なし") {
     const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK });
     planWeek(world);
     world.races.forEach(w => withOdds(world, w));
-    return { screen: "game", world, ...(name === "牧場" && { start: { page: { view: "ranch" } as const } }) };
+    return { screen: "game", world };
   }
   if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", "レース", "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
   const count = (week: number) => RACES.filter(r => r.week === week).length;

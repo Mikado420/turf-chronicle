@@ -14,9 +14,10 @@ import { Jiso, Nittei } from "./AibaJiso";
 import { Imyo, Kyuyo, Seiseki } from "./AibaKiroku";
 import { Kishu, Sagasu } from "./AibaKishu";
 import { Bagu, Shiji, Skill } from "./AibaSoubi";
+import type { BokuView } from "./bokujo/parts";
 
 export type View = "home" | "next" | "nittei" | "kishu" | "sagasu" | "shiji" | "bagu" | "skill" | "imyo" | "seiseki" | "kyuyo" | "ranch";
-export interface Page { view: View; horseId?: string }
+export interface Page { view: View; horseId?: string; boku?: BokuView }
 /** まだ伝えていない返事 */
 export interface Draft { horseId: string; next?: string; policy?: Policy; told?: boolean }
 export interface Ctx { world: World; horse: HorseView; draft: Draft; keep: (d: Partial<Draft>) => void; go: (v: View) => void }

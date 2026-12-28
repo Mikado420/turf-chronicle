@@ -49,7 +49,7 @@ export const CONFIG = {
     breedMonth: 5, birthMonth: 4, // 配合する月、翌年に仔が生まれる月
     mare: { count: [12, 15, 18], price: [2000, 5000], ages: [4, 8], level: 63, sell: { g1: 3000, graded: 2000, win: 500, none: 100 }, boughtRate: 0.5, oldAge: 10, oldRate: 0.5 },
     // セリ：7月の2週目。price と level は対、share はその組が出る割合、start は開始価格の割合、cpu は CPU の上限の幅
-    seri: { month: 7, weekNo: 2, lots: 8, price: [3000, 8000, 15000, 30000], level: [62.8, 65.7, 67.4, 68.8], share: [0.4, 0.3, 0.2, 0.1], sd: 1.5, start: 0.6, grade: [64, 66.5], gradeSd: 1.5, step: 500, raise: [500, 1000], cpu: [0.7, 1.3], sellRate: 0.6 },
+    seri: { month: 7, weekNo: 2, lots: 8, price: [3000, 8000, 15000, 30000], level: [62.8, 65.7, 67.4, 68.8], share: [0.4, 0.3, 0.2, 0.1], sd: 1.5, start: 0.6, grade: [64, 66.5], gradeSd: 1.5, step: 500, raise: [500, 1000], stepSec: 4, cpu: [0.7, 1.3], sellRate: 0.6 },
     // 施設：0・1・2段の効き目。walk=休養の疲れの抜けの倍率、clinic=ケガの休みが短くなる週、pasture=丈夫になる割合の倍率、miss=見立てが外れる割合
     facility: { cost: [10000, 30000], walk: [1, 1.2, 1.4], clinic: [0, 2, 4], pasture: [1, 1.3, 1.6], miss: [0.2, 1 / 7, 0.1] },
   },
