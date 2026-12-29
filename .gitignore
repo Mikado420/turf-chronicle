@@ -4,3 +4,5 @@ dist
 .DS_Store
 .tvdemo
 .wrangler
+.env
+.dev.vars

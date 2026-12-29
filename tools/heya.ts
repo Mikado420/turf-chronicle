@@ -58,8 +58,8 @@ export class Heya {
         },
       },
       send: m => { this.now += 100; return this.room.receive(t.conn, typeof m === "string" ? m : JSON.stringify(m), this.now); },
-      act: async action => { const from = got.length, id = `a${n++}`; await t.send({ t: "act", id, action }); return this.reply(got.slice(from), id).text ?? ""; },
-      ask: async (name, ...args) => { const from = got.length, id = `q${n++}`; await t.send({ t: "ask", id, name, args }); const r = this.reply(got.slice(from), id); if (r.text !== undefined) throw new Error(r.text); return r.data; },
+      act: async action => { const from = got.length, id = `a${n++}-${t.conn.id}`; await t.send({ t: "act", id, action }); return this.reply(got.slice(from), id).text ?? ""; },
+      ask: async (name, ...args) => { const from = got.length, id = `q${n++}-${t.conn.id}`; await t.send({ t: "ask", id, name, args }); const r = this.reply(got.slice(from), id); if (r.text !== undefined) throw new Error(r.text); return r.data; },
       error: () => { const m = JSON.parse(got[got.length - 1] ?? "{}") as { t?: string; text?: string }; return m.t === "no" ? m.text : undefined; },
       drop: () => { t.closed = 1006; return this.room.leave(t.conn, this.now); },
     };

@@ -13,7 +13,7 @@ import type { Net } from "../tsunagu";
 import { Hikitsugi } from "./Hikitsugi";
 import { Seg } from "./Kiroku";
 
-const CREDITS = [...(CONFIG.koe ? [["実況の声", "VOICEVOX:玄野武宏"]] : []),["楽器の音源", "VSCO 2 CE"], ["音楽の素材", "甘茶の音楽工房"], ["書体", "M PLUS 1p、Barlow Condensed、Michroma"]];
+const CREDITS = [...(CONFIG.koe ? [["実況の声", "VOICEVOX:玄野武宏"]] : []),["楽器の音源", "VSCO 2 CE"], ["音楽の素材", "甘茶の音楽工房"], ["書体", "M PLUS 1p、Barlow Condensed、Michroma、Noto Sans JP"]];
 const logOf = (world: World): string => JSON.stringify({ seed: world.seed, year: world.year, week: world.week, log: world.log }, null, 2);
 const who = (w: World) => `${ownerAt(w).name}　${weekLabel(w.year, w.week)}　手持ち ${ownerAt(w).medals.toLocaleString()}枚`;
 const mid = { justifyContent: "center", padding: 0 } as const;

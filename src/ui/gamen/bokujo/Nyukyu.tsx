@@ -22,7 +22,7 @@ export function Nyukyu({ world, left, go, aiba }: BP) {
     ...stable.map(h => ({ id: h.id, label: h.name, sex: h.sex, coatName: h.coatName, sire: h.sire ?? "", age: h.age, named: h.name })),
   ];
   const x = list[sel % Math.max(1, list.length)];
-  const full = !!x && !x.named && stableView(world).length >= slotsOf(me);
+  const full = !!x && !x.named && stableView(world).length + waitingView(world).filter(c => c.name).length >= slotsOf(me);
   const cards = x && trainerCards(world, x.id);
   const all = cards?.all ?? [], rec = cards?.rec ?? [];
   const chosen = picked || cards?.current || rec[0]?.id || "";
