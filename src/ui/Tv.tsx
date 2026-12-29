@@ -1,5 +1,5 @@
 // 3Dの中継。発走前 → レース → ゴールのあと。絵と帯は src/race3d/tv/ が描き、ここは時計・押す所・音だけを持つ
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { monthOf } from "../core/calendar";
 import { tvRace } from "../game/chukei";
 import { ownerAt } from "../game/owner";
@@ -10,6 +10,7 @@ import type { Show } from "../race3d/tv";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
+import { Atama, InFuda, jirushiOf, ukaberu } from "./Shirushi";
 import { online, useStore } from "./store";
 import { yominaosu } from "./update";
 
@@ -21,6 +22,7 @@ const NO = "第11競走"; // 重賞の番号。掲示板（chukei.js）と同じ
 interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; jimaku: (t: number) => string | undefined /* 実況の字幕 */; hear: (t: number) => void /* 実況の声 */; next: () => void; skip: () => void }
 
 export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next, skip }: TvProps) {
+  const ue = useRef<HTMLDivElement>(null), jirushi = useMemo(() => jirushiOf(view, r), [r]);
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
   const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), [dame, setDame] = useState(false), { mute } = useSound();
   const mae = useStore().net?.mae?.[view.race.id], [mine, setMine] = useState(false), shown = t !== null;
@@ -32,6 +34,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
       const s = show.current; if (!live || !s) return; id = requestAnimationFrame(tick); const ms = last ? now - last : 16; last = now;
       const k = parts.findIndex(([, b]) => s.t < b); s.step(ms); const b = parts[k + 1];
       if (k >= 0 && b && s.t >= parts[k]![1] && b[0] > s.t + 0.2) s.seek(b[0]);
+      ukaberu(ue.current, s, jirushi, r);
       hear(s.t); air.current?.at(); if (Math.abs(s.t - shown) >= 0.1) { shown = s.t; setT(s.t); }
       if (s.t >= s.end) { cancelAnimationFrame(id); live = false; next(); }
     };
@@ -42,7 +45,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
       if (!live) return s.close(); // 準備の間に画面を離れた
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);
       const mae = s.M.S.find(q => q.id === at); s.seek(at === undefined ? (long ? -s.pre - 1 : s.gate) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
-      setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
+      ukaberu(ue.current, s, jirushi, r); setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
       air.current = tvSound(s); id = requestAnimationFrame(tick);
     }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; stop(); });
     const hide = () => air.current?.dark(document.hidden); document.addEventListener("visibilitychange", hide);
@@ -67,7 +70,11 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
       <div ref={film} />
       <div className={dark ? "ma on" : "ma"} />
       {t === null && <div className="wait">{view.race.course}競馬場を準備しています</div>}
-      {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
+      <div className="ue" ref={ue}><Atama list={jirushi} /></div>
+      <div className="hidari">
+        {t !== null && <InFuda list={jirushi} r={r} t={t} />}
+        {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
+      </div>
       {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} aria-pressed={mine} onClick={osita}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b>{minna && `　${minna.on}/${minna.n}人`}</>}</button>}
       {sub && <div className="sub" style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
       <div className="tools">

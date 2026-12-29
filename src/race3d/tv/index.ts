@@ -13,7 +13,9 @@ export type Rider = StageHorse;
 export interface Info { en: string; no: string; mark: number; full?: string; kai?: number }
 export type TvStage = Stage & { sc: Node3d; H: object[]; time: string; px: number; setTime(): void; r: { info: { memory: { geometries: number; textures: number } } } };
 interface Mark { n: number; fps: number; T: number; marks: [string, number, number][] }
-interface Ck { st: TvStage; out: HTMLCanvasElement; baba: number; mob: (on: boolean) => void; crew: unknown; obi: number }
+interface Ck { st: TvStage; out: HTMLCanvasElement; baba: number; mob: (on: boolean) => void; crew: unknown; obi: number; me?: Me }
+/** レース中の主な絵のカメラ。m＝世界から画面、top＝上に別の絵が出ている高さ、fade＝前の場面が残っている濃さ、w＝映っている横幅（m） */
+interface Me { m: { elements: number[] }; top: number; fade: number; on: boolean; w: number }
 declare global {
   interface Window {
     LIVEPLAY: boolean; FDIR: string; CK: Ck;
@@ -54,6 +56,15 @@ export class Show {
   get scene(): string { const z = this.t + 1 + this.pre; return this.t < -1 ? this.M.S.filter(q => q.t <= z).at(-1)?.id ?? "" : this.I.marks.filter(q => q[1] <= this.t).at(-1)?.[0] ?? ""; }
   /** 下の情報の帯の上端（画面の高さ390のうち）。出ていなければ0 */
   get band(): number { return window.CK.obi; }
+  /** k 番目の馬の騎手の頭の上（画面844×390の中の位置と、馬の高さ）。映っていなければ null */
+  atama(k: number): { x: number; y: number; h: number } | null {
+    const M = window.CK.me, p = window.CK.st.H[k] as { x: number; y: number; z: number; yaw: number } | undefined;
+    if (!M || !p || !M.on || M.fade > 0.3 || this.t < -1 || p.x > 9e4) return null;
+    const e = M.m.elements, X = p.x + Math.cos(p.yaw) * 0.6, Z = p.z - Math.sin(p.yaw) * 0.6; // 頭は、馬の真ん中より少し前
+    const at = (y: number) => { const w = e[3]! * X + e[7]! * y + e[11]! * Z + e[15]!; return w <= 0.1 ? null : [((e[0]! * X + e[4]! * y + e[8]! * Z + e[12]!) / w + 1) * 422, (1 - (e[1]! * X + e[5]! * y + e[9]! * Z + e[13]!) / w) * 195] as const; };
+    const a = at(p.y + 2.5), b = at(p.y); if (!a || !b) return null;
+    const [x, y] = a; return x < 8 || x > 836 || y < M.top + 24 || y > 380 ? null : { x, y, h: b[1] - y };
+  }
   mark(id: string): number { return this.I.marks.find(q => q[0] === id)?.[1] ?? 1e9; }
   /** 影・陰・もやを描かない */
   private lighten() { this.cut = true; window.CK.st.level(LIGHT); this.px = 1.05; window.pix(this.px); }

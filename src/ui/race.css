@@ -20,3 +20,22 @@
 .stage button.btn { display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 14px; font-weight: 700; color: #fff; }
 .stage button.btn.rd { background: #c8323c; }
 .stage button.btn.wh { color: #222; border: 1px solid #bbb; }
+
+/* 自分の印（Shirushi.tsx）。左上の札と、馬の頭の上。取消などの知らせは、札の右に並べる */
+.live .hidari { position: absolute; left: 14px; top: 6px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+.live .hidari .news { position: static; }
+.live .hidari .news:first-child { margin: 8px 0 0 30px; }
+.live .in { min-width: 150px; background: #0b1118b8; padding: 3px 8px 3px 7px; }
+.live .in p { display: flex; align-items: center; gap: 5px; height: 20px; margin: 0; font-size: 11.5px; white-space: nowrap; }
+.live .in em { font: 600 17px/20px "Barlow Condensed", sans-serif; }
+.live .in p em { margin-left: auto; min-width: 38px; text-align: right; }
+.live .in small { font: 700 9.5px "M PLUS 1p", sans-serif; }
+.live .in svg { flex: none; }
+.live .in .ban { flex: none; width: 19px; height: 16px; font: 600 14px/16px "Barlow Condensed", sans-serif; text-align: center; text-shadow: none; }
+.live .in.ichi { min-width: 0; display: flex; gap: 12px; height: 26px; align-items: center; }
+.live .in.ichi span { display: flex; align-items: center; gap: 4px; }
+.live .ue { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.live .ata { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.live .ata i { position: absolute; left: -12px; bottom: 0; width: 24px; height: 24px; transform-origin: 50% 100%; }
+.live .ata svg { display: block; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 1px 1px #000); }
+.live .ata small { position: absolute; bottom: 26px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 11px; line-height: 16px; background: #0b1118b8; padding: 0 5px; }

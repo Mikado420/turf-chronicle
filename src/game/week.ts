@@ -205,7 +205,7 @@ export function payOut(world: World): void {
 export function endWeek(world: World): void {
   const month = monthAt(world.week);
   const running = Object.values(world.horses).filter(h => h.kind === "legend" && !h.retired);
-  const last = { year: world.year, week: world.week, races: world.races, ledgers: world.owners.map(o => ({ owner: o.id, ledger: o.ledger! })) };
+  const last = { year: world.year, week: world.week, races: world.races, odds: world.races.map(w => oddsNow(world, w)), ledgers: world.owners.map(o => ({ owner: o.id, ledger: o.ledger! })) };
   closeKoyomi(world);
   stepWorld(world);
   const retired = running.filter(h => h.retired).map(h => h.id);
