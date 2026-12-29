@@ -9,6 +9,7 @@ import lines from "../data/lines.json";
 import { MEIBA } from "./data";
 import { assignJockeys } from "./hito";
 import { openWeek, planOf } from "./koyomi";
+import { fillPast } from "./kako";
 import { makeFictional } from "./rivals";
 import { absWeek, mix, seeded, shuffle } from "./seed";
 import type { Entry, OddsTable, WeekRace, World } from "./types";
@@ -75,6 +76,7 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
     }
   }
 
+  fillPast(world, field); // 架空馬の過去の戦績
   shuffle(field, r); // 枠順の抽選
   const est = field.map(h => total(statsNow(h, year, week))), avg = est.reduce((a, b) => a + b, 0) / est.length;
   const g1Wins = (h: Horse) => h.records.filter(x => x.place === 1 && abs - absWeek(x) <= 52 && /^(G|Jpn)1$/.test(x.grade)).length;

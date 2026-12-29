@@ -70,10 +70,11 @@ describe("競馬界", () => {
     expect(odds.win[2]).toBeGreaterThan(0); expect(after!.win[2]).toBe(0); expect(after!.win[4]).toBeGreaterThan(0);
     expect(Object.keys(after!.quinella).some(k => k.split("-").includes("2"))).toBe(false);
     expect(computeOdds(w, world)).toEqual({ odds, oddsAfterScratch: after });
+    const had = world.horses[w.entries[r.order[0]!]!.horseId]!.earnings; // 過去の戦績の分
     finishRace(w, world, r);
     const rec = (i: number) => world.horses[w.entries[i]!.horseId]!;
-    expect([rec(2).records[0]!.status, rec(4).records[0]!.status, rec(2).fatigue]).toEqual(["scratch", "exclude", 0]);
+    expect([rec(2).records.at(-1)!.status, rec(4).records.at(-1)!.status, rec(2).fatigue]).toEqual(["scratch", "exclude", 0]);
     expect(world.horses[id]!.rights).not.toContain(w.race.id); expect(world.horses[id]!.rights).toContain("other");
-    const first = rec(r.order[0]!); expect(first.earnings).toBe(w.race.prize1); expect(first.fatigue).toBeGreaterThanOrEqual(35);
+    const first = rec(r.order[0]!); expect(first.earnings - had).toBe(w.race.prize1); expect(first.fatigue).toBeGreaterThanOrEqual(35);
   }, 30000);
 });

@@ -34,7 +34,7 @@ export function YosoHyou({ race, going, entries, only, onOnly, shown, onPick, on
                 const r = runs[k];
                 return (
                   <span key={k} className="y-run">
-                    {r && <><u className={r.place && r.place <= 3 ? `p${r.place}` : ""}>{placeText(r)}</u><span><s>{r.name.slice(0, 4)}</s><small><i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}</small></span></>}
+                    {r && <><u className={r.place && r.place <= 3 ? `p${r.place}` : ""}>{placeText(r)}</u><span><s>{r.name.replace("クラス", "").slice(0, 4)}</s><small><i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}</small></span></>}
                   </span>
                 );
               })}
