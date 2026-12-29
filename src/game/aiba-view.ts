@@ -59,8 +59,8 @@ export function searchRiders(world: World, horseId: string, next: string | undef
 export const riderGoods = (world: World): string[] => [...new Set(jockeysOf(calendarOf(world.year).year).flatMap(goodsOf))];
 
 /** いま使えないスキルの理由。使えれば空（実際に試して確かめる。世界は変わらない） */
-export function skillBlocked(world: World, horseId: string, skill: string): string {
-  try { apply(world, { type: "skill", horseId, skill }); return ""; } catch (e) { return (e as Error).message; }
+export function skillBlocked(world: World, horseId: string, skill: string, owner = 0): string {
+  try { apply(world, { type: "skill", horseId, skill, owner }); return ""; } catch (e) { return (e as Error).message; }
 }
 
 export interface TitleRow { name: string; cond: string; rare: number }

@@ -136,35 +136,34 @@ function runCondition(world: World, h: Horse, base: Race): void {
 
 /** 締め切り。賭け金を引き、結果と精算を作る。払い戻しと賞金は payOut で手持ちに入る */
 export function closeWeek(world: World): void {
-  const conditions = conditionRaces(), abs = absWeek(world);
-  // この週に返事をした条件戦は、次の週に走る
-  const due = players(world).flatMap(h => {
-    const race = conditions.find(c => c.id === h.nextRace);
-    return race && !world.answered.includes(h.id) ? [{ h, race }] : [];
-  });
-  for (const h of players(world)) if (!h.nextRace && !world.answered.includes(h.id)) {
-    const top = choices(world, h)[0];
-    if (top) h.nextRace = top.race.id;
-  }
-  finishSeri(world);
-  for (const o of world.owners) o.ledger!.before = o.medals;
-  for (const w of world.races) {
-    const buyers = world.owners.filter(o => o.bets[w.race.id]?.length);
-    if (buyers.length) { // 走る前の値で倍率を出す。当たった3連単の組も、払い戻しの表に出すので足しておく
-      withOdds(world, w);
-      w.result ??= runRace(w, world);
-      fillTrifecta(world, w, winningKeys("trifecta", w.result.place).map(k => k.split("-").map(Number)));
+  closeStep(world);
+  while (world.closing) closeStep(world);
+}
+
+/** 締め切りの計算を1つだけ進める（準備、レース、条件戦、まとめの順）。サーバーは、1つごとに保存しながら進める */
+export function closeStep(world: World): void {
+  const c = world.closing, abs = absWeek(world);
+  if (!c) {
+    const conditions = conditionRaces();
+    // この週に返事をした条件戦は、次の週に走る
+    const due = players(world).filter(h => conditions.some(x => x.id === h.nextRace) && !world.answered.includes(h.id)).map(h => ({ horseId: h.id, raceId: h.nextRace! }));
+    for (const h of players(world)) if (!h.nextRace && !world.answered.includes(h.id)) {
+      const top = choices(world, h)[0];
+      if (top) h.nextRace = top.race.id;
     }
-    runAndFinish(world, w);
-    for (const o of buyers) {
-      const bets = o.bets[w.race.id]!, settled = settle(bets, w.result!.place, oddsNow(world, w)!, [...w.scratched, ...w.excluded]);
-      o.ledger!.bets.push({ raceId: w.race.id, settled });
-      o.medals -= bets.reduce((a, b) => a + b.amount, 0);
-    }
+    finishSeri(world);
+    for (const o of world.owners) o.ledger!.before = o.medals;
+    world.closing = { at: 0, due };
+    return;
   }
-  for (const { h, race } of due) {
+  const w = world.races[c.at], d = c.due[c.at - world.races.length];
+  c.at++;
+  if (w) return closeRace(world, w);
+  if (d) {
+    const h = world.horses[d.horseId]!, race = conditionRaces().find(x => x.id === d.raceId)!;
     delete h.nextRace;
     if (!h.retired && h.restUntil <= abs && eligible(h, race, world.year)) runCondition(world, h, race);
+    return;
   }
   // 今週の重賞に出られなかった馬は、次走を決め直す
   for (const h of players(world)) if (world.races.some(w => w.race.id === h.nextRace)) delete h.nextRace;
@@ -172,7 +171,24 @@ export function closeWeek(world: World): void {
     const l = o.ledger!;
     l.after = o.medals + l.bets.flatMap(b => b.settled).reduce((a, s) => a + s.pay, 0) + l.prize.reduce((a, p) => a + p.net, 0);
   }
+  delete world.closing;
   world.phase = "vote";
+}
+
+/** 重賞1つを走らせて、馬券を精算する */
+function closeRace(world: World, w: WeekRace): void {
+  const buyers = world.owners.filter(o => o.bets[w.race.id]?.length);
+  if (buyers.length) { // 走る前の値で倍率を出す。当たった3連単の組も、払い戻しの表に出すので足しておく
+    withOdds(world, w);
+    w.result ??= runRace(w, world);
+    fillTrifecta(world, w, winningKeys("trifecta", w.result.place).map(k => k.split("-").map(Number)));
+  }
+  runAndFinish(world, w);
+  for (const o of buyers) {
+    const bets = o.bets[w.race.id]!, settled = settle(bets, w.result!.place, oddsNow(world, w)!, [...w.scratched, ...w.excluded]);
+    o.ledger!.bets.push({ raceId: w.race.id, settled });
+    o.medals -= bets.reduce((a, b) => a + b.amount, 0);
+  }
 }
 
 export function payOut(world: World): void {

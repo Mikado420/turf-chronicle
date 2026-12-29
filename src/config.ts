@@ -86,6 +86,9 @@ export const CONFIG = {
   jimaku: { hold: 1.5, stay: 8 }, // 実況の字幕：1つの文を出す秒（最短と最長）
   // レースのCM（kimari 8）。秒は曲の拍（0.75秒）に合わせる。star=主役から順の長さ、cuts=その中のカット、lines=1頭の字幕の数、hold=字幕の最短の秒、long=名実況の長さの上限（字）、vol=音楽の大きさ（ふだん・一言の間）
   cm: { fan: 3, star: [6.75, 6, 5.25, 5.25, 5.25], cuts: [[2.25, 1.875, 2.625], [1.875, 1.5, 2.625], [2.25, 3], [2.25, 3], [2.25, 3]], black: 0.5, koto: 4.2, gate: 5.2, lines: [3, 2, 2, 2, 2], hold: 1.5, long: 36, vol: [0.8, 0.3] },
+  // 共通の競馬界（server/）。秒と回数の上限。stay=切れても参加中とみなす、idle=触らないと人数から外す（60+20）、result=結果の画面、back=1人から2人に戻ったときの最低の残り、slack=レース1つの前後の余裕、share=ほかの人へまとめて配る間
+  // people=馬主、conns=同時の接続、same=同じ所からの同時の接続、bytes=1つの文、bets=1レースの点数、rate・burst=1秒とまとめての回数、wrong=引き継ぎの間違いを待たせない回数、wait=待つ秒（倍に増える、最大 waitMax）、joins=同じ所から1日の登録、keep=控えの日数、acts=二重を防ぐために覚える操作の数、retry=失敗したときにやり直すまで（倍に増える、最大 retryMax）
+  server: { stay: 120, idle: 80, result: 60, back: 30, slack: 20, share: 1.5, people: 50, conns: 120, same: 20, bytes: 262144, bets: 5000, rate: 20, burst: 60, wrong: 5, wait: 30, waitMax: 3600, joins: 5, keep: 7, acts: 30, retry: 5, retryMax: 300 },
   koe: false as boolean, // 実況の声のスイッチ。切っている間は字幕だけ（足す手順は NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

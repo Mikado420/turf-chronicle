@@ -1,0 +1,81 @@
+// 競馬界を小さな組に分けて置く。中身が変わった組だけを書く（無料枠は書く回数に上限がある）
+import type { Horse } from "../src/core/types";
+import { mix } from "../src/game/seed";
+import type { Owner, PlayLog, Watch, WeekRace, World } from "../src/game/types";
+
+/** 組を置く場所。write は全部まとめて1回で終わるか、何も起きないかのどちらか */
+export interface Kv { all(): Iterable<[string, string]>; write(put: [string, string][], del: string[]): void }
+
+/** 馬主1人の、競馬界の外の記録。並びは owners と同じ。鍵とコードは SHA-256 だけ */
+export interface Member { key: string; code: string; gone?: number; acts: [id: string, error: string][]; record?: number }
+export interface Stage { at: string; since: number; until?: number; many?: boolean; done: number[]; votes: Record<string, Record<number, Watch>> }
+export interface Meta {
+  salt: string; stage: Stage; members: Member[]; day?: string; restored?: string;
+  /** 引き継ぎの間違いと、登録の回数。鍵は塩を付けた住所の SHA-256 */
+  tries: Record<string, { n: number; until: number }>; joins: Record<string, { day: string; n: number }>;
+}
+export interface Saved { world: World; meta: Meta }
+
+const HERDS = 32, PART = 500_000; // PART=1つの組の文字の上限（1行2MBまでなので、日本語でも収まる長さ）
+type Put = Map<string, string>;
+
+function split({ world, meta }: Saved): Put {
+  const out: Put = new Map(), { horses, owners, races, log, foals, news, ...base } = world, { members, ...rest } = meta;
+  const add = (key: string, value: unknown) => {
+    const text = JSON.stringify(value);
+    for (let i = 0; i * PART < text.length; i++) out.set(`${key}~${i}`, text.slice(i * PART, (i + 1) * PART));
+  };
+  const herds: Record<string, Horse>[] = Array.from({ length: HERDS }, () => ({}));
+  for (const [id, h] of Object.entries(horses)) herds[mix(0, id) % HERDS]![id] = h;
+  herds.forEach((h, i) => add(`h/${i}`, h));
+  add("ids", Object.keys(horses)); // 並びは計算の結果に効くので、元の順に戻せるようにする
+  add("size", [owners.length, races.length, members.length]);
+  owners.forEach((o, i) => add(`o/${i}`, o));
+  races.forEach((r, i) => add(`r/${i}`, r));
+  members.forEach((m, i) => add(`p/${i}`, m));
+  const years = new Map<number, PlayLog[]>();
+  for (const l of log) years.set(l.year, [...(years.get(l.year) ?? []), l]);
+  for (const [y, l] of years) add(`l/${y}`, l);
+  if (foals) add("foals", foals);
+  if (news) add("news", news);
+  add("base", base);
+  add("meta", rest);
+  return out;
+}
+
+function join(parts: Put): Saved | null {
+  if (!parts.has("base~0")) return null;
+  const read = <T>(key: string): T | undefined => {
+    let text = "";
+    for (let i = 0; parts.has(`${key}~${i}`); i++) text += parts.get(`${key}~${i}`);
+    return text ? (JSON.parse(text) as T) : undefined;
+  };
+  const list = <T>(kind: string, n: number): T[] => Array.from({ length: n }, (_, i) => read<T>(`${kind}/${i}`)!);
+  const all: Record<string, Horse> = Object.assign({}, ...list<Record<string, Horse>>("h", HERDS));
+  const [owners, races, members] = read<[number, number, number]>("size")!;
+  const years = [...new Set([...parts.keys()].filter(k => k.startsWith("l/")).map(k => +k.slice(2).split("~")[0]!))].sort((a, b) => a - b);
+  const foals = read<World["foals"]>("foals"), news = read<World["news"]>("news");
+  return {
+    world: {
+      ...read<World>("base")!, horses: Object.fromEntries(read<string[]>("ids")!.map(id => [id, all[id]!])), owners: list<Owner>("o", owners), races: list<WeekRace>("r", races),
+      log: years.flatMap(y => read<PlayLog[]>(`l/${y}`)!), ...(foals && { foals }), ...(news && { news }),
+    },
+    meta: { ...read<Meta>("meta")!, members: list<Member>("p", members) },
+  };
+}
+
+export class Store {
+  private old: Put = new Map();
+  constructor(private kv: Kv) {}
+  load(): Saved | null {
+    this.old = new Map(this.kv.all());
+    return join(this.old);
+  }
+  /** 変わった組だけを書く。書いた組の数を返す */
+  save(saved: Saved): number {
+    const now = split(saved), put = [...now].filter(([k, v]) => this.old.get(k) !== v), del = [...this.old.keys()].filter(k => !now.has(k));
+    if (put.length || del.length) this.kv.write(put, del);
+    this.old = now;
+    return put.length + del.length;
+  }
+}

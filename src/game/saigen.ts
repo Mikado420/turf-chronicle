@@ -22,7 +22,7 @@ const pastOf = (w: WeekRace, year: number) => planOf(year).races.get(w.race.id)?
 /** このレースを史実どおりにするか。周が変われば、抽選もやり直す */
 export function isRelive(w: WeekRace, world: World): boolean {
   const past = pastOf(w, world.year), { lap } = calendarOf(world.year);
-  return !!past && past.H.some(h => h.id && w.entries.some(e => e.horseId === h.id)) && relive(lap === 1 ? world.seed : mix(world.seed, lap), past.key);
+  return !!past && past.H.some(h => h.id && w.entries.some(e => e.horseId === h.id)) && relive(lap === 1 ? world.seed : world.seed >= 2 ** 32 ? world.seed + lap : mix(world.seed, lap), past.key);
 }
 
 /** 着順ごとの秒差。記録のない着順は前後からおぎなう（試作の fateOf と同じ） */

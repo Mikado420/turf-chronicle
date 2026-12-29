@@ -1,3 +1,12 @@
-// Cloudflare で遊べるページを出す設定。Cloudflare の画面で GitHub とつなぐと、dai2 に保存されるたびに作り直す
-// 32（サーバー）で main と durable_objects を足す
-{ "name": "turf-chronicle", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist" } }
+// Cloudflare で遊べるページと、全員の競馬界（server/）を出す設定。Cloudflare の画面で GitHub とつなぐと、dai2 に保存されるたびに作り直す。手順は server/README.md
+{
+  "name": "turf-chronicle",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true, // 画面で入れた変数（MODOSU など）を、作り直しても消さない
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/ws/*"] },
+  "durable_objects": { "bindings": [{ "name": "KEIBAKAI", "class_name": "Keibakai" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Keibakai"] }],
+  "kv_namespaces": [{ "binding": "HIKAE" }], // 置き場は、最初に出したときに自動で作られる
+  "observability": { "enabled": true }
+}

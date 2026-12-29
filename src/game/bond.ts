@@ -2,6 +2,7 @@
 import data from "../data/links.json";
 import meijikkyo from "../data/meijikkyo.json";
 import { rng } from "../core/sim";
+import { mix } from "./seed";
 import type { Scene } from "./captions";
 
 /** meijikkyo.json の1行（src/data/README.md） */
@@ -13,6 +14,6 @@ export const RATE = .7;
 const home = new Map<string, string>(); for (const g of data.groups) for (const x of g) home.set(x, g[0]!);
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return h >>> 0; };
 /** そのレースを史実どおりにするか。seed は世界の種。同じ世界では、いつ聞いても同じ答えになる */
-export const relive = (seed: number, race: string) => rng((seed ^ hash(home.get(race) ?? race)) >>> 0)() < RATE;
+export const relive = (seed: number, race: string) => rng(seed >= 2 ** 32 ? mix(seed, "relive", home.get(race) ?? race) : (seed ^ hash(home.get(race) ?? race)) >>> 0)() < RATE;
 /** 前提のレースが史実どおりに終わったか。愛馬が割り込んで崩れたときは、過去に触れる言葉だけを流さない */
 export const holds = (race: string, asHistory: (race: string) => boolean) => ((data.links as Record<string, string[]>)[race] ?? []).every(asHistory);
