@@ -42,6 +42,8 @@ export interface Net {
   seriUntil?: number;
 }
 
+/** OKを押してから、取り消しを受けるまで（ミリ秒） */
+const OK_WAIT = 1200;
 const KEY = "turf-chronicle-key", CODE = "turf-chronicle-code", TOMO = "turf-chronicle-tomo";
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v?: string): void => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 残せない端末では、開いている間だけ */ } };
@@ -57,7 +59,7 @@ function secret(): string {
 export function tsunagu(show: (world: World | null, net: Net) => void, say: (text: string) => void, prepare: (year: number) => Promise<boolean>, hasYears: (year: number) => boolean) {
   const shotai = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tomo");
   if (shotai && /^[0-9a-f]{24}$/.test(shotai)) write(TOMO, shotai); // 招待のリンクから来た。登録が済んだら友達になる
-  let soba: Soba = { watch: {}, trifecta: {} }, before: Parts = {}, last: [string, number[][]] | undefined, reading = false, owari = "";
+  let soba: Soba = { watch: {}, trifecta: {} }, before: Parts = {}, last: [string, number[][]] | undefined, reading = false, owari = "", oshita: { at: string; on: boolean; t: number } | undefined; // oshita=いま押した準備OK。返事を待たずに見せる
   const line = new Tsushin({
     connect: connect, key: secret(), code: read(CODE) ?? undefined, keepCode: c => write(CODE, c), id: () => word(12), now: () => Date.now(),
     later: (sec, f) => { const id = setTimeout(f, sec * 1000); return () => clearTimeout(id); }, changed, say,
@@ -78,8 +80,9 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
   };
   const net = (): Net => {
     const s = line.parts.state, no = line.no, tomo = line.parts.tomo;
+    if (oshita && (oshita.at !== s?.at || Date.now() - oshita.t > 6000 || (no !== undefined && s.done.includes(no) === oshita.on && Date.now() - oshita.t > OK_WAIT))) oshita = undefined;
     return {
-      line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (s.done.includes(no) || owari === s.at),
+      line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (oshita ? oshita.on : s.done.includes(no) || owari === s.at),
       closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase, year: s.year, week: s.week }),
       ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: s.mae }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
       ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
@@ -109,6 +112,12 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     if (token && p.tomo && line.no! >= 0) { write(TOMO); line.tomo({ op: "invite", token }); }
     draw();
   }
+  /** 準備OKと、その取り消し。押したらすぐ画面に出す。OKの直後の取り消しは、続けて押した指とみなして受けない */
+  function ready(on: boolean): void {
+    if (!on && oshita?.on && Date.now() - oshita.t < OK_WAIT) return;
+    if (line.parts.state) { oshita = { at: line.parts.state.at, on, t: Date.now() }; setTimeout(draw, 6100); }
+    line.prep(on); draw();
+  }
   function draw(): void {
     const s = line.parts.state;
     if (s && !hasYears(s.year)) { // 日程に史実が要る。読めたら描く
@@ -129,7 +138,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
   return {
     open: () => { line.open(); draw(); },
     trifecta,
-    ready: (on: boolean) => line.prep(on),
+    ready,
     seen: () => line.seen(),
     tomo: (m: Parameters<Tsushin["tomo"]>[0]) => line.tomo(m),
     join: (name: string, silk: Owner["silk"]) => line.join(name, silk),
@@ -143,7 +152,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
         else say("次の週から操作できます");
         return draw();
       }
-      if (action.type === "close") line.prep(true);
+      if (action.type === "close") ready(true);
       else if (action.type === "watch") {
         soba = { ...soba, watch: { ...soba.watch, [action.raceId]: action.watch } };
         line.vote(soba.watch); draw();

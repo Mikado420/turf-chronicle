@@ -7,7 +7,7 @@ import { cmKey } from "./cm";
 import { changeJockey, changeTrainer } from "./hito";
 import { buy, nameColt, refreshMarket, release } from "./market";
 import { choices } from "./next";
-import { canClose, ME, newOwner } from "./owner";
+import { ME, newOwner } from "./owner";
 import { makeWorld } from "./rivals";
 import { absWeek } from "./seed";
 import { breed, build, buyMare, refreshMares, sellMare } from "./seisan";
@@ -121,7 +121,6 @@ export function apply(world: World, action: Action): World {
     case "retire": retire(next, own(action.horseId), action.road); break;
     case "close":
       phase("prep");
-      need(canClose(next, me), "最初の1頭を買ってください");
       closeWeek(next);
       break;
     case "watch": {

@@ -138,6 +138,15 @@ test("2人とも画面を見ていない間に時間が過ぎたら止まり、�
   await heya.until(() => heya.at === "1976-1-vote");
 }, 120000);
 
+test("準備OKは、馬を持っていなくても押せて、印や買い目を直しても外れない", async () => {
+  const heya = new Heya({}, await savedOf(apply(start(5), { type: "newGame", name: "ボブ", silk: silk(3), owner: 1 }), ["アリス", "ボブ"], Date.UTC(2026, 11, 1))), a = await heya.enter("アリス"); await heya.enter("ボブ");
+  await a.send({ t: "ready", at: heya.at, on: true });
+  expect(heya.room.peek().meta.stage.done).toEqual([0]);
+  expect(await a.act({ type: "mark", raceId: heya.world.races[0]!.race.id, n: 0, mark: "◎" })).toBe("");
+  expect(heya.room.peek().meta.stage.done).toEqual([0]);
+  await a.send({ t: "ready", at: heya.at, on: false });
+  expect(heya.room.peek().meta.stage.done).toEqual([]);
+});
 test("同じ週を二重に進めない。操作の送り直しも1回だけ効く", async () => {
   const { heya, a, b } = await pair(), old = heya.at;
   const free = a.parts.me!.free, msg = { t: "act", id: "same", action: buy(3, "") }, colts = () => heya.world.owners[0]!.colts!.length, had = colts(); // 1歳の馬

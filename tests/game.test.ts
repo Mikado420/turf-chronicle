@@ -20,12 +20,12 @@ it("印のメニュー：◎○▲△と印なし。◎○▲はほかの馬か�
 });
 
 describe("週の進行", () => {
-  it("始めは3,000枚、牧場に2歳と1歳が3頭ずつ（500・1,000・3,000枚）、買うまで進めない", () => {
+  it("始めは3,000枚、牧場に2歳と1歳が3頭ずつ（500・1,000・3,000枚）。買わなくても進める", () => {
     const o = base.owners[0]!;
     expect(o.medals).toBe(3000);
     expect(o.market.map(x => x.price)).toEqual([500, 1000, 3000, 500, 1000, 3000]);
     expect(o.market.map(x => base.year - x.horse.birthYear)).toEqual([2, 2, 2, 1, 1, 1]);
-    expect(() => apply(base, { type: "close" })).toThrow();
+    expect(() => apply(base, { type: "close" })).not.toThrow();
   });
   it("馬がいなくて一番安い馬も買えないときは、止まらずに進める", () => {
     const poor = structuredClone(base);

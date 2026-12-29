@@ -3,7 +3,6 @@ import { CONFIG } from "../src/config";
 import { BET_TYPES } from "../src/core/money";
 import { apply, newWorld } from "../src/game/game";
 import { hasYear } from "../src/game/koyomi";
-import { canClose } from "../src/game/owner";
 import { mix } from "../src/game/seed";
 import type { Action } from "../src/game/types";
 import { adminAct, type AdminMsg } from "./admin";
@@ -96,7 +95,6 @@ export class Room {
         }
         if (action.type === "bid") this.bidAt = now; // 競りの残り時間は、ここから数える
         this.now.world = apply(world, { ...action, owner: at });
-        if (action.type !== "title" && action.type !== "cmSeen") meta.stage.done = meta.stage.done.filter(x => x !== at); // 準備を終えたあとに直したら、もう一度押してもらう
       }
     } catch (e) { error = this.why(e); }
     me.acts = [...me.acts, [id, error] as [string, string]].slice(-S.acts);
@@ -159,7 +157,6 @@ export class Room {
     const { world, meta: { stage } } = this.now, others = stage.done.filter(x => x !== at);
     if (m.at !== stage.at || world.closing) return;
     if (m.t === "ready" && world.phase === "prep") {
-      if (m.on && !canClose(world, world.owners[at]!)) no("最初の1頭を買ってください");
       stage.done = m.on ? [...others, at] : others;
     }
     if (m.t === "done" && world.phase !== "prep") stage.done = [...others, at];

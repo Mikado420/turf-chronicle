@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
-import { canClose, prepSec } from "../miru";
+import { prepSec } from "../miru";
 import { useNokori } from "../otoban";
 import { dispatch, online, useStore } from "../store";
 import { Aiba, type Page } from "./Aiba";
@@ -23,8 +23,8 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
   }, [deadline]);
-  // 時間が来たら締め切る。ただし馬も若駒もいないうちは、買うまで待つ。ほかの画面にいる間は、戻ってから
-  useEffect(() => { if (!net && left === 0 && !start && world.owners[0] && canClose(world, world.owners[0])) dispatch({ type: "close" }); }, [left, start]);
+  // 時間が来たら締め切る。ほかの画面にいる間は、戻ってから
+  useEffect(() => { if (!net && left === 0 && !start && world.owners[0]) dispatch({ type: "close" }); }, [left, start]);
   useNokori(left, !!net?.done || !!net?.kansen);
   const go = (to: Yukisaki, horseId?: string) => {
     if (to === "junbi") { if (net?.done) online()?.ready(false); else dispatch({ type: "close" }); }

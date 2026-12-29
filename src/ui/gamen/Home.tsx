@@ -48,9 +48,10 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
   const turn = (d: number) => setAt((at + d + horses.length) % horses.length);
   const colts = coltView(world), room = v.horses.length + colts.filter(c => c.name).length < slotsOf(me);
   const nameless = room ? colts.filter(c => !c.name && c.ready).length : 0; // 枠が空いていなければ、入厩できない
+  const first = !miru && !canClose(world, me); // まだ1頭も持ったことがない。買わなくても、準備OKは押せる
   const rows = [
     { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? (colts.length ? "買った馬の入厩を待っています" : "まだいない") : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
-    { to: "boku", name: "牧場", d: "saku", hot: false, no: nameless, off: false, text: nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
+    { to: "boku", name: "牧場", d: "saku", hot: first, no: nameless, off: false, text: first ? "まず1頭買うと、愛馬で遊べる" : nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
     { to: "news", name: "ニュース", d: "news", hot: false, no: v.newsCount, off: !world.news?.length, text: world.news?.at(-1)?.articles[0]?.title ?? v.news },
     { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: false, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
   ] as const;
@@ -97,7 +98,7 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
       {friends.slice(0, 2).map((f, i) => <Ita key={f.name} x={490 + i * 54} y={358} w={50} h={18} line={0} style={{ justifyContent: "center", fontSize: 12 }}><span className="cut">{f.name}</span></Ita>)}
       {friends.slice(0, 2).map((f, i) => <Wa key={f.name} x={501 + i * 54} y={329} r={28} m={f.ok ? "ok" : undefined} d={f.ok ? "ok" : undefined} />)}
       {tomo && <Ita x={428} y={338} w={58} h={34} line={0} style={{ justifyContent: "center", padding: 0, fontSize: 13 }} onClick={() => onGo("tomo")}>友達</Ita>}
-      {miru || canClose(world, me) ? <Aka x={604} y={332} w={240} h={44} disabled={miru} go={!done} oto={done ? "modoru" : tomo ? "none" : undefined} onClick={() => onGo("junbi")}>{done ? "OKを取り消す" : "準備OK"}</Aka> : <Aka x={604} y={332} w={240} h={44} onClick={() => onGo("boku")}>まず1頭買う</Aka>}
+      <Aka x={604} y={332} w={240} h={44} disabled={miru} go={!done} oto={done ? "modoru" : tomo ? "none" : undefined} onClick={() => onGo("junbi")}>{miru ? "今週は見るだけ" : done ? "OKを取り消す" : "準備OK"}</Aka>
     </Gamen>
   );
 }

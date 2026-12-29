@@ -50,7 +50,7 @@ export function Shitami({ world, left, go }: BP) {
   );
 }
 
-export function Seri({ world, go }: BP) {
+export function Seri({ world, left, go }: BP) {
   const me = owner(world), seri = seriView(world);
   const until = useStore().net?.seriUntil; // つないでいるときの残り時間は、サーバーの時計
   const x = seri?.lots[seri.at], at = seri?.at ?? 0;
@@ -79,7 +79,7 @@ export function Seri({ world, go }: BP) {
   const can = (up: number) => !!x && !x.own && !mine && now + up <= free(me);
   const face = faceOf("栗毛"), bg = useBasho("./gamen/bg_seri.jpg", world, "seri", "栗毛");
   return (
-    <Screen bg={bg} title="セリ" sub={x ? `${at + 1}番 / ${seri!.lots.length}頭` : undefined} titleW={236} onBack={() => go("shitami")} medals={me.medals}>
+    <Screen bg={bg} title="セリ" sub={x ? `${at + 1}番 / ${seri!.lots.length}頭` : undefined} titleW={236} onBack={() => go("shitami")} medals={me.medals} left={left}>
       {!x && <Ita x={222} y={170} w={400} h={45} className="asub">{seri ? "今年のセリは終わりました" : closed}</Ita>}
       {x && <>
         <Ita x={454} y={62} w={346} h={100} line={0} className="kmid">
