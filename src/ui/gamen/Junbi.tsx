@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
 import { canClose, prepSec } from "../miru";
-import { dispatch, useStore } from "../store";
+import { useNokori } from "../otoban";
+import { dispatch, online, useStore } from "../store";
 import { Aiba, type Page } from "./Aiba";
 import { Bokujo } from "./bokujo/Bokujo";
 import { Home, type Yukisaki } from "./Home";
@@ -24,8 +25,9 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
   }, [deadline]);
   // 時間が来たら締め切る。ただし馬も若駒もいないうちは、買うまで待つ。ほかの画面にいる間は、戻ってから
   useEffect(() => { if (!net && left === 0 && !start && world.owners[0] && canClose(world, world.owners[0])) dispatch({ type: "close" }); }, [left, start]);
+  useNokori(left, !!net?.done || !!net?.kansen);
   const go = (to: Yukisaki, horseId?: string) => {
-    if (to === "junbi") dispatch({ type: "close" });
+    if (to === "junbi") { if (net?.done) online()?.ready(false); else dispatch({ type: "close" }); }
     else if (to === "yoso") setStart({});
     else if (to === "aiba") setStart({ page: horseId ? { view: "home", horseId } : { view: "ranch" } });
     else if (to === "boku") setStart({ page: { view: "ranch" } });
@@ -40,7 +42,7 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
   if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.kiroku ? "kiroku" : start.news ? "news" : "yoso") : "home"}>
-      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} miru={!!net?.kansen} friends={net?.others} tomo={!!net?.tomo} onGo={go} />}
+      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} miru={!!net?.kansen} done={!!net?.done} friends={net?.others} tomo={!!net?.tomo} onGo={go} />}
     </Kirikae>
   );
 }

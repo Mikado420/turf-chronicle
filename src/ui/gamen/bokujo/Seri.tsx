@@ -1,10 +1,11 @@
 // セリ：下見で自分の上限を決め、競りで上乗せする
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "../../../config";
 import { seriView } from "../../miru";
 import { free } from "../../../game/owner";
 import { Aka, Ita, Wa } from "../../bu";
 import { faceOf } from "../../bu/keiro";
+import { oto } from "../../sound/oto";
 import { dispatch, useStore } from "../../store";
 import { Red, Row, Sub } from "../aiba-bu";
 import { Mai, num, owner, Screen, Telop, useBasho, type BP } from "./parts";
@@ -64,6 +65,13 @@ export function Seri({ world, go }: BP) {
   }, [at, price, !!x]);
   const over = until === undefined ? tick >= S.stepSec * 10 : tick >= 10 && Date.now() >= until; // 返事がなければ、1秒ごとに送り直す
   useEffect(() => { if (x && over) { setTick(0); dispatch({ type: "bid" }); } }, [tick]);
+  // 値が上がった音（自分が競ったときは、押した音だけ）と、木づちの音
+  const was = useRef({ at, price });
+  useEffect(() => {
+    const a = was.current; was.current = { at, price };
+    if (!seri) return;
+    if (at !== a.at) { if (seri.lots[at - 1]?.leader) oto("rakusatsu"); } else if (price > a.price && x?.leader !== me.name) oto("seri");
+  }, [at, price]);
   const last = seri?.lots[at - 1];
   const now = price || x?.start || 0;
   const mine = !!x && x.leader === me.name;

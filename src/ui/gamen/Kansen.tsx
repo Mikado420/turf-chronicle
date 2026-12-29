@@ -6,6 +6,7 @@ import { Aka, Fuda, Gamen, Gin, Ita, Kin, Tile, Wa } from "../bu";
 import { surfaceLabel } from "../format";
 import { weekView, type RaceView } from "../miru";
 import { tv, want3d } from "../stage3d";
+import { useNokori } from "../otoban";
 import { dispatch, useStore } from "../store";
 
 const CHOICES: [Watch, string][] = [["skip", "飛ばす"], ["digest", "ダイジェスト"], ["full", "すべて見る"]];
@@ -28,6 +29,7 @@ export function Kansen({ world }: { world: World }) {
     const id = setInterval(() => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(s); if (!s && !net) decide(); }, 250);
     return () => clearInterval(id);
   }, [until, free]);
+  useNokori(free ? Infinity : left, !!net?.done, true);
   const seen = views.some(v => v.watch !== "skip");
   useEffect(() => { if (seen && want3d()) tv().catch(() => {}); }, [seen]); // 選んでいる間に、3Dの部品を読んでおく
 

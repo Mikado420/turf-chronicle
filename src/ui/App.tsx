@@ -15,6 +15,7 @@ import { KansenKari } from "./gamen/KansenKari";
 import { Rusuchu } from "./gamen/Rusuchu";
 import { Saisho } from "./gamen/Saisho";
 import { Toroku } from "./gamen/Toroku";
+import { useOtoban } from "./otoban";
 import { Machi, machiText, Obi, Tomari } from "./gamen/Tsunagi";
 import { usedSilks } from "./miru";
 import type { ForecastStart } from "./gamen/Yoso";
@@ -38,7 +39,7 @@ function useViewport() {
 }
 
 export function App() {
-  const { world, loaded, error, net } = useStore();
+  const store = useStore(), { world, loaded, error, net } = store;
   const [screen, setScreen] = useState<Screen>("title");
   const [start, setStart] = useState<ForecastStart>();
   const [raceStart, setRaceStart] = useState<RaceStart>();
@@ -67,6 +68,7 @@ export function App() {
       setSceneReady(true);
     });
   }, []);
+  useOtoban(store, screen === "game");
   // 更新：続きの途中で読み直したときは、そのまま戻る。切り替えてよいのは、最初の画面と、週が変わった直後だけ
   const turn = world ? `${world.year}-${world.week}-${world.phase}` : "";
   useLayoutEffect(() => { if (loaded && !sceneName && resumed() && (net || world?.owners.length)) { tick(); setScreen("game"); } }, [loaded]);

@@ -18,13 +18,13 @@ function Shirushi({ e, open, press }: { e: EntryView; open: boolean; press: (el:
   return <button type="button" className={`y-mark${e.mark ? " on" : ""}${e.mark === "○" ? " maru" : ""}${open ? " open" : ""}`} aria-label={`${e.n}番の印`} aria-expanded={open} aria-haspopup="menu" disabled={e.out} {...useOshi(ev => press(ev.currentTarget))}>{e.mark || "–"}</button>;
 }
 function Erabu({ mark, on, note, full, press }: { mark: Mark; on: boolean; note?: string; full?: boolean; press: () => void }) {
-  return <button type="button" role="menuitemradio" aria-checked={on} className={on ? "on" : ""} disabled={full} {...useOshi(press)}><b className={mark === "○" ? "maru" : ""}>{mark || "–"}</b><span>{YOBI[mark]}{note && <small>{note}</small>}</span></button>;
+  return <button type="button" role="menuitemradio" data-oto="shirushi" aria-checked={on} className={on ? "on" : ""} disabled={full} {...useOshi(press)}><b className={mark === "○" ? "maru" : ""}>{mark || "–"}</b><span>{YOBI[mark]}{note && <small>{note}</small>}</span></button>;
 }
 /** 印のメニュー。押した印の横に縦に出る。外を押すと閉じる */
 function Menu({ n, name, top, marks, onMark, close }: { n: number; name: string; top: number; marks: Record<number, Mark>; onMark: (n: number, mark: Mark) => void; close: () => void }) {
   return (
     <>
-      <div className="y-soto" {...useOshi(close)} />
+      <div className="y-soto" data-oto="modoru" {...useOshi(close)} />
       <div className="y-menu" role="menu" aria-label={`${n + 1}番の印を選ぶ`} style={{ top }}>
         <p>{n + 1}番　{name}</p>
         {markMenu(marks, n).map(x => <Erabu key={x.mark} mark={x.mark} on={(marks[n] ?? "") === x.mark} full={x.full} note={x.from !== undefined ? `${x.from + 1}番から移す` : x.full ? "3頭まで" : undefined} press={() => { onMark(n, x.mark); close(); }} />)}

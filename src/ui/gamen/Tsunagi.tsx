@@ -42,6 +42,6 @@ export function Obi({ net }: { net: Net }) {
   if (off) return late ? <div className="obi kire" role="status">つながっていません。つなぎ直しています…</div> : null;
   if (net.closing) return <div className="obi" role="status">{PHASE.close}</div>;
   if (net.kansen) return <div className="obi" role="status">今週は観戦です。次の週から操作できます</div>;
-  if (!net.done) return null;
-  return <div className="obi" role="status">ほかの人を待っています{net.phase === "prep" && <button onClick={() => online()?.ready(false)}>取り消す</button>}</div>;
+  if (!net.done || net.phase === "prep") return null; // 準備の間は、残り時間の札（bu/Nokori.tsx）が代わりに見せる
+  return <div className="obi" role="status">ほかの人を待っています</div>;
 }

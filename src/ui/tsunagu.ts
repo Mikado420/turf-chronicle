@@ -30,7 +30,7 @@ export interface Net {
   /** 全員の今の年と週（自分の分が届く前でも分かる） */
   year?: number; week?: number;
   /** いま一緒にいる、自分でない人（友達が先）。ok=押し終えた */
-  others?: { no: number; name: string; ok: boolean }[];
+  others?: { no: number; name: string; ok: boolean; /** 今週は見るだけ（OKを待たない） */ miru?: boolean }[];
   /** 投票の段階だけ：今週のレースと、いまの見方。途中でつないだときは、これだけで選ぶ */
   races?: { id: string; name: string; grade: string; watch: Watch }[];
   /** 全員の名前（番号順）と、友達の部分。登録した人だけ */
@@ -74,7 +74,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
 
   const others = (): Net["others"] => {
     const s = line.parts.state, no = line.no, friends = line.parts.tomo?.friends ?? [];
-    return s && s.on.filter(x => x !== no).sort((a, b) => Number(friends.includes(b)) - Number(friends.includes(a))).map(x => ({ no: x, name: s.owners[x]?.name ?? "", ok: s.done.includes(x) }));
+    return s && s.on.filter(x => x !== no).sort((a, b) => Number(friends.includes(b)) - Number(friends.includes(a))).map(x => ({ no: x, name: s.owners[x]?.name ?? "", ok: s.done.includes(x), ...(s.wait.includes(x) && { miru: true }) }));
   };
   const net = (): Net => {
     const s = line.parts.state, no = line.no, tomo = line.parts.tomo;

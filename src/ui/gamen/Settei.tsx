@@ -7,6 +7,7 @@ import { give, pack, unpack } from "../backup";
 import { Gamen, Ita, Kin } from "../bu";
 import { weekLabel } from "../format";
 import { setSound, useSound } from "../sound/audio";
+import { oto } from "../sound/oto";
 import { reset, restore } from "../store";
 import { BUILT, pauseUpdates } from "../update";
 import type { Net } from "../tsunagu";
@@ -16,6 +17,7 @@ import { Seg } from "./Kiroku";
 const CREDITS = [...(CONFIG.koe ? [["実況の声", "VOICEVOX:玄野武宏"]] : []),["楽器の音源", "VSCO 2 CE"], ["音楽の素材", "甘茶の音楽工房"], ["書体", "M PLUS 1p、Barlow Condensed、Michroma、Noto Sans JP"]];
 const logOf = (world: World): string => JSON.stringify({ seed: world.seed, year: world.year, week: world.week, log: world.log }, null, 2);
 const who = (w: World) => `${ownerAt(w).name}　${weekLabel(w.year, w.week)}　手持ち ${ownerAt(w).medals.toLocaleString()}枚`;
+const STEP = CONFIG.koe ? 37 : 44; // 音量の行の間。声を出す版は、下に欄が増える
 const mid = { justifyContent: "center", padding: 0 } as const;
 type Sheet = { kind: "credit" | "data" | "reset" | "hikitsugi" } | { kind: "load"; found: World } | null;
 
@@ -32,7 +34,7 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
     setMessage("");
     if (f) f.text().then(unpack).then(found => setSheet({ kind: "load", found })).catch((e: Error) => setMessage(e.message));
   };
-  const rows = [["音楽", sound.music, (n: number) => ({ music: n })], ["実況", sound.voice, (n: number) => ({ voice: n })], ["歓声と足音", sound.crowd, (n: number) => ({ crowd: n, hoof: n })]] as const;
+  const rows = [["音楽", sound.music, (n: number) => ({ music: n })], ["効果音", sound.se, (n: number) => ({ se: n })], ["実況", sound.voice, (n: number) => ({ voice: n })], ["歓声と足音", sound.crowd, (n: number) => ({ crowd: n, hoof: n })]] as const;
   const shown = rows.filter(([label]) => CONFIG.koe || label !== "実況");
   const button = (x: number, y: number, w: number, text: string, onClick: () => void, disabled?: boolean) =>
     <Ita x={x} y={y} w={w} h={34} style={{ ...mid, fontSize: 13, opacity: disabled ? .45 : 1 }} disabled={disabled} onClick={onClick}>{text}</Ita>;
@@ -56,8 +58,8 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
       </> : <>
         <Ita x={44} y={60} w={376} h={28} style={{ padding: "0 16px" }}><b>音の大きさ</b></Ita>
         {shown.map(([label, value, patch], i) => <div key={label}>
-          <Ita x={44} y={94 + i * 44} w={130} h={34} style={{ padding: "0 14px", fontSize: 13 }}>{label}</Ita>
-          <Seg items={[["0", "切"], ["1", "小"], ["2", "中"], ["3", "大"]]} on={String(value)} x={184} y={94 + i * 44} w={54} h={34} onPick={v => setSound({ ...patch(Number(v)), mute: false })} />
+          <Ita x={44} y={94 + i * STEP} w={130} h={34} style={{ padding: "0 14px", fontSize: 13 }}>{label}</Ita>
+          <Seg items={[["0", "切"], ["1", "小"], ["2", "中"], ["3", "大"]]} on={String(value)} x={184} y={94 + i * STEP} w={54} h={34} oto="none" onPick={v => { setSound({ ...patch(Number(v)), mute: false }); oto("kimeru"); }} />
         </div>)}
         {CONFIG.koe && <>
         <Ita x={44} y={242} w={376} h={28} style={{ padding: "0 16px" }}><b>愛馬の名前の声</b></Ita>

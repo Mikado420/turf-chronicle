@@ -10,6 +10,13 @@ body { font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; }
 /* サーバーにつないだときの細い帯（gamen/Tsunagi.tsx） */
 .obi { position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 14px; background: rgba(10,14,22,.92); border-bottom: 2px solid #d9b25a; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .obi.kire { border-color: #c8323c; }
-.obi button { pointer-events: auto; position: relative; height: 22px; padding: 0 10px; background: #fff; color: #13244c; font-weight: 700; }
-.obi button::after { content: ""; position: absolute; inset: 0 -8px -14px; }
+/* 右上の残り時間の札（bu/Nokori.tsx）。押すと準備OK */
+.stage .okfuda.okfuda.okfuda { position: relative; margin-left: auto; height: 36px; padding: 0 11px; display: flex; align-items: center; gap: 8px; border-radius: 18px; background: rgba(28, 35, 43, .92); border: 1.5px solid #aeb8c2; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000a; }
+.stage .okfuda.okfuda.okfuda.on { background: #157a3c; border-color: #8fe0ac; }
+.stage .okfuda.okfuda.okfuda i { font: 700 13px/1 MP, "Noto Sans JP", sans-serif; }
+.stage .okfuda.okfuda.okfuda b { min-width: 40px; font: 600 24px/1 BC, MP; text-align: center; }
+.okfuda .ten { display: flex; gap: 4px; }
+.okfuda .ten u { width: 9px; height: 9px; border-radius: 50%; background: #0006; border: 1.5px solid #b9c3cd; }
+.okfuda .ten .y { background: #33c46b; border-color: #c9f5d9; }
+.okfuda .nin { font: 600 17px/1 BC, MP; }
 .modosu.modosu.modosu { flex: none; width: 64px; height: 34px; background: linear-gradient(#e9edf2, #b9c2cc); color: #1a2230; font-weight: 700; }

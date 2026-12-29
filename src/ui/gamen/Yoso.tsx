@@ -6,8 +6,7 @@ import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
 import { oddsNow, weekView } from "../miru";
 import { markMenu, sum } from "../bets";
-import { Aka, Gamen, Gin, Ita, Kami, kakuText } from "../bu";
-import { clock } from "../format";
+import { Aka, Gamen, Gin, Ita, Kami, Nokori, kakuText, useFuda } from "../bu";
 import type { Page } from "./Aiba";
 import { dispatch } from "../store";
 import { YosoHyou } from "./YosoHyou";
@@ -35,7 +34,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
     const id = setTimeout(() => { e.style.display = "none"; }, 250);
     return () => clearTimeout(id);
   }, [screen === "kumi"]);
-  const me = ownerAt(world);
+  const me = ownerAt(world), fuda = useFuda(left);
   const view = views[tab], week = world.races[tab];
   const told = (i: number) => world.races[i]!.scratched.length > 0 && (left === Infinity || left <= world.races[i]!.scratchAt); // 期限なしのとき、届いた取消はサーバーが知らせた物
   const toldKey = world.races.map((_, i) => +told(i)).join("");
@@ -55,13 +54,13 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
     <>
       <Ita x={0} y={10} w={844} h={34} line={0} />
       <button type="button" className="y-back" aria-label="戻る" onClick={screen === "kumi" ? () => setScreen("kaime") : onBack}>‹</button>
-      <div className="y-tabs">
+      <div className={`y-tabs${fuda ? " semai" : ""}`}>
         {views.map((v, i) => {
           const label = <>{v.race.name}<small>{kakuText(v.race.grade)}</small></>, pick = () => { setTab(i); setPicked(undefined); };
           return <span key={v.race.id} ref={e => { if (i === tab) e?.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{i === tab ? <Gin className="y-tab on" onClick={pick}>{label}</Gin> : <Ita line={0} className="y-tab" onClick={pick}>{label}</Ita>}</span>;
         })}
       </div>
-      {left < Infinity && <div className="y-time"><span>残り</span><b>{clock(left)}</b></div>}
+      {left < Infinity && <div className="y-time"><Nokori left={left} /></div>}
     </>
   );
   if (!view || !week) {

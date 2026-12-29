@@ -1,8 +1,8 @@
 // 画面1枚。背景・上の帯・手持ち・残り時間と、出てくるときの動き（見本の go）
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { clock } from "../format";
 import { BaCtx, NagareCtx, still, type Ba } from "./ba";
 import { Ita } from "./Bu";
+import { Nokori, useFuda } from "./Nokori";
 import { H, W, canvas, pen, type Src } from "./kit";
 import { Fude, loadImage } from "./paint";
 import "../bu.css";
@@ -62,7 +62,7 @@ interface Paper { fude: Fude; bg: string; back: CSSProperties }
 export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medals, left, children }: GamenProps) {
   const root = useRef<HTMLDivElement>(null), wants = useRef(new Set<string>()), K = useFine();
   const [paper, setPaper] = useState<Paper | null>(null), flow = useContext(NagareCtx), press = useMemo(dent, []);
-  const cut = kiri?.join(",");
+  const cut = kiri?.join(","), fuda = useFuda(left);
 
   // 絵と書体がそろってから、道具を作る。背景が変わるあいだは前のまま見せる
   useEffect(() => {
@@ -110,7 +110,7 @@ export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medal
       <div ref={root} className={`sc${kurai ? " k" : ""}`} style={{ visibility: shown ? undefined : "hidden", ...(flow.leaving && { pointerEvents: "none", zIndex: 0 }) }} {...press}>
         <div className="bgi" style={paper?.back} />
         {title !== undefined && <Ita x={0} y={14} w={titleW} h={36} cut={14} style={{ paddingLeft: 44 }} onClick={onBack} label={onBack && `${title}から戻る`}>{onBack && <i className="bk" />}<b className="f20 t">{title}</b><span className="f12 g" style={{ marginLeft: 12 }}>{sub}</span></Ita>}
-        {medals !== undefined && <Ita x={534} y={14} w={310} h={30} style={{ padding: "0 44px 0 18px" }}><span className="f12 g">手持ち</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{medals.toLocaleString("en-US")}</b><span className="f12" style={{ marginLeft: 3 }}>枚</span>{left !== undefined && left < Infinity && <><span className="f12 g sp">残り</span><b className="n kin" style={{ fontSize: 24, marginLeft: 8 }}>{clock(left)}</b></>}</Ita>}
+        {medals !== undefined && <Ita x={fuda ? 484 : 534} y={14} w={fuda ? 360 : 310} h={30} style={{ padding: "0 44px 0 18px" }}><span className="f12 g">手持ち</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{medals.toLocaleString("en-US")}</b><span className="f12" style={{ marginLeft: 3 }}>枚</span>{left !== undefined && left < Infinity && <Nokori left={left} />}</Ita>}
         {children}
       </div>
     </BaCtx>

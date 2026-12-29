@@ -7,8 +7,8 @@
   .bu.y-tab { height: 26px; padding: 0 13px; font-size: 13.5px; color: #d3d9df; }
   .bu.y-tab.on { height: 32px; color: #14181d; }
   .y-tab small { font-size: 12px; margin-left: 4px; }
-  .y-time { position: absolute; right: 44px; top: 13px; display: flex; align-items: baseline; gap: 7px; font-size: 12px; }
-  .y-time b { font: 600 24px/1.1 BC, MP; }
+  .y-tabs.semai { width: 552px; }
+  .y-time { position: absolute; right: 44px; top: 12px; height: 30px; display: flex; align-items: center; font-size: 12px; }
   .y-none { display: block; padding-top: 48px; text-align: center; font-size: 16px; }
 
   /* 表の見出し */

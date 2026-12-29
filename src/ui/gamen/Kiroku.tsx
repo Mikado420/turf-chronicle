@@ -12,9 +12,9 @@ const TABS: [KirokuTab, string][] = [["seiha", "重賞制覇"], ["dendo", "殿�
 const SEXJ = { male: "牡", female: "牝", gelding: "セ" } as const;
 
 /** 横に並べる切り替え。選んでいるものは金 */
-export function Seg({ items, on, x, y, w, h = 30, onPick }: { items: [string, string][]; on: string; x: number; y: number; w: number; h?: number; onPick: (id: string) => void }) {
+export function Seg({ items, on, x, y, w, h = 30, onPick, oto }: { items: [string, string][]; on: string; x: number; y: number; w: number; h?: number; onPick: (id: string) => void; oto?: "none" }) {
   return <>{items.map(([id, name], i) => {
-    const p = { x: x + i * (w + 6), y, w, h, onClick: () => onPick(id), style: { fontSize: 13, fontWeight: 700, justifyContent: "center", padding: 0 } };
+    const p = { x: x + i * (w + 6), y, w, h, oto: oto ?? "mekuru" as const, onClick: () => onPick(id), style: { fontSize: 13, fontWeight: 700, justifyContent: "center", padding: 0 } };
     return id === on ? <Kin key={id} thin {...p}>{name}</Kin> : <Ita key={id} {...p}>{name}</Ita>;
   })}</>;
 }
