@@ -11,7 +11,7 @@ import { CmDaiji } from "./CmDaiji";
 import { titleOf } from "./cmTitle";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { cmMusic, type CmMusic } from "./sound/cm";
-import { stageHorse, tv, want3d } from "./stage3d";
+import { stageHorse, tv } from "./stage3d";
 
 const E = { fan: "bg_kansen", black: "bg", koto: "bg", gate: "bg_kansen" } as const, SLOW = .45 + .235; // ゲートの場面が始まってから、スローに入るまで
 export interface CmStart { at?: number; light?: boolean }
@@ -29,7 +29,7 @@ export function Cm(p: CmProps) {
 function Nagasu({ world, w, start, onEnd, cm }: CmProps & { cm: Film }) {
   const film = useRef<HTMLDivElement>(null), music = useRef<CmMusic | null>(null), show = useRef<CmShow | null>(null), clock = useRef(start?.at ?? 0), done = useRef(false);
   const title = useMemo(() => titleOf(w.race.name, w.race.grade), []), { mute } = useSound();
-  const [light, setLight] = useState(() => !!start?.light || soundConfig().quality === "light" || !want3d()), [t, setT] = useState<number | null>(null);
+  const [light, setLight] = useState(() => !!start?.light || soundConfig().quality === "light"), [t, setT] = useState<number | null>(null);
   const cutAt = (x: number) => cm.cuts.filter(c => c.a <= x).at(-1) ?? cm.cuts[0]!, end = () => { if (!done.current) { done.current = true; onEnd(); } };
   const go = (x: number) => { clock.current = x; setT(x); if (start?.at !== undefined) return; const c = cutAt(x); (music.current ??= cmMusic()).at(x, c.kind === "koto" || c.kind === "black" || (c.kind === "gate" && x < c.a + SLOW)); };
   useEffect(() => () => { music.current?.stop(); music.current = null; }, []);

@@ -7,7 +7,6 @@ import { makeWorld } from "../game/rivals";
 import { autoWeek } from "../game/run";
 import { ownRuns } from "./gamen/Kekka";
 import { current, prepare, preview, restore } from "./store";
-import { keep3d } from "./stage3d";
 import type { World } from "../game/types";
 
 const FROM = 1998, TO = 1999;
@@ -31,7 +30,7 @@ async function tour(n: number): Promise<void> {
     if (!(await press(new RegExp(`^${name}`), 0))) continue;
     const rows = [...document.querySelectorAll<HTMLButtonElement>(row)].filter(b => b.tagName === "BUTTON" && !b.disabled && !BACK.test(b.getAttribute("aria-label") ?? ""));
     if (rows.length) { rows[n % rows.length]!.click(); await wait(200); }
-    for (let k = 0; k < 4 && !find(/^準備完了$/); k++) await press(BACK, 500);
+    for (let k = 0; k < 4 && !find(/^準備OK$/); k++) await press(BACK, 500);
   }
 }
 
@@ -43,11 +42,11 @@ async function step(world: World, n: number): Promise<void> {
     await put(plan(world, "上手"));
     await wait(100);
     await tour(n);
-    return need(/^準備完了$/);
+    return need(/^準備OK$/);
   }
   if (world.phase === "vote") {
     await need(/^全部飛ばす$/);
-    if (n % 4 === 0) { keep3d(n % 16 === 0); await need(/ ダイジェスト$/); } // 4週に1回は中継も見る。3Dは16週に1回
+    if (n % 16 === 0) await need(/ ダイジェスト$/); // 16週に1回は中継も見る
     return need(/^これで見る$/);
   }
   if (world.phase === "race") {

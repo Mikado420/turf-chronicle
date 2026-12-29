@@ -11,23 +11,24 @@ import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
 import { online, useStore } from "./store";
+import { yominaosu } from "./update";
 
 /** 開発中の確認用。秒か、場面の名前（intro・fan・gate は発走前、goal はゴールの瞬間） */
 export type At = number | string;
 const EN: Record<string, string> = { 東京: "TOKYO", 京都: "KYOTO", 中山: "NAKAYAMA", 阪神: "HANSHIN", 中京: "CHUKYO", 新潟: "NIIGATA", 福島: "FUKUSHIMA", 小倉: "KOKURA", 札幌: "SAPPORO", 函館: "HAKODATE", 大井: "OI", 川崎: "KAWASAKI", 船橋: "FUNABASHI", 浦和: "URAWA", 門別: "MOMBETSU", 盛岡: "MORIOKA", 水沢: "MIZUSAWA", 金沢: "KANAZAWA", 笠松: "KASAMATSU", 名古屋: "NAGOYA", 園田: "SONODA", 姫路: "HIMEJI", 高知: "KOCHI", 佐賀: "SAGA" };
 const NO = "第11競走"; // 重賞の番号。掲示板（chukei.js）と同じ
 
-interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; jimaku: (t: number) => string | undefined /* 実況の字幕 */; hear: (t: number) => void /* 実況の声 */; to2d: (save: boolean, t: number) => void; next: () => void; skip: () => void }
+interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; jimaku: (t: number) => string | undefined /* 実況の字幕 */; hear: (t: number) => void /* 実況の声 */; next: () => void; skip: () => void }
 
-export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d, next, skip }: TvProps) {
+export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next, skip }: TvProps) {
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
-  const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), { mute } = useSound();
+  const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), [dame, setDame] = useState(false), { mute } = useSound();
   const mae = useStore().net?.mae?.[view.race.id], [mine, setMine] = useState(false), shown = t !== null;
   const shirushi = (on: boolean) => online()?.tomo({ op: "mae", k: view.race.id, on });
   useEffect(() => { if (shown && at === undefined) shirushi(false); }, [shown]); // 発走前を見ている人として数えてもらう
   useEffect(() => {
     let live = true, id = 0, last = 0, shown = -1e9; document.body.dataset.wait = "1";
-    const two = () => { if (live) to2d(false, show.current?.t ?? 0); }, tick = (now: number) => {
+    const stop = () => { if (live) { live = false; cancelAnimationFrame(id); air.current?.stop(); air.current = null; setDame(true); } }, tick = (now: number) => {
       const s = show.current; if (!live || !s) return; id = requestAnimationFrame(tick); const ms = last ? now - last : 16; last = now;
       const k = parts.findIndex(([, b]) => s.t < b); s.step(ms); const b = parts[k + 1];
       if (k >= 0 && b && s.t >= parts[k]![1] && b[0] > s.t + 0.2) s.seek(b[0]);
@@ -36,14 +37,14 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d
     };
     void tv().then(async m => {
       if (!live) return; const rep = tvRace(world, view, r), size = view.entries.length, me = ownerAt(world);
-      const s = await m.open({ rep, race: view.race, month: monthOf(view.race), going: view.going, quality: soundConfig().quality, onSlow: two, width: film.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1),
+      const s = await m.open({ rep, race: view.race, month: monthOf(view.race), going: view.going, quality: soundConfig().quality, onLost: stop, width: film.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1),
         horses: r.alive.map(i => stageHorse(view.entries[i]!, size, me)), info: { en: EN[view.race.course] ?? "", no: NO, mark: rep.H.reduce((a, b) => (b.pop < a.pop ? b : a)).no } });
       if (!live) return s.close(); // 準備の間に画面を離れた
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);
       const mae = s.M.S.find(q => q.id === at); s.seek(at === undefined ? (long ? -s.pre - 1 : s.gate) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
       setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
       air.current = tvSound(s); id = requestAnimationFrame(tick);
-    }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; two(); });
+    }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; stop(); });
     const hide = () => air.current?.dark(document.hidden); document.addEventListener("visibilitychange", hide);
     return () => { live = false; delete document.body.dataset.wait; cancelAnimationFrame(id); document.removeEventListener("visibilitychange", hide); air.current?.stop(); air.current = null; show.current?.close(); show.current = null; };
   }, [r]);
@@ -59,21 +60,34 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d
   const minna = mae && mae.n > 1 ? mae : null;
   const osita = () => { if (!minna) return void osu(); setMine(!mine); shirushi(!mine); };
   useEffect(() => { if (mine && (!minna || minna.on >= minna.n)) { setMine(false); void osu(); } }, [mine, minna?.on, minna?.n]);
+  if (dame) return <Tomatta course={view.race.course} skip={skip} />;
   const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over), sub = t === null ? undefined : jimaku(t);
   return (
     <div className="live">
       <div ref={film} />
       <div className={dark ? "ma on" : "ma"} />
-      {t === null && <div className="wait">{view.race.course}競馬場を準備しています<button className="btn wh" style={{ height: 36, width: 160, background: "#fff", margin: "auto" }} onClick={() => to2d(false, 0)}>2Dで見る</button></div>}
+      {t === null && <div className="wait">{view.race.course}競馬場を準備しています</div>}
       {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
       {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} aria-pressed={mine} onClick={osita}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b>{minna && `　${minna.on}/${minna.n}人`}</>}</button>}
       {sub && <div className="sub" style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
       <div className="tools">
-        {t !== null && !over && <button onClick={() => to2d(true, t)}>2D</button>}
         <button aria-pressed={!mute} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>
         <button onClick={skip}>結果へ</button>
       </div>
       {over && <button className="btn rd" style={{ position: "absolute", right: 14, bottom: 14, width: 130, height: 36, textShadow: "none" }} onClick={next}>次へ</button>}
     </div>
+  );
+}
+
+/** 中継を出せない・途中で止まったとき。読み直すか、結果へ進む（ここで行き止まりにしない） */
+function Tomatta({ course, skip }: { course: string; skip: () => void }) {
+  return (
+    <div className="live"><div className="wait">
+      {course}競馬場の中継を映せませんでした
+      <span style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+        <button className="btn wh" style={{ width: 150, height: 44, background: "#fff" }} onClick={() => yominaosu()}>読み直す</button>
+        <button className="btn rd" style={{ width: 150, height: 44, textShadow: "none" }} onClick={skip}>結果へ</button>
+      </span>
+    </div></div>
   );
 }

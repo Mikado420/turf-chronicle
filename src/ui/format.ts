@@ -6,8 +6,6 @@ import { monthAt } from "../game/week";
 
 /** 枠番（n は 1 からの馬番、size は頭数） */
 export { frame } from "../core/calendar";
-export const gradeLabel = (g: string): string => g.replace(/^G(\d)$/, (_, n) => "G" + "I".repeat(+n)).replace(/^Jpn(\d)$/, (_, n) => "Jpn" + "I".repeat(+n));
-export const gradeClass = (g: string): string => "gI" + (g.endsWith("2") ? " gII" : g.endsWith("3") ? " gIII" : "");
 export const directionLabel = (d: string): string => (d === "left" ? "左" : d === "right" ? "右" : d);
 export const surfaceLabel = (s: Race["surface"]): string => (s === "turf" ? "芝" : "ダ");
 export const GOING = ["良", "稍重", "重", "不良"];

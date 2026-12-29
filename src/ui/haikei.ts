@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Haikei } from "../race3d/tv";
 import { soundConfig } from "./sound/audio";
-import { tv, tvUsed, want3d } from "./stage3d";
+import { tv, tvUsed } from "./stage3d";
 
 const WAIT = 700, KEEP = 8; // 出てくる動きが終わるまで待つ（ミリ秒）、取っておく枚数
 const made = new Map<string, string>();
@@ -17,7 +17,7 @@ async function draw(key: string, o: Haikei): Promise<string | null> {
 
 /** bg＝元の絵。o が同じ中身なら同じ絵を使う */
 export function useHaikei(bg: string, o: Haikei | null): string {
-  const use = !!o && tvUsed() && want3d() && soundConfig().quality !== "light", key = use ? JSON.stringify(o) : "";
+  const use = !!o && tvUsed() && soundConfig().quality !== "light", key = use ? JSON.stringify(o) : "";
   const [got, set] = useState<[string, string] | null>(null);
   useEffect(() => {
     if (!key || made.has(key)) return;

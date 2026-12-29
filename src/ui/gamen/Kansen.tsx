@@ -5,7 +5,7 @@ import type { Watch, World } from "../../game/types";
 import { Aka, Fuda, Gamen, Gin, Ita, Kin, Tile, Wa } from "../bu";
 import { surfaceLabel } from "../format";
 import { weekView, type RaceView } from "../miru";
-import { tv, want3d } from "../stage3d";
+import { tv } from "../stage3d";
 import { useNokori } from "../otoban";
 import { dispatch, useStore } from "../store";
 
@@ -31,7 +31,7 @@ export function Kansen({ world }: { world: World }) {
   }, [until, free]);
   useNokori(free ? Infinity : left, !!net?.done, true);
   const seen = views.some(v => v.watch !== "skip");
-  useEffect(() => { if (seen && want3d()) tv().catch(() => {}); }, [seen]); // 選んでいる間に、3Dの部品を読んでおく
+  useEffect(() => { if (seen) tv().catch(() => {}); }, [seen]); // 選んでいる間に、3Dの部品を読んでおく
 
   const set = (raceId: string, watch: Watch) => dispatch({ type: "watch", raceId, watch });
   // 詰めるときは、大きいレースを上にする

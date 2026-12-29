@@ -22,7 +22,7 @@ declare global {
   }
 }
 export type Quality = "auto" | "light" | "high";
-export interface OpenOptions { rep: Rep; horses: Rider[]; info: Info; race: Race; month: number; going: number; quality: Quality; width: number; onSlow: () => void }
+export interface OpenOptions { rep: Rep; horses: Rider[]; info: Info; race: Race; month: number; going: number; quality: Quality; width: number; /** 描けなくなった（端末が3Dを取り上げた） */ onLost: () => void }
 
 const FINE = 3, PX = 1.5, LIGHT = 7; // LIGHT＝影・陰・もやを描かない段階（stage.js の LV）
 type Parts = { mae: typeof import("./mae"); tenki: typeof import("./tenki") };
@@ -68,11 +68,11 @@ export class Show {
   step(ms: number) {
     if (this.closed) return; const dt = Math.min(0.1, ms / 1000); this.t = Math.min(this.end, this.t + dt); this.show(dt);
     if (this.o.quality === "high" || ms > 500) return;
-    // 重い端末：絵を粗くする → 毎秒20コマに届かなければ影・陰・もやを切る → それでもだめなら2D
+    // 重い端末：絵を粗くする → 毎秒20コマに届かなければ影・陰・もやを切る → それでもだめなら、いちばん粗い絵で続ける
     const low = !this.cut && this.px > 0.75;
     if (ms <= (low ? 36 : 50)) { this.slow = Math.max(0, this.slow - 0.5); return; }
     if (++this.slow <= (this.cut ? 60 : 20)) return;
-    this.slow = 0; if (low) { this.px = Math.max(0.75, this.px * 0.82); window.pix(this.px); } else if (!this.cut) this.lighten(); else this.o.onSlow();
+    this.slow = 0; if (low) { this.px = Math.max(0.75, this.px * 0.82); window.pix(this.px); } else if (!this.cut) this.lighten(); else if (this.px > 0.55) { this.px = Math.max(0.55, this.px * 0.8); window.pix(this.px); }
   }
   /** やめて片づける */
   close() {
@@ -87,7 +87,7 @@ export async function open(o: OpenOptions): Promise<Show> {
   const px = o.quality === "light" ? 1.05 : o.quality === "high" ? Math.min(1.5, Math.max(1.2, o.width / 844)) : Math.min(1.5, Math.max(1, o.width / 844));
   CK.baba = o.going; window.load(o.rep, o.horses, { month: o.month, px, fine: FINE }); P.tenki.weather(CK.st, o.race, o.month, o.going);
   window.band(o.rep.H.map((h, i) => ({ no: h.no, odds: h.odds, silk: o.horses[i]!.silk })), o.info);
-  CK.mob = P.mae.walkersOn; const s = new Show(P, P.mae.build(o.rep, o.horses, o.info), o, px); sweep(CK.st.sc); now = s; opened = true; onLost = o.onSlow; return s;
+  CK.mob = P.mae.walkersOn; const s = new Show(P, P.mae.build(o.rep, o.horses, o.info), o, px); sweep(CK.st.sc); now = s; opened = true; onLost = o.onLost; return s;
 }
 
 /** レースのCM。t は始まりからの秒 */

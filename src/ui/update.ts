@@ -17,14 +17,15 @@ export function resumed(): boolean {
 /** 今なら読み直してよいか。レース中と、文字を入れている間は待つ */
 const free = (): boolean => !held && !paused && !(document.activeElement instanceof HTMLInputElement) && (safe || switching || document.hidden);
 
+const back = (): void => { try { if (playing) sessionStorage.setItem(RESUME, "1"); } catch { /* 覚えられなければ、最初の画面から */ } location.reload(); };
+/** 画面を読み直して、続きから（中継を映せなくなったとき） */
+export const yominaosu = (): void => void saved().then(back);
+
 function turn(): void {
   if (!free()) return;
   if (changed) {
     changed = false;
-    void saved().then(() => { // 記録を書き終えてから
-      try { if (playing) sessionStorage.setItem(RESUME, "1"); } catch { /* 覚えられなければ、最初の画面から */ }
-      location.reload();
-    });
+    void saved().then(back); // 記録を書き終えてから
   } else if (reg?.waiting && navigator.serviceWorker.controller && !switching) { switching = true; reg.waiting.postMessage("switch"); } // 切り替わると controllerchange が届く
 }
 
@@ -41,8 +42,8 @@ export function check(): void {
 }
 
 export async function startUpdates(whenSaved: () => Promise<unknown>): Promise<void> {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   saved = whenSaved;
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   let had = !!navigator.serviceWorker.controller; // 初めて入ったときは、読み直さない
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) { changed = true; turn(); } had = true; });
   try {

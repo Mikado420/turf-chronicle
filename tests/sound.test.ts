@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { CONFIG } from "../src/config";
 import { UNITS, allLines, unitsOf } from "../src/game/voices";
-import { cheer } from "../src/ui/sound/race";
 import { RATE, faster, overlap, trim } from "../src/ui/sound/wave";
 import list from "../voice/list.json";
 
@@ -23,10 +22,4 @@ test("速くしても高さが変わらず、長さだけ縮む", () => {
   expect(Math.abs(hz(b) - 200)).toBeLessThan(6);
   expect(overlap([a, a], 100).length).toBe(a.length * 2 - 100);
   expect(trim(new Float32Array([...new Array(5000).fill(0), ...a, ...new Array(5000).fill(0)])).length).toBeLessThan(a.length + 1500);
-});
-test("歓声は、直線で高まりゴールで最大になる", () => {
-  expect(cheer(40, 900, 95)).toBeLessThan(0.2);
-  expect(cheer(80, 300, 95)).toBeGreaterThan(cheer(70, 550, 95));
-  expect(cheer(95, 0, 95)).toBeGreaterThan(0.95);
-  expect(cheer(112, 0, 95)).toBeLessThan(0.3);
 });
