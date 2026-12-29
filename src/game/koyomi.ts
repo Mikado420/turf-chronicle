@@ -90,7 +90,7 @@ const dateOf = (row: Row): number => Number(row[1]) * 100 + Number(row[2]);
 export interface Past { id: string; record: RunRecord; abroad: boolean }
 export interface Trip { place: string; from: number; to: number }
 export interface Plan {
-  races: Map<string, { ids: string[]; n?: number; past?: { key: string; H: SaigenHorse[] } }>; // 名馬の出走、史実の頭数、再現の材料（key="1999有馬記念"。周が重なる年は新しい周）
+  races: Map<string, { ids: string[]; n?: number; past?: { key: string; H: SaigenHorse[]; tm?: number; going?: number } }>; // 名馬の出走、史実の頭数、再現の材料（key="1999有馬記念"。周が重なる年は新しい周）
   past: Map<number, Past[]>;                         // 週ごとの、走らせずに戦績へ書く分
   trips: Map<string, Trip[]>; last: Map<string, number>; // 海外にいる週と、この年で引退する馬の最後の週
   dates: Map<string, number>;                        // 招待馬|レース → 月日
@@ -112,7 +112,7 @@ export function planOf(year: number): Plan {
       if (date) plan.dates.set(`${id}|${race}`, date);
     };
     for (const s of file<Saigen[]>(saigenPath(lap.year))) {
-      if (!plan.races.has(s.race)) plan.races.set(s.race, { ids: [], n: s.n, past: { key: lap.year + s.name, H: s.H } });
+      if (!plan.races.has(s.race)) plan.races.set(s.race, { ids: [], n: s.n, past: { key: lap.year + s.name, H: s.H, tm: s.tm, going: s.R.going } });
       for (const h of s.H) if (h.id) enter(h.id, s.race, s.md[0] * 100 + s.md[1]);
     }
     for (const [key, list] of Object.entries(NITTEI)) {

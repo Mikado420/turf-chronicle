@@ -91,7 +91,8 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   const own = (i: number) => field[i]!.kind === "player", excluded = out.filter(x => x.type === "exclude").map(x => x.i), fever = seeded(seed, "fever");
   const scratched = [...out.filter(x => x.type === "scratch" && !own(x.i)).map(x => x.i), ...field.map((_, i) => i).filter(i => own(i) && hasFever(fever) && !excluded.includes(i))];
   const made: WeekRace = {
-    race, seed, entries, going: pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), scratchAt: Math.round(from + r() * (to - from)),
+    race, seed, entries, going: history?.past?.going ?? pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), // 史実のあるレースは、実際の馬場
+    scratchAt: Math.round(from + r() * (to - from)),
     scratched, excluded,
   };
   legendRiders(world, made, history?.past?.H ?? []);

@@ -13,7 +13,7 @@
 
 ## 第2段階のデータ（検査は `tests/data.test.ts`）
 - `meiba.json`：1,228頭 `{id,name,born,sex,level,stats:[スピード,スタミナ,瞬発力,根性,パワー],health,healthYoung(3歳まで),turf,dirt,min,max,style,temper,grow,long,traits,g1,g1eq(地方2勝で1勝),fee(牡の始まりの種付け料),breed:[始,終。0は続く]|null,futatsuna|null,guest?(国)}`。id は `m番号`、招待馬は `g番号`
-- `public/data/saigen/年.json`：再現の材料 `[{race(races.json の id),name,md:[月,日],n(頭数),R,H:[{h(名前),id,o(着順。0は中止など),p(人気),od?(実際の単勝の倍率),mg(着差の秒。1着は2着との差),t6(残り600mの通過),pref,flex,kg,tk(寄せる重さ),sc(道中の台本),j(騎手)}]}]`。名前が `＊` で始まる馬は代役（id なし）
+- `public/data/saigen/年.json`：再現の材料 `[{race(races.json の id),name,md:[月,日],n(頭数),tm?(勝ち時計。距離か芝・ダートが今と違う年は無い。tools/kachidokei.py),R(going は実際の馬場),H:[{h(名前),id,o(着順。0は中止など),p(人気),od?(実際の単勝の倍率),mg(着差の秒。1着は2着との差),t6(残り600mの通過),pref,flex,kg,tk(寄せる重さ),sc(道中の台本),j(騎手)}]}]`。名前が `＊` で始まる馬は代役（id なし）
 - `nittei.json`：上にない3レースの出走 `{"年|レース":[[id,着順]]}`
 - `public/data/senreki/生まれ年.json`：`{id:[[年,月,日,場,レース,格,芝ダ,距離,馬場,頭数,人気,着順,着差,時計,上がり,斤量,勝ち馬か2着馬]]}`。`shotai.json` は招待馬の海外の分
 - `links.json`：`{links:{"年レース":[前提]},groups:[[まとめて決める組]]}`

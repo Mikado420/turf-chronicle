@@ -24,7 +24,7 @@ export function replay(w: WeekRace, plain = false, fate: Fate | undefined = w.in
   const passed = (no: number, fallback: number) => { const m = c.corners.filter(x => x[0] === no).map(x => x[1]); return c.D - (m.length ? Math.min(...m) : fallback); };
   let time = spread(res.time, 0); const status = spread(res.status, "ok" as const), events = res.events.map(e => ({ ...e, i: back(e.i), ...(e.by !== undefined && { by: back(e.by) }),
     ...(e.type === "boxed" && { t: res.trace!.find(f => f.s[e.i]! >= e.s)?.t ?? e.t }) })); // 前が塞がったのは直線。計算の記録は時刻が0なので、場所から求める
-  let raw = res.trace!.map(f => ({ t: f.t, s: spreadOut(spread(f.s, NaN), f.t), d: spread(f.d, NaN) })); if (fate) ({ frames: raw, time } = settle(raw, c.D, time, fate)); const frames = plain ? raw : flow(raw, { D: c.D, alive, time, status, events });
+  let raw = res.trace!.map(f => ({ t: f.t, s: spreadOut(spread(f.s, NaN), f.t), d: spread(f.d, NaN) })); if (fate) { const x = settle(raw, c.D, time, fate); raw = x.frames; time = x.time; for (const e of events) e.t = x.when(e.t); } const frames = plain ? raw : flow(raw, { D: c.D, alive, time, status, events });
   return {
     D: c.D, left: c.left, ...(far.length ? { run: c.run, R: c.R, straight: Math.max(c.run, at(2) - at(3)) } : { run: c.D + 30, R: 60, straight: c.D + 90 }), // 直線だけのコースは、長い直線の輪として描く
     corner3: passed(3, Math.min(c.D, c.run + Math.PI * Math.max(0, c.R))), corner4: passed(4, 600),
