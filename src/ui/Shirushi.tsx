@@ -23,10 +23,10 @@ const Ban = ({ j }: { j: Jirushi }) => <b className="ban" style={{ background: W
 /** 左上の札。4コーナーを過ぎたら、1行にたたむ */
 export function InFuda({ list, r, t }: { list: Jirushi[]; r: Replay; t: number }) {
   const line = useMemo(() => timeAt(r, r.corner4), [r]);
-  if (!list.length || t < 0) return null;
+  if (!list.length || t < -12) return null; // 枠入りのころから出す
   const O = standings(r, t), ban = (j: Jirushi) => O.indexOf(j.i) + 1, yet = t < 2; // 発走してすぐは横一線なので、順位は出さない
-  if (t >= line) return <div className="in ichi">{[...list].sort((a, b) => (ban(a) || 99) - (ban(b) || 99)).map(j => <span key={j.i}><em>{ban(j) || "止"}</em><Katachi m={j.mark} s={15} /><Ban j={j} /></span>)}</div>;
-  return <div className="in">{list.map(j => <p key={j.i}><Katachi m={j.mark} s={14} /><Ban j={j} /><span>{j.name}</span><em>{yet ? "" : ban(j) || ""}<small>{yet ? "" : ban(j) ? "番手" : "中止"}</small></em></p>)}</div>;
+  if (t >= line) return <div className="in ichi">{[...list].sort((a, b) => (ban(a) || 99) - (ban(b) || 99)).map(j => <span key={j.i}><em>{ban(j) || "止"}</em><Katachi m={j.mark} s={18} /><Ban j={j} /></span>)}</div>;
+  return <div className="in">{list.map(j => <p key={j.i}><Katachi m={j.mark} s={17} /><Ban j={j} /><span>{j.name}</span><em>{yet ? "" : ban(j) || ""}<small>{yet ? "" : ban(j) ? "番手" : "中止"}</small></em></p>)}</div>;
 }
 
 /** 頭の上の印を、いまの絵に合わせて動かす。毎コマ呼ぶので、React を通さず直接書く */
@@ -34,18 +34,18 @@ export function ukaberu(box: HTMLElement | null, s: Show, list: Jirushi[], r: Re
   if (!box) return;
   const line = s.t >= timeAt(r, r.corner4), put: [number, number][] = [], names: [number, number, number][] = [];
   list.forEach((j, n) => {
-    const e = box.children[n] as HTMLElement | undefined, p = s.t < 0.5 || stoppedAt(r, j.i, s.t) !== null ? null : s.atama(j.k);
+    const e = box.children[n] as HTMLElement | undefined, p = s.t < -1 || stoppedAt(r, j.i, s.t) !== null ? null : s.atama(j.k);
     if (!e) return;
     if (!p) { e.style.opacity = "0"; return; }
     // 遠い絵では小さく。近くの印と重なるときは、上へずらす
-    const z = Math.min(1, Math.max(0.6, p.h / 95)), w = 24 * z; let y = p.y;
+    const z = Math.min(1, Math.max(0.65, p.h / 90)), w = 32 * z; let y = p.y;
     for (let k = 0; k < 6; k++) { const hit = put.find(([a, b]) => Math.abs(a - p.x) < w * 0.9 && Math.abs(b - y) < w * 0.9); if (!hit) break; y = hit[1] - w * 0.95; }
     put.push([p.x, y]);
-    const half = j.name.length * 5.5 + 7, ny = y - w - 8, na = e.firstElementChild as HTMLElement, free = line && p.h > 60 && !names.some(([a, b, c]) => Math.abs(a - p.x) < half + c && Math.abs(b - ny) < 17) && !put.some(([a, b], q) => q < put.length - 1 && Math.abs(a - p.x) < half + 10 && b > ny - 8 && b - 24 < ny + 8);
+    const half = j.name.length * 6.6 + 7, ny = y - w - 10, na = e.firstElementChild as HTMLElement, free = line && p.h > 60 && !names.some(([a, b, c]) => Math.abs(a - p.x) < half + c && Math.abs(b - ny) < 20) && !put.some(([a, b], q) => q < put.length - 1 && Math.abs(a - p.x) < half + 10 && b > ny - 8 && b - 32 < ny + 10);
     if (free) names.push([p.x, ny, half]);
     na.style.visibility = free ? "visible" : "hidden";
     e.style.opacity = "1"; e.style.transform = `translate(${p.x.toFixed(1)}px,${y.toFixed(1)}px)`;
     (e.lastElementChild as HTMLElement).style.transform = `scale(${z.toFixed(2)})`;
   });
 }
-export const Atama = ({ list }: { list: Jirushi[] }) => <>{list.map(j => <div key={j.i} className="ata"><small>{j.name}</small><i><Katachi m={j.mark} s={24} /></i></div>)}</>;
+export const Atama = ({ list }: { list: Jirushi[] }) => <>{list.map(j => <div key={j.i} className="ata"><small>{j.name}</small><i><Katachi m={j.mark} s={32} /></i></div>)}</>;

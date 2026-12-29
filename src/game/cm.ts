@@ -14,8 +14,10 @@ import { ageNow } from "./sewa";
 import type { WeekRace, World } from "./types";
 
 const K = CONFIG.cm;
-/** 注目馬。i=出走表の位置（0から）、cues=右下の字幕（CMの始まりからの秒。say は声を足すときの口） */
-export interface CmStar { i: number; name: string; jockey?: string; title?: string; cues: Cue[] }
+/** 注目馬。ba=カットごとの舞台、i=出走表の位置（0から）、cues=右下の字幕（CMの始まりからの秒。say は声を足すときの口） */
+/** カットの舞台にする過去のレース。text＝左下に出す「1977年 皐月賞 制覇」、raceId＝競馬場を決める、going＝その日の馬場、mate＝そのとき3着以内にいっしょに入った、今日の出走馬（出走表の位置） */
+export interface CmBa { text: string; raceId?: string; going?: number; mate?: number }
+export interface CmStar { i: number; name: string; jockey?: string; title?: string; cues: Cue[]; ba: CmBa[] }
 /** fan=客席、uma=注目馬（h=何頭目、c=何カット目）、black=黒、koto=一言、gate=ゲートから題字 */
 export interface CmCut { kind: "fan" | "uma" | "black" | "koto" | "gate"; a: number; b: number; h: number; c: number }
 export interface Cm { race: Race; stars: CmStar[]; koto: string; cuts: CmCut[]; long: number }
@@ -84,17 +86,35 @@ function quotes(world: World, h: Horse, count: number): string[] {
   return best.sort((a, b) => a.at - b.at || a.k - b.k).map(q => q.text);
 }
 /** 戦績から作る、事実だけの短い文。大事な順 */
-export function facts(world: World, h: Horse, race: Race): string[] {
-  const A = ran(h), won = A.filter(r => r.place === 1), last = A[A.length - 1], out: string[] = [], n = streak(A), used = new Set<RunRecord>();
+export function facts(world: World, h: Horse, race: Race, shown: RunRecord[] = []): string[] {
+  const A = ran(h), won = A.filter(r => r.place === 1), last = A[A.length - 1], out: string[] = [], n = streak(A), used = new Set<RunRecord>(shown); // shown＝左下に出すレース
   const when = (r: RunRecord) => (r.year === world.year ? "今年の" : r.year === world.year - 1 ? "去年の" : "");
   const say = (r: RunRecord | undefined, text: (r: RunRecord) => string) => { if (r && !used.has(r)) { used.add(r); out.push(text(r)); } };
   say(won.filter(isG1).at(-1), r => `${when(r)}${r.name}を勝った。`);
   if (n >= 3) out.push(`いま${n}連勝中。`);
   if (last && last.place! <= 3) say(last, r => (r.place === 1 ? `前走は${r.name}を勝った。` : `前走は${r.name}で${r.place}着。`));
   say(won.filter(isGraded).at(-1), r => `${when(r)}${r.name}を勝った。`);
+  const big = won.filter(isG1).length, safe = A.length >= 4 && A.every(r => r.place! <= 3);
   if (won.length) out.push(`ここまで${A.length}戦${won.length}勝。`);
+  if (safe) out.push(won.length === A.length ? "まだ負けていない。" : "3着を外したことがない。");
+  if (big >= 2) out.push(`GⅠは、これまで${big}勝。`);
+  if (A.length) out.push(`これが${A.length + 1}戦目。`);
   out.push(`${race.name}に挑む。`, "大きな舞台へ。");
   return out;
+}
+
+/** その馬のカットに使う過去のレース。主役はちがう勝ちを古い順に、ほかの馬はいちばん大きい勝ち。勝ちが無ければ、いちばん良い着順 */
+function pastOf(h: Horse, cuts: number, lead: boolean): RunRecord[] {
+  const A = ran(h), order = (a: RunRecord, b: RunRecord) => a.place! - b.place! || point(b) - point(a) || absWeek(b) - absWeek(a);
+  const won = A.filter(r => r.place === 1 && isGraded(r)).sort(order), one = won[0] ?? [...A].filter(isGraded).sort(order)[0] ?? [...A].sort(order)[0];
+  if (!one) return [];
+  const list = lead && won.length > 1 ? won.slice(0, cuts).sort((a, b) => absWeek(a) - absWeek(b)) : [one];
+  return Array.from({ length: cuts }, (_, c) => list[Math.floor(c * list.length / cuts)]!);
+}
+function baOf(world: World, w: WeekRace, r: RunRecord | undefined, i: number): CmBa {
+  if (!r) return { text: `${w.race.name} 出走`, raceId: w.race.id };
+  const mate = w.entries.findIndex((e, k) => k !== i && (r.top ?? []).includes(e.horseId));
+  return { text: `${r.year}年 ${r.name} ${r.place === 1 && isGraded(r) ? "制覇" : `${r.place}着`}`, raceId: r.raceId, ...(r.going !== undefined && { going: r.going }), ...(mate >= 0 && { mate }) };
 }
 
 /** 字幕を時間割に入れる。どの文も最短の秒は出し、残りを長さで分ける */
@@ -125,8 +145,8 @@ export function cmOf(world: World, w: WeekRace, no = ME): Cm {
   const at = starsOf(world, w, no), cuts = cutsOf(at.length);
   const stars = at.map((i, k): CmStar => {
     const e = w.entries[i]!, h = world.horses[e.horseId]!, own = cuts.filter(c => c.kind === "uma" && c.h === k), a = own[0]!.a, long = own.at(-1)!.b - a;
-    const said = quotes(world, h, K.lines[k]!), texts = [...facts(world, h, w.race).slice(0, K.lines[k]! - said.length), ...said];
-    return { i, name: h.name, ...(e.jockey && { jockey: jockeyName(e.jockey) }), ...(h.title && { title: h.title }), cues: cuesOf(texts, texts.length - said.length, a, long) };
+    const past = pastOf(h, own.length, k === 0), said = quotes(world, h, K.lines[k]!), texts = [...facts(world, h, w.race, past).slice(0, K.lines[k]! - said.length), ...said];
+    return { i, name: h.name, ...(e.jockey && { jockey: jockeyName(e.jockey) }), ...(h.title && { title: h.title }), cues: cuesOf(texts, texts.length - said.length, a, long), ba: own.map((_, c) => baOf(world, w, past[c], i)) };
   });
   return { race: w.race, stars, koto: kotoOf(world, w.race.name), cuts, long: cuts.at(-1)!.b };
 }

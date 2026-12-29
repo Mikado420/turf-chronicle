@@ -15,7 +15,7 @@ export type TvStage = Stage & { sc: Node3d; H: object[]; time: string; px: numbe
 interface Mark { n: number; fps: number; T: number; marks: [string, number, number][] }
 interface Ck { st: TvStage; out: HTMLCanvasElement; baba: number; mob: (on: boolean) => void; crew: unknown; obi: number; me?: Me }
 /** レース中の主な絵のカメラ。m＝世界から画面、top＝上に別の絵が出ている高さ、fade＝前の場面が残っている濃さ、w＝映っている横幅（m） */
-interface Me { m: { elements: number[] }; top: number; fade: number; on: boolean; w: number }
+interface Me { m: { elements: number[] }; /** 上の細い絵（全頭）のカメラ */ t?: { elements: number[] }; top: number; fade: number; on: boolean; w: number }
 declare global {
   interface Window {
     LIVEPLAY: boolean; FDIR: string; CK: Ck;
@@ -60,10 +60,13 @@ export class Show {
   atama(k: number): { x: number; y: number; h: number } | null {
     const M = window.CK.me, p = window.CK.st.H[k] as { x: number; y: number; z: number; yaw: number } | undefined;
     if (!M || !p || !M.on || M.fade > 0.3 || this.t < -1 || p.x > 9e4) return null;
-    const e = M.m.elements, X = p.x + Math.cos(p.yaw) * 0.6, Z = p.z - Math.sin(p.yaw) * 0.6; // 頭は、馬の真ん中より少し前
-    const at = (y: number) => { const w = e[3]! * X + e[7]! * y + e[11]! * Z + e[15]!; return w <= 0.1 ? null : [((e[0]! * X + e[4]! * y + e[8]! * Z + e[12]!) / w + 1) * 422, (1 - (e[1]! * X + e[5]! * y + e[9]! * Z + e[13]!) / w) * 195] as const; };
-    const a = at(p.y + 2.5), b = at(p.y); if (!a || !b) return null;
-    const [x, y] = a; return x < 8 || x > 836 || y < M.top + 24 || y > 380 ? null : { x, y, h: b[1] - y };
+    const X = p.x + Math.cos(p.yaw) * 0.6, Z = p.z - Math.sin(p.yaw) * 0.6; // 頭は、馬の真ん中より少し前
+    const see = (e: number[], y0: number, top: number, low: number) => {
+      const at = (y: number) => { const w = e[3]! * X + e[7]! * y + e[11]! * Z + e[15]!; return w <= 0.1 ? null : [((e[0]! * X + e[4]! * y + e[8]! * Z + e[12]!) / w + 1) * 422, (1 - (e[1]! * X + e[5]! * y + e[9]! * Z + e[13]!) / w) * 195 + y0] as const; };
+      const a = at(p.y + 2.5), b = at(p.y); return !a || !b || a[0] < 8 || a[0] > 836 || a[1] < top || a[1] > low ? null : { x: a[0], y: a[1], h: b[1] - a[1] };
+    };
+    // 2分割の間は、下の絵に映っていなければ、上の細い絵（画面の36%の所から切り出した物）の馬に付ける
+    return see(M.m.elements, 0, M.top ? M.top + 4 : 24, 380) ?? (M.top > 90 && M.t ? see(M.t.elements, M.top - 97.5 - 140.4, 22, M.top) : null);
   }
   mark(id: string): number { return this.I.marks.find(q => q[0] === id)?.[1] ?? 1e9; }
   /** 影・陰・もやを描かない */
@@ -107,7 +110,7 @@ export class CmShow {
   constructor(private P: Parts, private play: CmPlay, readonly end: number, private o: { quality: Quality; onSlow: () => void }, private px: number) {}
   seek(t: number) { if (this.closed) return; this.t = t; this.play.show(t, 0); }
   step(ms: number) {
-    if (this.closed) return; const dt = Math.min(0.1, ms / 1000); this.t = Math.min(this.end, this.t + dt); this.play.show(this.t, dt);
+    if (this.closed) return; const dt = Math.min(0.4, ms / 1000); this.t = Math.min(this.end, this.t + dt); this.play.show(this.t, Math.min(0.1, dt)); // 競馬場を替えるコマは長いので、曲から遅れないよう多めに進める
     if (this.o.quality === "high" || ms > 500) return;
     // 重い端末：絵を粗くする → それでもだめなら、絵と字だけの版
     const low = this.px > 0.75; if (ms <= (low ? 36 : 50)) { this.slow = Math.max(0, this.slow - 0.5); return; }

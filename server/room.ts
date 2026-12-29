@@ -14,6 +14,7 @@ import { clean, dayOf, sweep } from "./join";
 import { mado, open, phaseOf, state, text } from "./mado";
 import { waits } from "./rusu";
 import { no, Seki, type Conn, type Deps } from "./seki";
+import { hosei } from "./hosei";
 import { Store, type Saved } from "./store";
 import { active, newStage, nextAt, setLimit, stageKey, step, yearsFor } from "./susumu";
 
@@ -49,6 +50,7 @@ export class Room {
         this.now = { world, meta: { salt, stage: newStage(world, now), members: [], tries: {}, joins: {} } };
       }
       await this.restore(now);
+      hosei(this.now);
       const here = this.seki.here();
       this.now.meta.members.forEach((m, i) => { if (!here.has(i) && m.gone === undefined) m.gone = now; });
       this.save();

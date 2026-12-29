@@ -31,10 +31,10 @@ export function tvRace(world: World, view: RaceView, r: Replay): TvRace {
     F.push([pick(p.s), pick(p.d), pick(p.v)]);
   }
   const H = A.map((i): TvHorse => {
-    const e = view.entries[i]!, h = e.horse, raw = world.horses[h.id]!, own = world.owners.find(o => o.id === raw.ownerId), prev = [...h.records].reverse().find(x => x.place !== null);
+    const e = view.entries[i]!, h = e.horse, raw = world.horses[h.id]!, own = world.owners.find(o => o.id === raw.ownerId), now = h.records.find(x => x.raceId === view.race.id && x.year === world.year && x.week === world.week), prev = [...h.records].reverse().find(x => x.place !== null && x !== now); // now=いま見せるレース。結果が先に入っているので、札には出さない
     return {
       no: e.n, name: h.name, pop: e.odds?.pop ?? 1, odds: e.odds?.win ?? 0, sex: raw.sex === "female" ? "female" : "male", gelding: h.sex !== "牡" && h.sex !== "牝", age: h.age, weight: e.weight, jockey: e.jockey ?? e.sub ?? "",
-      bw: h.body, bd: h.bodyDiff, ...(prev && { last: [prev.name, prev.place!] as [string, number] }), runs: h.starts, wins: h.wins, trainer: trainerName(raw.trainerId ?? ""),
+      bw: h.body, bd: h.bodyDiff, ...(prev && { last: [prev.name, prev.place!] as [string, number] }), runs: h.starts - (now && now.place !== null ? 1 : 0), wins: h.wins - (now?.place === 1 ? 1 : 0), trainer: trainerName(raw.trainerId ?? ""),
       sire: nameOfHorse(world, raw.sireId) || own?.sires?.[h.id] || "", dam: nameOfHorse(world, raw.damId),
     };
   });

@@ -10,7 +10,7 @@ export interface Kv { all(): Iterable<[string, string]>; write(put: [string, str
 export interface Member { key: string; code: string; gone?: number; acts: [id: string, error: string][]; record?: number; wait?: string; away?: Away; /** 自分が登録した友達、招待の印、一言（どこへ → 言葉）、参加停止 */ tomo?: number[]; shotai?: string; koto?: Record<string, string>; stop?: boolean }
 export interface Stage { at: string; since: number; until?: number; many?: boolean; /** この週に2人以上いた。次の準備まで続ける */ team?: boolean; done: number[]; votes: Record<string, Record<number, Watch>>; /** 発走前を見ている人（true=飛ばした） */ mae?: Record<string, Record<number, boolean>> }
 export interface Meta {
-  salt: string; stage: Stage; members: Member[]; day?: string; restored?: string;
+  salt: string; stage: Stage; members: Member[]; day?: string; restored?: string; /** 当て終えた手直し（hosei.ts） */ hosei?: string[];
   tsuho?: { from: number; no: number; at: number; text: string }[];
   /** 引き継ぎの間違いと、登録の回数。鍵は塩を付けた住所の SHA-256 */
   tries: Record<string, { n: number; until: number }>; joins: Record<string, { day: string; n: number }>;
