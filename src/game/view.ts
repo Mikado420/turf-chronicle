@@ -42,7 +42,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const s = statsNow(h, ...clockOf(world, h));
   view.rating = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, rating(v, starts, mix(h.id, k))])) as NonNullable<HorseView["rating"]>;
   const force = traitValues(h);
-  view.known = h.traitsKnown.map(key => ({ key, text: pick(lines.trait[key][((force[key] ?? 0) > 0) !== (key === "temper") ? 0 : 1]!, h.id, key) }));
+  view.known = h.traitsKnown.map(key => ({ text: pick(lines.trait[key][((force[key] ?? 0) > 0) !== (key === "temper") ? 0 : 1]!, h.id, key) }));
   if (mine) {
     view.trainer = trainerName(h.trainerId ?? "");
     view.report = report(world, h);

@@ -1,9 +1,9 @@
+import { newName } from "./namae";
 import { CONFIG } from "../config";
 import { ageOf } from "../core/calendar";
 import { makeStats, makeTraits, pickGrowth, pickTemper, styleOf, total } from "../core/horse";
 import { normal } from "../core/sim";
 import type { Horse, Sex, Surface } from "../core/types";
-import names from "../data/names.json";
 import type { World } from "./types";
 import { MEIBA } from "./data";
 import { blank, bodyOf } from "./blank";
@@ -15,18 +15,6 @@ import { absWeek, pickIndex, seeded } from "./seed";
 
 const C = CONFIG.rivals;
 type R = () => number;
-
-function newName(female: boolean, used: Set<string>, r: R): string {
-  const ok = (n: string) => n.length <= 9 && !used.has(n);
-  for (let k = 0; k < 60; k++) {
-    const tails = female && r() < C.femaleTail ? names.femaleTail : names.tail;
-    const n = names.head[Math.floor(r() * names.head.length)]! + tails[Math.floor(r() * tails.length)]!;
-    if (ok(n)) return used.add(n), n;
-  }
-  for (const a of names.head) for (const b of names.tail) if (ok(a + b)) return used.add(a + b), a + b;
-  throw new Error("馬名が足りない");
-}
-
 
 export interface Wish { age: number; id: string; used: Set<string>; year: number; sex?: Sex; surface?: Surface; distance?: number; level?: number }
 /** 架空馬を1頭作る。surface・distance・level・sex は、頭数が足りないレースに合わせるときだけ渡す */
@@ -61,7 +49,7 @@ export function makeRivals(seed: number, year: number = CONFIG.koyomi.first): Ho
 
 /** 愛馬のいない世界。1976年の1週から始まる（検査では、ほかの年からも始められる） */
 export function makeWorld(seed: number, year: number = CONFIG.koyomi.first): World {
-  return { version: 2, seed, year, week: 1, phase: "prep", horses: Object.fromEntries(makeRivals(seed, year).map(h => [h.id, h])), owners: [], races: [], bias: {}, answered: [], log: [], condition: [] };
+  return { version: 2, seed, year, week: 1, phase: "prep", horses: Object.fromEntries(makeRivals(seed, year).map(h => [h.id, h])), owners: [], races: [], bias: {}, answered: [], log: [], condition: [], namae: 2 };
 }
 
 /** 年を1つ進めて1週に戻し、引退した名馬と9歳になる架空馬を外して、2歳馬を足す */

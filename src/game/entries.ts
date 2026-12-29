@@ -7,10 +7,12 @@ import { normal, odds, scratches, type Odds } from "../core/sim";
 import type { Horse, Race } from "../core/types";
 import lines from "../data/lines.json";
 import { MEIBA } from "./data";
-import { assignJockeys } from "./hito";
+import { legendRiders, playerRiders } from "./hito";
 import { openWeek, planOf } from "./koyomi";
 import { fillPast } from "./kako";
+import { renameAll } from "./namae";
 import { ninkiOf } from "./ninki";
+import { awayFrom, fillRiders, placesOf } from "./noriyaku";
 import { makeFictional } from "./rivals";
 import { absWeek, mix, seeded, shuffle } from "./seed";
 import type { Entry, OddsTable, WeekRace, World } from "./types";
@@ -43,7 +45,7 @@ function hintsFor(horses: Horse[], r: R): Entry["hint"][] {
   return out;
 }
 
-function planRace(world: World, race: Race, taken: Set<string>, index: number): WeekRace {
+function planRace(world: World, race: Race, taken: Set<string>, index: number): { made: WeekRace; riders: string[] } {
   const abs = absWeek(world), { year, week } = world, seed = mix(world.seed, abs, race.id), r = seeded(seed, "plan");
   const all = Object.values(world.horses).filter(h => !taken.has(h.id)), ages = agesFor(race, year, all[0]!), history = planOf(year).races.get(race.id);
   const field: Horse[] = [], add = (h: Horse) => { field.push(h); taken.add(h.id); };
@@ -92,15 +94,19 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
     race, seed, entries, going: pickGoing(monthOf(race), seeded(world.seed, abs, race.course, "going")), scratchAt: Math.round(from + r() * (to - from)),
     scratched, excluded,
   };
-  assignJockeys(world, made, history?.past?.H, riders);
-  return made;
+  legendRiders(world, made, history?.past?.H ?? []);
+  return { made, riders };
 }
 
 /** 今週の重賞の出走馬を決めて world.races と world.bias に入れる */
 export function planWeek(world: World): WeekRace[] {
+  renameAll(world); // 前の作り方の名前が残っている競馬界は、ここで1回だけ付け替える
   openWeek(world);
   const taken = new Set<string>(), r = seeded(world.seed, absWeek(world), "bias");
-  world.races = racesOfWeek(world.week).map((race, i) => planRace(world, race, taken, i));
+  const plans = racesOfWeek(world.week).map((race, i) => planRace(world, race, taken, i));
+  world.races = plans.map(p => p.made);
+  for (const { made, riders } of plans) playerRiders(world, made, riders, awayFrom(placesOf(world), made.race.course)); // 名馬の騎手が全部決まってから
+  fillRiders(world);
   world.bias = Object.fromEntries(world.races.flatMap(w => w.entries.map(e => [e.horseId, normal(r) * CONFIG.biasSd])));
   return world.races;
 }

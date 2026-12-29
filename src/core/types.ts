@@ -41,7 +41,7 @@ export interface Horse {
   restUntil: number; bleedCount: number; earnings: number; rights: string[]; records: RunRecord[];
   sireId?: string; damId?: string; kodashi: number; // 子出し 0ランダム 1低い〜5とても高い（隠す）
   titles: string[]; title?: string; // 獲得した異名と、今付けている異名
-  trainerId?: string; jockeyId?: string; baseTrainer?: string; newTrainer?: boolean; taught?: number; gear?: Gear; // jockeyId=主戦、baseTrainer=すすめの調教師、taught=調教師の差で足した点
+  trainerId?: string; jockeyId?: string; yane?: string; /* 架空馬に続けて乗る騎手 */ baseTrainer?: string; newTrainer?: boolean; taught?: number; gear?: Gear; // jockeyId=主戦、baseTrainer=すすめの調教師、taught=調教師の差で足した点
   resting?: boolean; paused?: { from: number; to: number }; abroad?: { place: string; until: number }; // 休養（返事で選ぶ）、休止と海外遠征（通しの週）
   breed?: { from: number; to: number | null }; // 繁殖の始まりと終わりの年。null は今も続く
   // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週

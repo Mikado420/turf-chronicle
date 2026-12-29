@@ -2,7 +2,8 @@
 
 - `races.json`：`Race[]` 176件（`src/core/types.ts`）。使うときは `calendar.ts` の `RACES` から。
 - `legends.json`：60件 `{id,name,sex,turf,dirt,min,max,pref,level,phases:("2"|"3"|"O")[],accident:"never"|"default"}`。level は総合力、O は古馬。
-- `names.json`：`{head:string[40],tail:string[30],femaleTail:string[6],sire:string[12],trainer:string[6]}`。馬名は head＋tail（9文字以内、重複なし）。
+- `names.json`：架空馬の名前の材料 `{kata:[{w:出やすさ,a:前の言葉,b?:後ろの言葉}](6つの作り方),female:牝馬の後ろの言葉,maleOnly,femaleOnly,ng:実在の馬と同じになる組,sire,trainer,mukashi:前の材料}`。作るのは `tools/namae.py`、使うのは `src/game/namae.ts`。
+- `kishu-hoka.json`：`{hoka:{名前:[[年の初め,終わり]か乗った年,地方か,海外か]},chiho:一覧のうち地方の騎手の id}`。架空馬の騎手に使う（`tools/kishu.py`）
 - `lines.json`：
   - `hint.{tired,good,bad,neutral}` 各12（8字以内）、`hintLong.{同じ4つ}` 1文
   - `report.{fresh,normal,tired,danger}` 各8、`report.{rest,won,lost,late,boxed,bump,shoe,bleed,fib,stop,fall}`。`{w}` は週

@@ -6,6 +6,7 @@ import { healthStep } from "../core/ikusei";
 import type { Horse, Race } from "../core/types";
 import { HITO, type Hito, type SaigenHorse } from "./data";
 import { calendarOf } from "./koyomi";
+import { makeRoom } from "./noriyaku";
 import { seeded, shuffle } from "./seed";
 import type { WeekRace, World } from "./types";
 
@@ -94,15 +95,24 @@ export function recommendTrainers(world: World, h: Horse): Hito[] {
 
 /**
  * 出走馬に騎手を決める。名馬は史実の人。愛馬は主戦が続けて乗り、取られていたら代わりをすすめる。
- * 先に並んだ愛馬（entries の中の出走順 order）から決まる。架空馬は決めない
+ * 先に並んだ愛馬（entries の中の出走順 order）から決まる。away は、同じ週に別の競馬場で乗る人。架空馬の分は noriyaku.ts
  */
 export function assignJockeys(world: World, w: WeekRace, past: SaigenHorse[] = [], order: string[] = w.entries.map(e => e.horseId)): void {
-  const taken = new Set<string>(), entry = new Map(w.entries.map(e => [e.horseId, e]));
+  legendRiders(world, w, past);
+  playerRiders(world, w, order);
+}
+/** 名馬に、史実の騎手を付ける */
+export function legendRiders(world: World, w: WeekRace, past: SaigenHorse[]): void {
+  const taken = new Set<string>();
   for (const e of w.entries) {
     if (world.horses[e.horseId]!.kind !== "legend") continue;
     const name = past.find(p => p.id === e.horseId)?.j, id = name && (BY_NAME.get(bare(name)) ?? name);
     if (id && !taken.has(id)) { e.jockey = id; taken.add(id); }
   }
+}
+/** 愛馬に騎手を付ける。away は、同じ週に別の競馬場で乗る人 */
+export function playerRiders(world: World, w: WeekRace, order: string[], away: Set<string> = new Set()): void {
+  const taken = new Set([...away, ...w.entries.flatMap(e => (e.jockey ? [e.jockey] : []))]), entry = new Map(w.entries.map(e => [e.horseId, e]));
   const year = calendarOf(world.year).year;
   for (const horseId of order) {
     const h = world.horses[horseId]!, e = entry.get(horseId);
@@ -116,10 +126,20 @@ export function assignJockeys(world: World, w: WeekRace, past: SaigenHorse[] = [
     else if (!taken.has(main.id)) e.jockey = main.id;
     else {
       e.jockey = best.id;
-      e.sub = `主戦の${main.name}騎手はほかの馬に乗るので、代わりに${best.name}騎手をすすめます`;
+      e.sub = `主戦の${main.name}騎手は${away.has(main.id) ? "今週は別の競馬場で乗る" : "ほかの馬に乗る"}ので、代わりに${best.name}騎手をすすめます`;
     }
     taken.add(e.jockey);
   }
+}
+
+/** 愛馬から頼めない騎手：同じレースで名馬かほかの愛馬に乗る人と、同じ週に別の競馬場で名馬か愛馬に乗る人。架空馬に乗る人には頼める（架空馬のほうが替わる） */
+export function busyRiders(world: World, w: WeekRace, horseId: string): Map<string, { horse: string; away?: string }> {
+  const out = new Map<string, { horse: string; away?: string }>();
+  for (const x of world.races) for (const e of x.entries) {
+    const h = world.horses[e.horseId]!;
+    if (e.jockey && e.horseId !== horseId && h.kind !== "fictional" && (x === w || x.race.course !== w.race.course)) out.set(e.jockey, { horse: h.name, ...(x !== w && { away: x.race.course }) });
+  }
+  return out;
 }
 
 /** 愛馬の騎手を替える。同じレースで先に決まっている人には乗れない */
@@ -127,8 +147,9 @@ export function changeJockey(world: World, h: Horse, jockeyId: string): void {
   const x = JOCKEY.get(jockeyId);
   if (!x || !usable(x, calendarOf(world.year).year)) throw new Error("その騎手には頼めません");
   const mine = world.races.flatMap(w => w.entries.filter(e => e.horseId === h.id).map(e => ({ w, e })));
-  if (mine.some(({ w, e }) => w.entries.some(o => o !== e && o.jockey === jockeyId))) throw new Error("その騎手はこのレースでほかの馬に乗ります");
-  for (const { e } of mine) { e.jockey = jockeyId; delete e.sub; }
+  const no = mine.map(({ w }) => busyRiders(world, w, h.id).get(jockeyId)).find(Boolean);
+  if (no) throw new Error(no.away ? "その騎手は今週、別の競馬場で乗ります" : "その騎手はこのレースでほかの馬に乗ります");
+  for (const { w, e } of mine) { e.jockey = jockeyId; delete e.sub; makeRoom(world, w, jockeyId); }
   h.jockeyId = jockeyId;
 }
 

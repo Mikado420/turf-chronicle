@@ -8,7 +8,8 @@ import type { Horse, Race, TraitKey } from "../core/types";
 import { fillTrifecta, oddsNow } from "./baken";
 import { MEIBA } from "./data";
 import { computeOdds, planWeek } from "./entries";
-import { assignJockeys, keepTrainers, teach } from "./hito";
+import { keepTrainers, playerRiders, teach } from "./hito";
+import { awayFrom, placesOf } from "./noriyaku";
 import { award } from "./imyo";
 import { closeKoyomi, monthAt } from "./koyomi";
 export { monthAt };
@@ -127,7 +128,7 @@ function runCondition(world: World, h: Horse, base: Race): void {
   const field = [...others];
   field.splice(Math.floor(r() * (field.length + 1)), 0, h);
   const w: WeekRace = { race, going: 0, seed: Math.floor(r() * 2 ** 31), entries: field.map(x => ({ horseId: x.id, weight: carried(x, race, world.year) })), scratched: [], scratchAt: 0, excluded: [] };
-  assignJockeys(world, w);
+  playerRiders(world, w, [h.id], awayFrom(placesOf(world), race.course));
   runAndFinish(world, w);
   const i = w.entries.findIndex(e => e.horseId === h.id), rec = h.records[h.records.length - 1]!;
   world.condition.push({ horseId: h.id, race, place: w.result!.place[i] ?? 0, margin: rec.margin });

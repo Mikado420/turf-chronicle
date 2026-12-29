@@ -2,7 +2,7 @@
 import type { Race } from "../core/types";
 import { IMYO } from "./data";
 import { apply } from "./game";
-import { combo, goodsOf, jockeyName, jockeysOf, recommendJockeys, riderView } from "./hito";
+import { busyRiders, combo, goodsOf, jockeyName, jockeysOf, recommendJockeys, riderView } from "./hito";
 import { calendarOf } from "./koyomi";
 import { picks } from "./stable";
 import { JRA, NAR } from "./tokusei";
@@ -17,10 +17,10 @@ function raceOf(world: World, horseId: string, next?: string): Race | undefined 
     ?? picks(world, horseId).find(p => p.race.id === (next ?? world.horses[horseId]!.nextRace))?.race;
 }
 
-/** 今週同じレースで先に決まっている騎手と、その馬の名前 */
+/** 今週もう頼めない騎手と、乗る馬の名前（別の競馬場なら場の名前） */
 function taken(world: World, horseId: string): Map<string, string> {
   const w = world.races.find(x => x.entries.some(e => e.horseId === horseId));
-  return new Map((w?.entries ?? []).flatMap(e => (e.jockey && e.horseId !== horseId ? [[e.jockey, world.horses[e.horseId]!.name] as [string, string]] : [])));
+  return new Map(w ? [...busyRiders(world, w, horseId)].map(([id, x]) => [id, x.away ? `${x.away}で${x.horse}` : x.horse]) : []);
 }
 
 function rider(world: World, horseId: string, race: Race, id: string): Rider | undefined {
