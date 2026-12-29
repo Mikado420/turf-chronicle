@@ -5,6 +5,7 @@ import type { Bet, Note, RunRecord } from "../../core/types";
 import type { Mark } from "../../game/types";
 import type { EntryView } from "../../game/view";
 import { BET_LABEL, comboText, markBets, sum } from "../bets";
+import { faceOf } from "../bu/keiro";
 import { surfaceLabel } from "../format";
 import { placeText, runsOf } from "../HorseTable";
 import { Ban, iroOf, kakuOf } from "./YosoHyou";
@@ -15,13 +16,13 @@ const BABA = ["良", "稍", "重", "不"];
 /** 着差。勝ったときは2着につけた差 */
 const sa = (r: RunRecord) => (!r.place ? (r.status === "ok" ? "－" : "中止") : r.place === 1 ? (r.beat ? `+${r.beat.toFixed(1)}` : "1着") : r.margin.toFixed(1));
 
-interface SeisekiProps { entry: EntryView; size: number; /** 広げた形（勝った馬と頭数も出す） */ full: boolean; /** 狭い右側で、競馬場の名前まで入るか */ wide: boolean; onFull: () => void; /** 今日と近い距離か。目印を消しているときは渡さない */ near?: (r: RunRecord) => boolean }
+interface SeisekiProps { entry: EntryView; size: number; /** 広げた形（勝った馬と頭数も出す） */ full: boolean; /** 狭い右側で、競馬場の名前まで入るか */ wide: boolean; onFull: () => void; /** 今日と近い距離か。目印を消しているときは渡さない */ near?: (r: RunRecord) => boolean; /** レースを押した */ onRun: (r: RunRecord) => void }
 /** 選んだ馬の成績表。新しい順に縦に並べる */
-export function Seiseki({ entry: e, size, full, wide, onFull, near }: SeisekiProps) {
-  const h = e.horse, runs = runsOf(h).slice().reverse();
+export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: SeisekiProps) {
+  const h = e.horse, face = faceOf(h.coatName), runs = runsOf(h).slice().reverse();
   return (
     <div className={`y-seiseki${full ? " full" : wide ? "" : " semai"}`}>
-      <div className="y-who">
+      <div className="y-who" style={{ backgroundImage: `linear-gradient(90deg, #0000 66px, #12161bd8 104px, #1b222a), url(${face.im})`, backgroundPosition: `0 0, -318px ${-Math.round(face.src[1] * 0.355) + 6}px` }}>
         <Ban n={e.n} size={size} />
         <div>
           <p><em>{h.name}</em>{h.sex}{h.age}　{h.style}　<span>{e.jockey ?? "－"}</span></p>
@@ -29,13 +30,13 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near }: SeisekiPro
         </div>
         <button type="button" onClick={onFull}>{full ? "戻す" : "広げる"}</button>
       </div>
-      <div className="y-sh y-sg"><span>着</span><span className="l">レース</span><span className="l">コース</span><span>着差</span><span>人気</span>{full && <><span>頭数</span><span className="l">勝った馬</span></>}<span>通過順</span><span>上がり</span></div>
+      <div className="y-sh y-sg"><span>着</span><span className="l">レース<small>（押すと結果）</small></span><span className="l">コース</span><span>着差</span><span>人気</span>{full && <><span>頭数</span><span className="l">勝った馬</span></>}<span>通過順</span><span>上がり</span></div>
       <div className="y-srows" key={h.id}>
         {!runs.length && <p className="y-none">まだ走っていません</p>}
         {runs.map((r, i) => {
           const [t, c] = kakuOf(r);
           return (
-            <div key={i} className={`y-sr y-sg ${iroOf(r)}${near?.(r) ? " near" : ""}`}>
+            <button type="button" key={i} className={`y-sr y-sg ${iroOf(r)}${near?.(r) ? " near" : ""}`} aria-label={`${r.year}年 ${r.name}の結果`} onClick={() => onRun(r)}>
               <b>{placeText(r)}</b>
               <span className="l re"><i style={{ background: c }}>{t}</i><s>{r.name}</s>{r.note && <u>{(!full && MIJIKA[r.note]) || TAG[r.note]}</u>}</span>
               <span className="l">{(full || wide) && r.course ? `${r.course} ` : ""}<i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}{r.going !== undefined ? ` ${BABA[r.going]}` : ""}</span>
@@ -43,7 +44,7 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near }: SeisekiPro
               {full && <><span className="n">{r.field ?? "－"}</span><span className="l ka">{r.won ?? "－"}</span></>}
               <span className="n">{r.corners.slice(-4).join("-") || "－"}</span>
               <span className={`n${r.last3fRank === 1 ? " haya" : ""}`}>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "－"}</span>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -10,6 +10,7 @@ import { planWeek } from "./entries";
 import { closeKoyomi } from "./koyomi";
 import { newYear } from "./rivals";
 import { award } from "./imyo";
+import { saveKekka } from "./kekka";
 import { details } from "./seiseki";
 import { runnerOf } from "./tokusei";
 import { fated, isRelive, remember, settled } from "./saigen";
@@ -77,6 +78,7 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
   const best = Math.min(...result.order.filter(i => result.place[i] === 1).map(i => result.time[i]!));
   const gap = result.place.filter(p => p === 1).length > 1 ? 0 : Math.min(...result.order.filter(i => (result.place[i] ?? 0) > 1).map(i => result.time[i]!)) - best; // 勝ち馬と、次の馬の秒差
   const more = details(w, world, result, gap);
+  saveKekka(world, w, result);
   w.entries.forEach((e, i) => {
     const h = world.horses[e.horseId]!, out = w.scratched.includes(i) ? "scratch" : w.excluded.includes(i) ? "exclude" : null;
     const status: RunRecord["status"] = out ?? result.status[i]!, place = result.place[i]!;

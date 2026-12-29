@@ -8,6 +8,7 @@ import { trifectaOdds } from "../src/game/entries";
 import { haigoView } from "../src/game/haigo";
 import { coatOf } from "../src/game/keiro";
 import { foalBook, mares, stallions } from "../src/game/hanshoku";
+import { kekkaOf } from "../src/game/kekka";
 import { dendoList, dendoView, seiha, yosoSeiseki } from "../src/game/kiroku";
 import { scenesOf } from "../src/game/meijikkyo";
 import { yearRecord } from "../src/game/record";
@@ -73,6 +74,11 @@ const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
   horse: (w, [id]) => {
     const key = str(id), h = Object.hasOwn(w.world.horses, key) ? w.world.horses[key] : undefined;
     return h ? horseView(w.world, h, false, w.no) : none();
+  },
+  /** 終わったレースの結果。どの馬の、いつの走りか */
+  kekka: (w, [id, year, week, name]) => {
+    const key = str(id);
+    return Object.hasOwn(w.world.horses, key) ? kekkaOf(w.world, key, { year: int(year, 1900, 9999), week: int(week, 1, 53), name: str(name) }) : none();
   },
   stallions: w => { me(w); return stallions(w.world); },
   mares: w => { me(w); return mares(w.world); },

@@ -9,6 +9,7 @@ import * as cm from "../game/cm";
 import * as haigo from "../game/haigo";
 import * as hanshoku from "../game/hanshoku";
 import { coatOf as keiro } from "../game/keiro";
+import * as kekka from "../game/kekka";
 import * as kiroku from "../game/kiroku";
 import * as owner from "../game/owner";
 import { yearRecord as record } from "../game/record";
@@ -79,6 +80,13 @@ export const tapeOf = (w: World, r: WeekRace): Tape | "own" | undefined => {
   if (!motoOf(w)) return "own";
   const v = kiku<Tape>("tv", [r.race.id], true);
   return v ?? (answered("tv", [r.race.id]) ? { replay: null, cues: [] } : undefined);
+};
+
+/** 終わったレースの結果。まだ届いていなければ undefined、無ければ null */
+export const kekkaOf = (w: World, id: string, r: { year: number; week: number; name: string }): kekka.KekkaView | null | undefined => {
+  if (!motoOf(w)) return kekka.kekkaOf(w, id, r);
+  const args = [id, r.year, r.week, r.name], v = kiku<kekka.KekkaView | null>("kekka", args, true);
+  return v ?? (answered("kekka", args) ? null : undefined);
 };
 
 // ---- 愛馬

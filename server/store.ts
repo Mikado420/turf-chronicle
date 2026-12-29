@@ -21,7 +21,7 @@ const HERDS = 32, PART = 500_000; // PART=1つの組の文字の上限（1行2MB
 type Put = Map<string, string>;
 
 function split({ world, meta }: Saved): Put {
-  const out: Put = new Map(), { horses, owners, races, log, foals, news, ...base } = world, { members, ...rest } = meta;
+  const out: Put = new Map(), { horses, owners, races, log, foals, news, kekka, ...base } = world, { members, ...rest } = meta;
   const add = (key: string, value: unknown) => {
     const text = JSON.stringify(value);
     for (let i = 0; i * PART < text.length; i++) out.set(`${key}~${i}`, text.slice(i * PART, (i + 1) * PART));
@@ -39,6 +39,7 @@ function split({ world, meta }: Saved): Put {
   for (const [y, l] of years) add(`l/${y}`, l);
   if (foals) add("foals", foals);
   if (news) add("news", news);
+  for (const [k, v] of Object.entries(kekka ?? {})) add(`k/${k}`, v); // レースの結果は週ごと
   add("base", base);
   add("meta", rest);
   return out;
@@ -56,10 +57,11 @@ function join(parts: Put): Saved | null {
   const [owners, races, members] = read<[number, number, number]>("size")!;
   const years = [...new Set([...parts.keys()].filter(k => k.startsWith("l/")).map(k => +k.slice(2).split("~")[0]!))].sort((a, b) => a - b);
   const foals = read<World["foals"]>("foals"), news = read<World["news"]>("news");
+  const weeks = [...parts.keys()].filter(k => k.startsWith("k/") && k.endsWith("~0")).map(k => k.slice(2, -2)).sort((a, b) => { const [y, w] = a.split("-").map(Number), [z, v] = b.split("-").map(Number); return y! - z! || w! - v!; });
   return {
     world: {
       ...read<World>("base")!, horses: Object.fromEntries(read<string[]>("ids")!.map(id => [id, all[id]!])), owners: list<Owner>("o", owners), races: list<WeekRace>("r", races),
-      log: years.flatMap(y => read<PlayLog[]>(`l/${y}`)!), ...(foals && { foals }), ...(news && { news }),
+      log: years.flatMap(y => read<PlayLog[]>(`l/${y}`)!), ...(foals && { foals }), ...(news && { news }), ...(weeks.length && { kekka: Object.fromEntries(weeks.map(k => [k, read<string>(`k/${k}`)!])) }),
     },
     meta: { ...read<Meta>("meta")!, members: list<Member>("p", members) },
   };

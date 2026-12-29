@@ -286,6 +286,8 @@ test("送る中身に、隠す値も、ほかの人の手持ちの細目もな�
     for (const no of [-1, 0, 1]) expect(leaks(mado(saved.world, saved.meta, no)), `${at} ${no}`).toEqual([]);
     const dams = (await a.ask("mares")) as { id: string }[];
     args.haigo = [dams[0]!.id];
+    const ran = saved.world.races[0]?.entries.map(e => saved.world.horses[e.horseId]!).find(h => h?.records.length), last = ran?.records.at(-1); // 今週の馬の、最後の走りの結果
+    if (ran && last) args.kekka = [ran.id, last.year, last.week, last.name];
     for (const name of askNames) for (const no of [0, -1]) {
       try {
         const v = ask({ world: saved.world, no, tapes: new Tapes() }, name, args[name] ?? [mine]);
