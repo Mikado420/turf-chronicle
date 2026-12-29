@@ -1,8 +1,8 @@
 // 異名（全面）、成績、休養
 import { useState } from "react";
 import type { RunRecord } from "../../core/types";
-import { isOverseas, titlesOf } from "../../game/aiba-view";
-import { outlook } from "../../game/stable";
+import { isOverseas } from "../../game/aiba-view";
+import { outlook, titlesOf } from "../miru";
 import { CONFIG } from "../../config";
 import { Fuda, Gamen, Ita, Kami, Tile, Wa } from "../bu";
 import { useNameState } from "../sound/names";

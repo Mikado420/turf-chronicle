@@ -1,9 +1,8 @@
 // 繁殖牝馬：持っている・牧場で買う・名牝を借りる
 import { useMemo, useState } from "react";
 import { CONFIG } from "../../../config";
-import { coatOf, nameOfHorse } from "../../../game/bokujo-gamen";
-import { mareView, ranchMareView } from "../../../game/bokujo-view";
-import { foalBook, mares as famous, type Mare } from "../../../game/hanshoku";
+import { nameOfHorse } from "../../../game/bokujo-gamen";
+import { coatOf, foalBook, mareView, mares as famous, ranchMareView, type Mare } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { lookupOf } from "../../../game/kettou";
 import { free } from "../../../game/owner";
@@ -85,7 +84,7 @@ function Ranch({ world, sel, setSel, full }: Body & { full: boolean }) {
       {list.slice(0, 12).map((m, i) => (
         <Row key={m.id} on={m.id === x?.id} x={44 + (i % 2) * 382} y={58 + Math.floor(i / 2) * 43} w={374} h={38} className="kline" onClick={() => setSel(i)}>
           <b style={{ width: 118 }}>{m.name}</b><span className="f12" style={{ width: 36 }}>{m.age}歳</span>
-          <span style={{ fontSize: 11.5, lineHeight: "14px" }}>父 {blood(world, m.id).sire || "不明"}<br />母父 {m.bms || "不明"}</span><span className="sp"><Mai n={m.price} /></span>
+          <span className="f12">父 {m.sire || "不明"}</span><span className="sp"><Mai n={m.price} /></span>
         </Row>
       ))}
       {!x && <Ita x={44} y={58} w={756} h={38} className="asub">今は売っている牝馬がいません</Ita>}

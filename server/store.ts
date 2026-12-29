@@ -1,13 +1,13 @@
 // 競馬界を小さな組に分けて置く。中身が変わった組だけを書く（無料枠は書く回数に上限がある）
 import type { Horse } from "../src/core/types";
 import { mix } from "../src/game/seed";
-import type { Owner, PlayLog, Watch, WeekRace, World } from "../src/game/types";
+import type { Away, Owner, PlayLog, Watch, WeekRace, World } from "../src/game/types";
 
 /** 組を置く場所。write は全部まとめて1回で終わるか、何も起きないかのどちらか */
 export interface Kv { all(): Iterable<[string, string]>; write(put: [string, string][], del: string[]): void }
 
-/** 馬主1人の、競馬界の外の記録。並びは owners と同じ。鍵とコードは SHA-256 だけ */
-export interface Member { key: string; code: string; gone?: number; acts: [id: string, error: string][]; record?: number }
+/** 馬主1人の、競馬界の外の記録。並びは owners と同じ。鍵とコードは SHA-256 だけ。wait=途中で入った週（年-週）、away=留守の記録 */
+export interface Member { key: string; code: string; gone?: number; acts: [id: string, error: string][]; record?: number; wait?: string; away?: Away }
 export interface Stage { at: string; since: number; until?: number; many?: boolean; done: number[]; votes: Record<string, Record<number, Watch>> }
 export interface Meta {
   salt: string; stage: Stage; members: Member[]; day?: string; restored?: string;

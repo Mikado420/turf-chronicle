@@ -1,6 +1,6 @@
 // 若駒：待っている馬。手放すか、7月のセリに出す（1歳）
 import { useState } from "react";
-import { waitingView } from "../../../game/bokujo-gamen";
+import { waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";

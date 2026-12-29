@@ -1,10 +1,8 @@
 // 配合：母を選び、◎○△と札で父を選ぶ。札を押すと訳
 import { useMemo, useState } from "react";
 import { CONFIG } from "../../../config";
-import { coatOf, nameOfHorse } from "../../../game/bokujo-gamen";
-import { mareView } from "../../../game/bokujo-view";
-import { haigoView, type HaigoView } from "../../../game/haigo";
-import { foalBook, mares as famous, stallions, type Stallion } from "../../../game/hanshoku";
+import { nameOfHorse } from "../../../game/bokujo-gamen";
+import { coatOf, foalBook, haigoView, mareView, mares as famous, stallions, type HaigoView, type Stallion } from "../../miru";
 import { lookupOf } from "../../../game/kettou";
 import { monthAt } from "../../../game/koyomi";
 import { free, waiting } from "../../../game/owner";

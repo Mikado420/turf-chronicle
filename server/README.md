@@ -9,7 +9,9 @@ Cloudflare の Worker と Durable Object で動く。競馬界は `main` の1つ
 | `check.ts` | 端末から来た文を確かめて作り直す |
 | `seki.ts`・`join.ts` | 名乗る、登録、引き継ぎ、使えない言葉 |
 | `mado.ts`・`ask.ts` | その人に見せてよい分を作る。**通信に出す物は必ずここを通す** |
+| `kin.ts` | 血統の見せる形 |
 | `susumu.ts` | 週を進める時と、参加中の数え方 |
+| `rusu.ts` | 留守の休止と「留守中のできごと」、途中参加 |
 | `store.ts`・`hikae.ts` | 変わった組だけの保存、毎日の控え |
 
 テストは `tests/server.test.ts` と `tests/server-hozon.test.ts`（部品に直接つなぐ。代わりの部屋は `tools/heya.ts`）。
@@ -25,7 +27,8 @@ Cloudflare の Worker と Durable Object で動く。競馬界は `main` の1つ
 | `{t:"join",key,name,silk}` | 登録。準備の間だけ。`you` のあとに引き継ぎコードが届く |
 | `{t:"move",code,key}` | 引き継ぎ。前の端末は切れ、コードは新しくなる |
 | `{t:"code"}` | コードを作り直す（前のコードは使えなくなる。サーバーは元の文字を持たないので、見直すことはできない） |
-| `{t:"act",id,action}` | 操作。`id` は端末で決める24文字まで。**同じ `id` で送り直しても1回しか効かず、前と同じ返事が来る**（覚えているのは最近の30個） |
+| `{t:"rusu"}` | 「留守中のできごと」を見終わった（部分 `rusu` が消える） |
+| `{t:"act",id,at?,action}` | 操作。`at` は押したときの `state.at`。`id` は端末で決める24文字まで。**同じ `id` で送り直しても1回しか効かず、前と同じ返事が来る**（覚えているのは最近の30個） |
 | `{t:"ready",at,on}` `{t:"vote",at,votes}` `{t:"done",at}` | 準備完了、観戦の投票、見終わった。`at` は `state.at` をそのまま返す。今の段階と違えば何も起きない |
 | `{t:"touch"}` | さわっている印。80秒さわらない人は、待つ人数から外れる |
 | `{t:"ask",id,name,args}` | 要るときだけ聞く物。名前は `ask.ts` の表 |
@@ -35,6 +38,9 @@ Cloudflare の Worker と Durable Object で動く。競馬界は `main` の1つ
 
 閉じる番号：4001＝別の端末でつながった（自動でつなぎ直さない）、4003＝合言葉が違う、4008＝送りすぎ。
 締め切りから投票までは、結果がもう決まっているので `state` しか届かない。
+`state.wait` は、今週は見るだけの人の番号（次の週から操作できる。ほかにだれもいなければ、その週から）。
+
+端末側は `src/ui/tsushin.ts`（つなぐ、つなぎ直す、送り直す）、`tsunagu.ts`（`store.ts` との橋）、`kage.ts`（届いた分から作る World）、`miru.ts`（画面が読む窓口）。`VITE_SERVER` を入れて組み立てたときだけ動き、入れるのは `npm run web` だけ。
 
 ## 置く手順（スマホだけでできる）
 1. ブラウザで Cloudflare の画面（dash.cloudflare.com）に入り、「Workers & Pages」→「作成」→ GitHub のリポジトリを選ぶ。もうつないであるなら、その Worker の「設定」→「ビルド」を開く

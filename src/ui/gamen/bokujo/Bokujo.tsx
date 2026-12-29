@@ -1,8 +1,8 @@
 // 牧場の入口と、画面の切り替え
 import { useState } from "react";
 import { CONFIG } from "../../../config";
-import { coatOf, nameOfHorse, retiredView, waitingView } from "../../../game/bokujo-gamen";
-import { mareView, coltView } from "../../../game/bokujo-view";
+import { nameOfHorse } from "../../../game/bokujo-gamen";
+import { coatOf, coltView, mareView, retiredView, waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { mareCount } from "../../../game/seisan";
 import { FACILITIES, type World } from "../../../game/types";

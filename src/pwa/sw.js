@@ -6,7 +6,7 @@ const fixed = p => p.startsWith("assets/"), voice = p => p.startsWith("voice/"),
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const shell = await caches.open(SHELL), assets = await caches.open(ASSETS);
-  const get = async url => { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(`${url} ${r.status}`); return r; };
+  const get = async url => { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(`${url} ${r.status}`); return r.redirected ? new Response(r.body, { headers: r.headers }) : r; }; // Cloudflare は index.html を / へ転送する。転送の印が付いたままだと、次に開いたときブラウザーが拒む
   const jobs = FILES.map(p => async () => {
     const url = here(p);
     if (fixed(p)) { if (!(await assets.match(url))) await assets.put(url, await get(url)); } // 前の版と同じ物は読み直さない

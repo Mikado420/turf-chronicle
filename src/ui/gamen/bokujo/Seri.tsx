@@ -1,7 +1,7 @@
 // セリ：下見で自分の上限を決め、競りで上乗せする
 import { useEffect, useState } from "react";
 import { CONFIG } from "../../../config";
-import { seriView } from "../../../game/bokujo-view";
+import { seriView } from "../../miru";
 import { free } from "../../../game/owner";
 import { Aka, Ita, Wa } from "../../bu";
 import { faceOf } from "../../bu/keiro";

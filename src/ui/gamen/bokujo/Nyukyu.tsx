@@ -1,9 +1,8 @@
 // 入厩：名前と調教師を決める。牧場長のすすめ3人と、ほかの調教師
 import { useState } from "react";
-import { trainerCards, trainerChoice, waitingView, type TrainerView } from "../../../game/bokujo-gamen";
+import { stableView, trainerCards, trainerChoice, waitingView, type TrainerView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { slotsOf } from "../../../game/owner";
-import { stableView } from "../../../game/view";
 import { Gin, Ita, Wa } from "../../bu";
 import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";

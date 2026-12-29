@@ -2,10 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { betLimit } from "../../core/money";
 import type { Bet } from "../../core/types";
-import { oddsNow } from "../../game/baken";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
-import { weekView } from "../../game/view";
+import { oddsNow, weekView } from "../miru";
 import { nextMark, sum } from "../bets";
 import { Aka, Gamen, Gin, Ita, Kami, kakuText } from "../bu";
 import { clock } from "../format";
@@ -29,7 +28,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
   const [seen, setSeen] = useState<Record<string, boolean>>({});
   const me = ownerAt(world);
   const view = views[tab], week = world.races[tab];
-  const told = (i: number) => world.races[i]!.scratched.length > 0 && left <= world.races[i]!.scratchAt;
+  const told = (i: number) => world.races[i]!.scratched.length > 0 && (left === Infinity || left <= world.races[i]!.scratchAt); // 期限なしのとき、届いた取消はサーバーが知らせた物
   const toldKey = world.races.map((_, i) => +told(i)).join("");
 
   // 知らせた取消は、買い目から外して枚数を戻す
@@ -53,7 +52,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
           return <span key={v.race.id} ref={e => { if (i === tab) e?.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{i === tab ? <Gin className="y-tab on" onClick={pick}>{label}</Gin> : <Ita line={0} className="y-tab" onClick={pick}>{label}</Ita>}</span>;
         })}
       </div>
-      <div className="y-time"><span>残り</span><b>{clock(left)}</b></div>
+      {left < Infinity && <div className="y-time"><span>残り</span><b>{clock(left)}</b></div>}
     </>
   );
   if (!view || !week) {

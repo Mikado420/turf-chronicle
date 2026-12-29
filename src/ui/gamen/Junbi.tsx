@@ -1,9 +1,9 @@
 // 準備の週：準備の画面から、予想・愛馬・僕の牧場へ行き来する
 import { useEffect, useState } from "react";
-import { canClose, prepSec } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
-import { dispatch } from "../store";
+import { canClose, prepSec } from "../miru";
+import { dispatch, useStore } from "../store";
 import { Aiba, type Page } from "./Aiba";
 import { Bokujo } from "./bokujo/Bokujo";
 import { Home, type Yukisaki } from "./Home";
@@ -12,14 +12,16 @@ import { Yoso, type ForecastStart } from "./Yoso";
 import { Kiroku } from "./Kiroku";
 
 export function Junbi({ world, start: first }: { world: World; start?: ForecastStart }) {
-  const [left, setLeft] = useState(() => first?.left ?? prepSec(world)), [deadline] = useState(() => Date.now() + left * 1000);
-  const [start, setStart] = useState<ForecastStart | null>(first ?? null);
+  const { net } = useStore(), [secs, setLeft] = useState(() => first?.left ?? prepSec(world)), [own] = useState(() => Date.now() + secs * 1000);
+  const [start, setStart] = useState<ForecastStart | null>(first ?? null), deadline = net ? net.until : own; // つないでいるときの時間は、サーバーが決める
+  const left = deadline === undefined ? Infinity : secs; // 期限なし（つないでいて1人だけ）は Infinity で、「残り」を出さない
   useEffect(() => {
+    if (deadline === undefined) return;
     const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250);
     return () => clearInterval(id);
   }, [deadline]);
   // 時間が来たら締め切る。ただし馬も若駒もいないうちは、買うまで待つ。ほかの画面にいる間は、戻ってから
-  useEffect(() => { if (left === 0 && !start && world.owners[0] && canClose(world, world.owners[0])) dispatch({ type: "close" }); }, [left, start]);
+  useEffect(() => { if (!net && left === 0 && !start && world.owners[0] && canClose(world, world.owners[0])) dispatch({ type: "close" }); }, [left, start]);
   const go = (to: Yukisaki, horseId?: string) => {
     if (to === "junbi") dispatch({ type: "close" });
     else if (to === "yoso") setStart({});

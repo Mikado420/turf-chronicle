@@ -12,9 +12,9 @@ import { clean, newCode, plainCode } from "../server/join";
 import type { World } from "../src/game/types";
 
 const S = CONFIG.server;
-/** 1年目の1月から始める2人。1頭ずつ買う（入厩は6月） */
+/** 1年目の1月から始める2人（途中で入ると次の週まで観戦なので、前からいる形にする）。1頭ずつ買う（入厩は6月） */
 async function pair(): Promise<{ heya: Heya; a: Tel; b: Tel }> {
-  const heya = new Heya(), a = await heya.enter("アリス"), b = await heya.enter("ボブ");
+  const heya = new Heya({}, await savedOf(apply(start(5), { type: "newGame", name: "ボブ", silk: silk(3), owner: 1 }), ["アリス", "ボブ"], Date.UTC(2026, 11, 1))), a = await heya.enter("アリス"), b = await heya.enter("ボブ");
   expect(await a.act(buy(cheap(a), "テストアルファ"))).toBe("");
   expect(await b.act(buy(cheap(b), "テストベータ"))).toBe("");
   await heya.rest(5);
@@ -98,6 +98,15 @@ test("2人以上なら、準備完了を押さなくても制限時間で進む"
   await a.send({ t: "touch" }); await b.send({ t: "touch" });
   await heya.rest(60);
   expect(heya.at).not.toBe("1976-1-prep");
+}, 120000);
+
+test("期限は2人以上のときだけ届く。1人に戻ったら消える", async () => {
+  const { heya, a, b } = await pair();
+  expect(a.parts.state!.until).toBe(heya.room.peek().meta.stage.until);
+  await b.drop();
+  for (let i = 0; i < 6; i++) { await a.send({ t: "touch" }); await heya.rest(30); }
+  expect(heya.at).toBe("1976-1-prep");
+  expect(a.parts.state!.until).toBeUndefined();
 }, 120000);
 
 test("同じ週を二重に進めない。操作の送り直しも1回だけ効く", async () => {
@@ -237,8 +246,8 @@ test("送る中身に、隠す値も、ほかの人の手持ちの細目もな�
     expect(leaks(state(saved.world, saved.meta, on, heya.now)), at).toEqual([]); // 最後の守り（text）を通す前の中身でも確かめる
     if (!open(saved.world)) return void (await expect(a.ask("horse", mine)).rejects.toThrow());
     for (const no of [-1, 0, 1]) expect(leaks(mado(saved.world, saved.meta, no)), `${at} ${no}`).toEqual([]);
-    const studs = (await a.ask("stallions")) as { id: string }[], dams = (await a.ask("mares")) as { id: string }[];
-    args.haigo = [studs[0]!.id, dams[0]!.id];
+    const dams = (await a.ask("mares")) as { id: string }[];
+    args.haigo = [dams[0]!.id];
     for (const name of askNames) for (const no of [0, -1]) {
       try {
         const v = ask({ world: saved.world, no, tapes: new Tapes() }, name, args[name] ?? [mine]);

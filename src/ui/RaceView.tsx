@@ -7,7 +7,8 @@ import type { World, WeekRace } from "../game/types";
 import { captions, jimaku } from "../game/captions";
 import { scenesOf } from "../game/meijikkyo";
 import { replay, segments, smooth, stoppedAt } from "../game/replay";
-import { weekView, type RaceView as View } from "../game/view";
+import { Machi } from "./gamen/Tsunagi";
+import { tapeOf, weekView, type RaceView as View, type Tape } from "./miru";
 import { draw } from "./course";
 import { frame } from "./format";
 import { Flat } from "./RaceFlat";
@@ -22,7 +23,8 @@ const top = (g: string) => Number(g === "G1" || g === "Jpn1");
 /** 開発中の確認用。at=その所で止める */
 export interface RaceStart { at?: At }
 
-export function RaceView({ world, start = {} }: { world: World; start?: RaceStart }) {
+export function RaceView({ world: now, start = {} }: { world: World; start?: RaceStart }) {
+  const [world] = useState(now); // 見ている間は、始めに届いた形のまま使う（ほかの人の変化で、中継を作り直さない）
   const views = useMemo(() => weekView(world), [world]);
   const [queue] = useState(() => world.races.map((_, i) => i)
     .filter(i => world.races[i]!.watch !== "skip" && world.races[i]!.input)
@@ -34,16 +36,25 @@ export function RaceView({ world, start = {} }: { world: World; start?: RaceStar
   useEffect(() => { if (!queue.length) finish(); }, []);
   const i = queue[k];
   if (i === undefined) return null;
-  return <One key={i} world={world} week={world.races[i]!} view={views[i]!} bets={ownerAt(world).bets[world.races[i]!.race.id] ?? []} used={used.current} at={start.at} skip={finish} on3d={on3d} turn={(v, save) => { setOn3d(v); if (save) keep3d(v); }} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
+  return <Todoku key={i} world={world} week={world.races[i]!} view={views[i]!} bets={ownerAt(world).bets[world.races[i]!.race.id] ?? []} used={used.current} at={start.at} skip={finish} on3d={on3d} turn={(v, save) => { setOn3d(v); if (save) keep3d(v); }} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
 }
 
 interface OneProps { world: World; week: WeekRace; view: View; bets: Bet[]; used: Record<string, string>; at?: At; on3d: boolean; turn: (on: boolean, save: boolean) => void; next: () => void; skip: () => void }
 
-function One({ world, week, view, bets, used, at, on3d, turn, next, skip }: OneProps) {
-  const r = useMemo(() => replay(week)!, [week]);
+/** 中継の中身がそろってから始める。サーバーにつないでいるときは、届くまで待つ */
+function Todoku(p: OneProps) {
+  const got = tapeOf(p.world, p.week), [tape, setTape] = useState(got);
+  useEffect(() => { if (!tape && got) setTape(got); }, [got]);
+  const none = !!tape && tape !== "own" && !tape.replay;
+  useEffect(() => { if (none) p.next(); }, [none]); // 作れなかったレースは飛ばす
+  return tape && !none ? <One {...p} tape={tape} /> : <Machi text="中継を読んでいます" />;
+}
+
+function One({ world, week, view, bets, used, at, on3d, turn, next, skip, tape }: OneProps & { tape: Tape | "own" }) {
+  const r = useMemo(() => (tape === "own" ? replay(week)! : tape.replay!), [week]);
   const size = view.entries.length, name = (i: number) => view.entries[i]!.horse.name;
   const mine = view.entries.findIndex(e => e.horse.mine);
-  const cues = useMemo(() => captions(r, week.seed, { name, race: week.race.name, mine: mine < 0 ? undefined : mine, pop: view.entries.map(e => e.odds?.pop ?? 99), g1: !!top(week.race.grade), scenes: scenesOf(week, world) }, used), [r]);
+  const cues = useMemo(() => tape !== "own" ? tape.cues : captions(r, week.seed, { name, race: week.race.name, mine: mine < 0 ? undefined : mine, pop: view.entries.map(e => e.odds?.pop ?? 99), g1: !!top(week.race.grade), scenes: scenesOf(week, world) }, used), [r]);
   const dots = useMemo(() => view.entries.map(e => ({ n: e.n, frame: frame(e.n, size), mine: e.horse.mine })), [view]);
   const parts = useMemo(() => segments(r, week.watch === "full" ? "full" : "digest"), [r]);
   const stop = typeof at === "number" ? Math.max(0, at) : at === undefined ? undefined : 0, clock = useRef(stop ?? 0), flat = useRef<HTMLCanvasElement>(null), shown = useRef(-9);

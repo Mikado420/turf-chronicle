@@ -1,6 +1,6 @@
 // 騎手。主戦とすすめの3人と、全員から探す形
 import { useState } from "react";
-import { riderGoods, riders, searchRiders, type Rider } from "../../game/aiba-view";
+import { riderGoods, riders, searchRiders, type Rider } from "../miru";
 import { Ita, Tile } from "../bu";
 import { dispatch } from "../store";
 import { nextOf, type Ctx } from "./Aiba";

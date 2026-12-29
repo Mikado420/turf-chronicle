@@ -15,6 +15,8 @@ import { nextRows } from "../game/stable";
 import { autoYear } from "./auto";
 import { BOKUJO, bokujoWorld } from "./scenes-bokujo";
 import { kirokuWorld } from "./scenes-kiroku";
+import { netOf } from "./scenes-net";
+import type { Net } from "./tsunagu";
 import type { KirokuTab } from "./gamen/Kiroku";
 import type { View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
@@ -22,7 +24,7 @@ import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
 import type { CmStart } from "./Cm";
 
-interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; cm?: CmStart; settings?: boolean }
+interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; cm?: CmStart; settings?: boolean | "hikitsugi"; net?: Net }
 
 /** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
 function firstWeek(): World {
@@ -121,6 +123,8 @@ export function openScene(name: string): Scene | null {
   const tab = KIROKU[name];
   if (tab) return { screen: "game", world: kirokuWorld(aibaWorld().world, sampleYear().log), start: { left: 130, kiroku: tab } };
   if (name === "設定") return { screen: "title", world: sampleLog(autoYear(1, 8)), settings: true };
+  const net = netOf(name, threeHorses);
+  if (net) return net;
   const view = STABLE[name];
   if (view) {
     const { world, horseId } = aibaWorld();

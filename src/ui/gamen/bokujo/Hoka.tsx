@@ -1,7 +1,7 @@
 // 施設と、引退した愛馬
 import { useState } from "react";
 import { CONFIG } from "../../../config";
-import { coatOf, retiredView } from "../../../game/bokujo-gamen";
+import { coatOf, retiredView } from "../../miru";
 import { free } from "../../../game/owner";
 import { FACILITIES, type Facility } from "../../../game/types";
 import { Aka, Ita, Tile, Wa } from "../../bu";

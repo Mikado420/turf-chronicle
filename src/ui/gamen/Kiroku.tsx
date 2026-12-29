@@ -1,11 +1,10 @@
 // 記録の画面：重賞制覇・殿堂（表彰と予想の成績は KirokuHyo.tsx）
 import { useState } from "react";
-import { foalBook } from "../../game/hanshoku";
-import { coatOf } from "../../game/keiro";
-import { dendoList, dendoView, seiha } from "../../game/kiroku";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
 import { faceOf, Gamen, Ita, Kin, Wa } from "../bu";
+import { motoOf } from "../kage";
+import { dendoCoat, dendoList, dendoView, seiha } from "../miru";
 import { Hyosho, Seiseki } from "./KirokuHyo";
 
 export type KirokuTab = "seiha" | "dendo" | "hyosho" | "seiseki";
@@ -30,7 +29,7 @@ function Seiha({ world }: { world: World }) {
       <span className="f12">勝った{["GⅠ", "GⅡ", "GⅢ"][level - 1]}</span><b className="n kin" style={{ fontSize: 30, margin: "0 6px" }}>{won}</b><span className="f12">/ {races.length}</span>
     </Ita>
     <Seg items={[["1", "GⅠ"], ["2", "GⅡ"], ["3", "GⅢ"]]} on={String(level)} x={44} y={60} w={56} h={26} onPick={v => setLevel(Number(v) as 1 | 2 | 3)} />
-    {world.owners.length > 1 && <Seg items={world.owners.map((o, i) => [String(i), i ? o.name : "自分"])} on={String(who)} x={800 - world.owners.length * 78} y={60} w={72} h={26} onPick={v => setWho(Number(v))} />}
+    {world.owners.length > 1 && !motoOf(world) && <Seg items={world.owners.map((o, i) => [String(i), i ? o.name : "自分"])} on={String(who)} x={800 - world.owners.length * 78} y={60} w={72} h={26} onPick={v => setWho(Number(v))} />}
     {races.map((r, i) => {
       const x = 44 + (i % cols) * step, y = 95 + Math.floor(i / cols) * tall, w = step - 5, h = tall - 6;
       const small = r.name.length * 12 > w - 4, two = small && level === 1; // GⅠは長い名前を2行にする。GⅡ・GⅢは高さがないので字を詰める
@@ -47,7 +46,7 @@ function Dendo({ world }: { world: World }) {
   const me = ownerAt(world), list = dendoList(world, me.id), [at, setAt] = useState(0);
   const horse = list[Math.min(at, list.length - 1)];
   if (!horse) return <Ita x={220} y={170} w={404} h={60} style={{ justifyContent: "center" }}>GⅠを2勝した馬が、ここに入ります</Ita>;
-  const v = dendoView(world, horse, foalBook(world).of(horse.id)), face = faceOf(coatOf(horse));
+  const v = dendoView(world, horse), face = faceOf(dendoCoat(world, horse));
   // 輪は6頭ずつ
   const page = Math.floor(at / 6), pages = Math.ceil(list.length / 6);
   return <>
@@ -70,7 +69,7 @@ function Dendo({ world }: { world: World }) {
     </Ita>
     {pages > 1 && <Ita x={490} y={330} w={72} h={34} style={{ justifyContent: "center", padding: 0 }} onClick={() => setAt(((page + 1) % pages) * 6)}>次の6頭</Ita>}
     {list.slice(page * 6, page * 6 + 6).map((h, i) => {
-      const f = faceOf(coatOf(h));
+      const f = faceOf(dendoCoat(world, h));
       return <Wa key={h.id} x={576 + i * 44} y={326} r={40} im={f.im} src={f.src} m={h.id === horse.id ? "aka" : undefined} label={h.name} onClick={() => setAt(page * 6 + i)} />;
     })}
   </>;

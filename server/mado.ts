@@ -6,6 +6,7 @@ import { canClose, free, prepSec, slotsOf } from "../src/game/owner";
 import { needsAnswer, waiting } from "../src/game/stable";
 import type { OddsTable, WeekRace, World } from "../src/game/types";
 import { marketView, stableView, weekView } from "../src/game/view";
+import { rusuOf, waits } from "./rusu";
 import type { Meta } from "./store";
 
 /** 決して送らない項目の名前。見せる形にはもともと入らないが、もし入っても文字にするときに落とす */
@@ -25,8 +26,8 @@ export const told = (w: WeekRace, left: number | undefined): boolean => left !==
 export function state(world: World, meta: Meta, on: number[], now: number) {
   const { stage } = meta, phase = phaseOf(world), left = stage.until === undefined || phase !== "prep" ? undefined : (stage.until - now) / 1000;
   return {
-    year: world.year, week: world.week, phase, at: stage.at, ...(stage.until !== undefined && { until: stage.until }), done: stage.done, on,
-    owners: world.owners.map(o => ({ name: o.name, silk: o.silk })),
+    year: world.year, week: world.week, phase, at: stage.at, ...(stage.many && { until: stage.until }) /* 1人のときは期限を使わない */, done: stage.done, on,
+    owners: world.owners.map(o => ({ name: o.name, silk: o.silk })), wait: on.length ? meta.members.map((_, no) => no).filter(no => waits(world, meta, no) && !on.includes(no)) : [],
     ...(phase === "vote" && { races: world.races.map(w => ({ id: w.race.id, name: w.race.name, grade: w.race.grade, watch: w.watch ?? "skip", votes: stage.votes[w.race.id] ?? {} })) }),
     ...(phase === "prep" && { scratched: Object.fromEntries(world.races.filter(w => told(w, left)).map(w => [w.race.id, w.scratched])) }),
   };
@@ -73,7 +74,7 @@ export function mado(world: World, meta: Meta, no: number) {
     },
     market: { list: marketView(world, no), offers: offerView(world, no) },
     farm: { colts: coltView(world, no), waiting: waitingView(world, no), mares: mareView(world, no), ranchMares: ranchMareView(world, no), retired: retiredView(world, no), plans: o.plans ?? [], trainers: trainerChoice(world, no) },
-    notices: notices(world, no),
+    notices: notices(world, no), rusu: rusuOf(world, meta, no),
     ledger: over(world) ? o.ledger ?? null : null,
     condition: over(world) ? world.condition.filter(c => world.horses[c.horseId]?.ownerId === o.id).map(c => ({ ...c, horse: nameOfHorse(world, c.horseId) })) : [],
   };

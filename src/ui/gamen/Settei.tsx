@@ -1,4 +1,4 @@
-// 設定の画面。音、愛馬の名前の声、画質、引き継ぎ（作業33で作る）、使った音声・音源・書体、記録の管理
+// 設定の画面。音、愛馬の名前の声、画質、引き継ぎ（Hikitsugi.tsx）、使った音声・音源・書体、記録の管理
 import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "../../config";
 import { ownerAt } from "../../game/owner";
@@ -9,17 +9,19 @@ import { weekLabel } from "../format";
 import { setSound, useSound } from "../sound/audio";
 import { reset, restore } from "../store";
 import { BUILT, pauseUpdates } from "../update";
+import type { Net } from "../tsunagu";
+import { Hikitsugi } from "./Hikitsugi";
 import { Seg } from "./Kiroku";
 
 const CREDITS = [...(CONFIG.koe ? [["実況の声", "VOICEVOX:玄野武宏"]] : []),["楽器の音源", "VSCO 2 CE"], ["音楽の素材", "甘茶の音楽工房"], ["書体", "M PLUS 1p、Barlow Condensed、Michroma"]];
 const logOf = (world: World): string => JSON.stringify({ seed: world.seed, year: world.year, week: world.week, log: world.log }, null, 2);
 const who = (w: World) => `${ownerAt(w).name}　${weekLabel(w.year, w.week)}　手持ち ${ownerAt(w).medals.toLocaleString()}枚`;
 const mid = { justifyContent: "center", padding: 0 } as const;
-type Sheet = { kind: "credit" | "data" | "reset" } | { kind: "load"; found: World } | null;
+type Sheet = { kind: "credit" | "data" | "reset" | "hikitsugi" } | { kind: "load"; found: World } | null;
 
-export function Settei({ world, close }: { world: World | null; close: () => void }) {
+export function Settei({ world, net, first, close }: { world: World | null; net?: Net; first?: "hikitsugi"; close: () => void }) {
   const sound = useSound(), started = !!world?.owners.length;
-  const [sheet, setSheet] = useState<Sheet>(null), [soon, setSoon] = useState(false), [message, setMessage] = useState("");
+  const [sheet, setSheet] = useState<Sheet>(first ? { kind: first } : null), [message, setMessage] = useState("");
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { pauseUpdates(true); return () => pauseUpdates(false); }, []); // ファイルを選ぶ間に、読み直さない
   const save = () => {
@@ -35,8 +37,8 @@ export function Settei({ world, close }: { world: World | null; close: () => voi
   const button = (x: number, y: number, w: number, text: string, onClick: () => void, disabled?: boolean) =>
     <Ita x={x} y={y} w={w} h={34} style={{ ...mid, fontSize: 13, opacity: disabled ? .45 : 1 }} disabled={disabled} onClick={onClick}>{text}</Ita>;
   return (
-    <Gamen bg="./gamen/bg_yoso.jpg" title="設定" titleW={156} onBack={sheet ? () => setSheet(null) : close}>
-      {sheet?.kind === "credit" ? <Ita x={172} y={80} w={500} h={250} style={{ display: "block", padding: "14px 24px" }}>
+    <Gamen bg="./gamen/bg_yoso.jpg" title={sheet?.kind === "hikitsugi" ? "引き継ぎ" : "設定"} titleW={156} onBack={sheet && !first ? () => setSheet(null) : close}>
+      {sheet?.kind === "hikitsugi" ? net && <Hikitsugi net={net} onMoved={close} /> : sheet?.kind === "credit" ? <Ita x={172} y={80} w={500} h={250} style={{ display: "block", padding: "14px 24px" }}>
         <div className="f12 g">使った{CONFIG.koe && "音声・"}音源・書体</div>
         {CREDITS.map(([k, v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", lineHeight: "40px", borderBottom: "1px solid rgba(255,255,255,.2)" }}><span className="f12 g">{k}</span><b>{v}</b></div>)}
       </Ita> : sheet?.kind === "data" ? <>
@@ -69,12 +71,12 @@ export function Settei({ world, close }: { world: World | null; close: () => voi
         <Ita x={440} y={60} w={360} h={28} style={{ padding: "0 16px" }}><b>画質</b></Ita>
         <Seg items={[["auto", "自動"], ["light", "軽い"], ["high", "高画質"]]} on={sound.quality} x={440} y={94} w={116} h={34} onPick={v => setSound({ quality: v as typeof sound.quality })} />
         <Ita x={440} y={134} w={360} h={28} style={{ padding: "0 14px", fontSize: 11 }}>自動は、動きがなめらかになるように調整する</Ita>
-        <Ita x={440} y={176} w={360} h={28} style={{ padding: "0 16px" }}><b>引き継ぎ</b><span className="f12 g sp">{soon ? "準備中" : "機種を替えるときに使う"}</span></Ita>
-        {button(440, 210, 177, "コードを見る", () => setSoon(true))}
-        {button(623, 210, 177, "コードを入れる", () => setSoon(true))}
+        <Ita x={440} y={176} w={360} h={28} style={{ padding: "0 16px" }}><b>引き継ぎ</b><span className="f12 g sp">{net ? "機種を替えるときに使う" : "この版では「記録の保存」で移します"}</span></Ita>
+        {button(440, 210, 177, "コードを見る", () => setSheet({ kind: "hikitsugi" }), !net)}
+        {button(623, 210, 177, "コードを入れる", () => setSheet({ kind: "hikitsugi" }), !net)}
         <Ita x={440} y={260} w={360} h={28} style={{ padding: "0 16px" }}><b>このゲームについて</b></Ita>
         {button(440, 294, 360, `使った${CONFIG.koe ? "音声・" : ""}音源・書体　»`,() => setSheet({ kind: "credit" }))}
-        {button(440, 334, 360, "記録の保存・やり直し", () => setSheet({ kind: "data" }))}
+        {!net && button(440, 334, 360, "記録の保存・やり直し", () => setSheet({ kind: "data" }))}
       </>}
       <input ref={file} type="file" accept=".txt,text/plain" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ""; }} />
     </Gamen>

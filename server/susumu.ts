@@ -6,6 +6,7 @@ import { prepSec } from "../src/game/owner";
 import type { Watch, World } from "../src/game/types";
 import { closeStep, withOdds } from "../src/game/week";
 import { phaseOf, told } from "./mado";
+import { absent, nextWeek, waits } from "./rusu";
 import type { Meta, Saved, Stage } from "./store";
 
 const S = CONFIG.server, K = CONFIG.kansen, LONG: Record<Watch, number> = { skip: 0, digest: 1, full: 2 };
@@ -21,9 +22,12 @@ function leaves(meta: Meta, here: Here, no: number, racing: boolean): number {
   if (seen === undefined) { const gone = meta.members[no]!.gone; return gone === undefined ? 0 : gone + S.stay * 1000; }
   return racing || meta.stage.done.includes(no) ? Infinity : Math.max(seen, meta.stage.since) + S.idle * 1000; // レースを見ている間と、押し終えてほかの人を待つ間は、さわらなくてよい
 }
-/** 参加中の馬主。切れても2分は数え、さわらない人は外す */
-export const active = ({ world, meta }: Saved, here: Here, now: number): number[] =>
-  meta.members.map((_, no) => no).filter(no => now < leaves(meta, here, no, world.phase === "race" && !world.closing));
+/** 参加中の馬主。切れても2分は数え、さわらない人は外す。途中で入った人は次の週から数えるが、ほかにだれもいなければ、その週から数える（止まらないように） */
+export function active({ world, meta }: Saved, here: Here, now: number): number[] {
+  const all = meta.members.map((_, no) => no).filter(no => now < leaves(meta, here, no, world.phase === "race" && !world.closing));
+  const full = all.filter(no => !waits(world, meta, no));
+  return full.length ? full : all;
+}
 
 /** 段階の制限時間（秒）。2人以上のときだけ使う */
 function limit(world: World, on: number[]): number {
@@ -65,7 +69,7 @@ export function decide(world: World, raceId: string, votes: Record<number, Watch
 export const yearsFor = (world: World): number[] => [world.year, world.year + 1, ...(world.week >= 52 ? [world.year + 2] : [])].filter(y => !hasYear(y));
 
 /** 重い仕事を1つだけ進めた、新しい競馬界を返す。することが無ければ undefined */
-export function step(saved: Saved, on: number[], now: number): World | undefined {
+export function step(saved: Saved, here: Here, on: number[], now: number): World | undefined {
   const { world, meta: { stage } } = saved;
   if (world.closing) { const next = structuredClone(world); closeStep(next); return next; }
   if (ready(saved, on, now)) {
@@ -75,7 +79,7 @@ export function step(saved: Saved, on: number[], now: number): World | undefined
       return next;
     }
     if (world.phase === "race") return apply(world, { type: "shown" });
-    if (world.phase === "result") return apply(world, { type: "next" });
+    if (world.phase === "result") return nextWeek(saved, absent(saved.meta, here, now), w => apply(w, { type: "next" }));
     const next = structuredClone(world);
     closeStep(next);
     return next;

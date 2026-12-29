@@ -1,12 +1,10 @@
 // 愛馬。左に馬と能力と顔、右に5行。5行の先は右だけ切り替える（日程と異名は全面）
 import { useState } from "react";
 import type { Policy } from "../../core/types";
-import { riders } from "../../game/aiba-view";
 import { isFirstWeek } from "../../game/game";
 import { ownerAt } from "../../game/owner";
-import { needsAnswer, nextRows, picks } from "../../game/stable";
 import type { HorseView, World } from "../../game/types";
-import { stableView } from "../../game/view";
+import { needsAnswer, nextRows, picks, riders, stableView } from "../miru";
 import { Fuda, Gamen, Ita, Kirikae, Wa, faceOf } from "../bu";
 import { dispatch } from "../store";
 import { Red, Sub, dayLabel, surfaceName } from "./aiba-bu";

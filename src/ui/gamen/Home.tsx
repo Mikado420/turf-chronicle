@@ -1,11 +1,9 @@
 // 週の準備。愛馬が主役で、右に行き先5つ。馬がいないあいだは、愛馬の代わりに今週の大一番を映す
 import { useMemo, useState } from "react";
-import { coltView } from "../../game/bokujo-view";
-import { canClose, ownerAt, slotsOf } from "../../game/owner";
-import { yearRecord } from "../../game/record";
-import { marketWeeks, needsAnswer, planned, waiting } from "../../game/stable";
+import { ownerAt, slotsOf } from "../../game/owner";
+import { marketWeeks } from "../../game/stable";
 import type { HorseView, Notice, World } from "../../game/types";
-import { stableView, weekView, type RaceView } from "../../game/view";
+import { canClose, coltView, hitRate, needsAnswer, planned, stableView, waiting, weekView, type RaceView } from "../miru";
 import { Aka, Gamen, Ita, Kin, Wa, kakuText, ookii } from "../bu";
 import { surfaceLabel, weekLabel } from "../format";
 
@@ -39,7 +37,7 @@ function planText(world: World, h: HorseView): string {
 export function Home({ world, left, friends = [], onGo }: HomeProps) {
   const me = ownerAt(world), v = useMemo(() => {
     const races = weekView(world), horses = stableView(world), main = races[races.length - 1], graded = races.filter(r => /^(G|Jpn)\d$/.test(r.race.grade));
-    const rate = yearRecord(world, world.year).hitRate, list = (world.notices ?? []).map(n => noticeText(world, n)).filter(Boolean), news = list[0], fav = favorite(main);
+    const rate = hitRate(world, world.year), list = (world.notices ?? []).map(n => noticeText(world, n)).filter(Boolean), news = list[0], fav = favorite(main);
     return { races, horses, main, fav, others: graded.filter(r => r !== main).length, wait: waiting(world), rate, newsCount: list.length, news: news ?? (fav ? `${fav.name}が1番人気` : "今週の知らせはなし") };
   }, [world]);
   const { horses, main, fav, wait } = v, race = main?.race;

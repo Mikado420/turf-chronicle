@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
-import { horseView } from "../../game/view";
+import { horseView } from "../miru";
 import { Aka, Fuda, Gamen, Ita, Tile, Wa, ookii } from "../bu";
 import { GOING, surfaceLabel } from "../format";
 import { monthOf } from "../../core/calendar";

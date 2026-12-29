@@ -1,17 +1,21 @@
 // phase で画面を切り替える。開発中だけ /?scene=名前 で、仮の進み具合の画面を開ける
 import { useEffect, useLayoutEffect, useState } from "react";
 import { CONFIG } from "../config";
-import { cmKey, cmLeft } from "../game/cm";
+import { cmKey } from "../game/cm";
 import { ownerAt } from "../game/owner";
 import { Cm, type CmStart } from "./Cm";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
-import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
+import { cmLeft } from "./miru";
+import { dispatch, load, online, prepare, preview, reset, tick, useStore } from "./store";
 import { Kiroku } from "./gamen/Kiroku";
 import { Junbi } from "./gamen/Junbi";
 import { Kansen } from "./gamen/Kansen";
+import { Rusuchu } from "./gamen/Rusuchu";
 import { Saisho } from "./gamen/Saisho";
 import { Toroku } from "./gamen/Toroku";
+import { Machi, machiText, Obi, Tomari } from "./gamen/Tsunagi";
+import { usedSilks } from "./miru";
 import type { ForecastStart } from "./gamen/Yoso";
 import { useSound } from "./sound/audio";
 import { wantNames } from "./sound/names";
@@ -33,13 +37,13 @@ function useViewport() {
 }
 
 export function App() {
-  const { world, loaded, error } = useStore();
+  const { world, loaded, error, net } = useStore();
   const [screen, setScreen] = useState<Screen>("title");
   const [start, setStart] = useState<ForecastStart>();
   const [raceStart, setRaceStart] = useState<RaceStart>();
   const [resultStart, setResultStart] = useState<ResultStart>();
   const [cmStart, setCmStart] = useState<CmStart>();
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState<boolean | "hikitsugi">(false);
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
 
@@ -52,19 +56,19 @@ export function App() {
     void Promise.all([import("./scenes"), prepare(CONFIG.koyomi.first), prepare(CONFIG.koyomi.first + 1)]).then(([{ openScene }]) => {
       const scene = openScene(sceneName);
       if (!scene) { void load(); return; }
-      preview(scene.world);
+      preview(scene.world, scene.net);
       setStart(scene.start);
       setRaceStart(scene.race);
       setResultStart(scene.result);
       setCmStart(scene.cm);
-      setSettings(!!scene.settings);
+      setSettings(scene.settings ?? false);
       setScreen(scene.screen);
       setSceneReady(true);
     });
   }, []);
   // 更新：続きの途中で読み直したときは、そのまま戻る。切り替えてよいのは、最初の画面と、週が変わった直後だけ
   const turn = world ? `${world.year}-${world.week}-${world.phase}` : "";
-  useLayoutEffect(() => { if (loaded && !sceneName && resumed() && world?.owners.length) { tick(); setScreen("game"); } }, [loaded]);
+  useLayoutEffect(() => { if (loaded && !sceneName && resumed() && (net || world?.owners.length)) { tick(); setScreen("game"); } }, [loaded]);
   useEffect(() => {
     if (!loaded || sceneName || auto) return;
     const playing = screen === "game", hold = screen === "owner" || (playing && (world?.phase === "vote" || world?.phase === "race"));
@@ -82,15 +86,20 @@ export function App() {
   if (portrait) return <div className="portrait">横にしてください</div>;
   if (!loaded) return null;
 
-  const last = world?.log[world.log.length - 1], cm = world && (!sceneName || cmStart) ? cmLeft(world)[0] : undefined; // 今週まだ見ていないCM
+  const last = world?.log[world.log.length - 1], miru = !!net?.kansen; // miru=見るだけの週。押した物を残せないので、CMと表彰は次の週に出す
+  const cm = world && !miru && (!sceneName || cmStart) ? cmLeft(world)[0] : undefined; // 今週まだ見ていないCM
   let body;
-  if (screen === "owner") body = <Toroku onBack={() => setScreen("title")} onDone={(name, silk) => {
-    void prepare(CONFIG.koyomi.first).then(async ok => { // 読めないときは、今の記録を消さない
-      if (!ok) { setScreen("title"); return; }
-      await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game"); });
+  if (net && (net.line === "taken" || net.line === "shut")) body = <Tomari net={net} />;
+  else if (screen === "owner") body = <Toroku used={net && world ? usedSilks(world) : undefined} onBack={() => setScreen("title")} onDone={async (name, silk) => {
+    if (net) { await online()?.join(name, silk); setScreen("game"); return; } // 断られたら、理由は登録の画面に出る
+    if (!await prepare(CONFIG.koyomi.first)) { setScreen("title"); return; } // 読めないときは、今の記録を消さない
+    await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game");
   }} />;
-  else if (screen === "title" || !world?.owners.length) body = <Saisho world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
-  else if (last?.week === 52 && world.seenRecord !== last.year) body = <Kiroku world={world} tab="hyosho" onBack={() => dispatch({ type: "recordSeen" })} />;
+  else if (screen === "title" || (net ? net.no === -1 : !world?.owners.length)) body = <Saisho world={world} net={net} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
+  else if (!world?.owners.length) body = <Machi text={net ? machiText(net) : ""} />;
+  else if (net?.rusu) body = <Rusuchu world={world} rusu={net.rusu} prep={net.phase === "prep" && !miru} />;
+  else if (net && ((world.phase === "vote" && miru) || (world.phase === "race" && net.done))) body = <Machi text={machiText(net)} />;
+  else if (!miru && last?.week === 52 && world.seenRecord !== last.year) body = <Kiroku world={world} tab="hyosho" onBack={() => dispatch({ type: "recordSeen" })} />;
   else if (cm) body = <Cm key={cmKey(world, cm.race.id)} world={world} w={cm} start={cmStart} onEnd={() => dispatch({ type: "cmSeen", raceId: cm.race.id })} />;
   else if (world.phase === "prep") body = <Junbi key={`${world.year}-${world.week}`} world={world} start={start} />;
   else if (world.phase === "vote") body = <Kansen world={world} />;
@@ -99,6 +108,7 @@ export function App() {
   return (
     <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
       {body}
+      {net && screen === "game" && net.line !== "taken" && net.line !== "shut" && <Obi net={net} />}
       {error && <div className="err">{error}</div>}
     </div>
   );

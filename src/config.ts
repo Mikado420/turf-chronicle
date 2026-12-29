@@ -89,6 +89,8 @@ export const CONFIG = {
   // 共通の競馬界（server/）。秒と回数の上限。stay=切れても参加中とみなす、idle=触らないと人数から外す（60+20）、result=結果の画面、back=1人から2人に戻ったときの最低の残り、slack=レース1つの前後の余裕、share=ほかの人へまとめて配る間
   // people=馬主、conns=同時の接続、same=同じ所からの同時の接続、bytes=1つの文、bets=1レースの点数、rate・burst=1秒とまとめての回数、wrong=引き継ぎの間違いを待たせない回数、wait=待つ秒（倍に増える、最大 waitMax）、joins=同じ所から1日の登録、keep=控えの日数、acts=二重を防ぐために覚える操作の数、retry=失敗したときにやり直すまで（倍に増える、最大 retryMax）
   server: { stay: 120, idle: 80, result: 60, back: 30, slack: 20, share: 1.5, people: 50, conns: 120, same: 20, bytes: 262144, bets: 5000, rate: 20, burst: 60, wrong: 5, wait: 30, waitMax: 3600, joins: 5, keep: 7, acts: 30, retry: 5, retryMax: 300 },
+  // 端末からサーバーへのつなぎ方（ui/tsushin.ts）。秒。retry=つなぎ直すまで（倍に増える、最大 retryMax）、ping=生きているか確かめる間、dead=何も届かなければ切れたとみなす、quick=画面に戻ったときの返事の期限、touch=さわっている印の間（server.idle より短く）、asks=同時に聞く数
+  tsushin: { retry: 1, retryMax: 30, ping: 20, dead: 45, quick: 5, touch: 20, asks: 8 },
   koe: false as boolean, // 実況の声のスイッチ。切っている間は字幕だけ（足す手順は NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

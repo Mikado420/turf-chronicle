@@ -1,10 +1,9 @@
 // レースの結果。着順の表、払い戻し7種類、みんなの◎、審議・中止・返還の説明
 import { BET_TYPES, settle, winningKeys } from "../../core/money";
 import type { Bet, BetType } from "../../core/types";
-import { oddsNow } from "../../game/baken";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
-import { weekView } from "../../game/view";
+import { oddsNow, weekView } from "../miru";
 import { Fuda, Gamen, Ita, Kami, Tile, Waku } from "../bu";
 import { BET_LABEL } from "../bets";
 import { GOING, frame, surfaceLabel, weekLabel } from "../format";

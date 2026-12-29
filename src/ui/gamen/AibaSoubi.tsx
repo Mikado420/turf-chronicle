@@ -1,7 +1,7 @@
 // 指示、馬具、スキル
 import { Fragment, useState } from "react";
 import type { Gear, Policy } from "../../core/types";
-import { skillBlocked } from "../../game/aiba-view";
+import { skillBlocked } from "../miru";
 import { ownerAt } from "../../game/owner";
 import { SKILLS } from "../../game/skill";
 import { Ita, Tile, Wa } from "../bu";

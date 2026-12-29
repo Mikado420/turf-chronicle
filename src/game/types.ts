@@ -6,7 +6,7 @@ export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
 export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]; colts?: Colt[]; ranchMares?: Horse[]; plans?: Plan[]; serial?: number /* 牧場の馬の番号 */
   earned: number; mares: string[]; skills: string[]; facilities: Record<Facility, number>; // earned=受け取った賞金の合計（枠はこれで決まる）、mares=繁殖牝馬（6頭まで）、skills=20個まで、facilities=0〜2段
-  marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger; cm?: string[] } // cm=今週見たレースのCM（年-週|raceId）。keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
+  marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger; cm?: string[]; away?: true } // away=今週は留守（手当を配らない）。cm=今週見たレースのCM（年-週|raceId）。keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
 export const FACILITIES = ["ウォーキングマシン", "診療所", "放牧地", "育成厩舎", "繁殖厩舎"] as const;
 export type Facility = (typeof FACILITIES)[number];
 export interface Offer { horse: Horse; price: number; comment: string; sire: string }
@@ -32,6 +32,10 @@ export interface Sodan { kind: "leg" | "big" | "tired" | "summer"; weeks: number
 /** 表彰。horse=年度代表馬、owner=最優秀馬主（その年の賞金）、tipster=最優秀予想家（回収率） */
 export interface Award { year: number; horse?: { id: string; name: string; sex: Sex; coat: string; g1: string[] }; owner?: { name: string; medals: number }; tipster?: { name: string; rate: number } }
 export interface PlayLog { owner: string; year: number; week: number; sec: Partial<Record<Phase, number>>; bet: number; points: number; watch: Record<string, Watch>; answered: boolean; mood?: Mood; pay?: number; hits?: number; refunds?: number; g1?: boolean; prize?: number; races?: number; top?: { odds: number; race: string; type: BetType }[] } // sec=段階ごとの秒、bet=賭けた枚数、pay=払い戻し（返還を含む）、refunds=返還の点数
+/** 留守の記録（通しの週）。from=最後にいた週、to=最後に留守で始まった週、stopped=自動で休止にした馬、had=そのとき持っていた馬 */
+export interface Away { from: number; to: number; medals: number; stopped: string[]; had: string[] }
+/** 「留守中のできごと」の見せる形。age=いま戻したときの年齢、wait=年をとらずに戻せるまでの週（0ならいま）、bids=代理入札で落とした馬、news=話題（4件まで） */
+export interface Rusu { from: { year: number; week: number }; to: { year: number; week: number }; weeks: number; medals: number; was: number; horses: { id: string; name: string; now: number; age: number; wait: number; coat: string; auto: boolean; run?: string }[]; bids: { name: string; price: number }[]; foals: string[]; news: string[] }
 export type NewsCat = "中央" | "地方" | "愛馬" | "馬券" | "牧場" | "厩舎";
 export interface NewsArticle { cat: NewsCat; title: string; body: string; coat?: string; next?: string }
 export interface NewsStar { id: string; name: string; reason: string; move: "new" | "up" | "down" | "same" }

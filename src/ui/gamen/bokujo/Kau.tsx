@@ -1,12 +1,10 @@
 // 馬を買う。2歳は名付けてから、1歳は確かめてから
 import { useState } from "react";
 import { CONFIG } from "../../../config";
-import { offerView, type YoungView } from "../../../game/bokujo-gamen";
-import { coltView } from "../../../game/bokujo-view";
+import { coltView, offerView, stableView, type YoungView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { free, slotsOf } from "../../../game/owner";
 import { marketWeeks } from "../../../game/stable";
-import { stableView } from "../../../game/view";
 import { Ita, Shashin } from "../../bu";
 import { dispatch } from "../../store";
 import { Red, Row } from "../aiba-bu";

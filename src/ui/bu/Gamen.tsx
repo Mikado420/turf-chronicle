@@ -110,7 +110,7 @@ export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medal
       <div ref={root} className={`sc${kurai ? " k" : ""}`} style={{ visibility: shown ? undefined : "hidden", ...(flow.leaving && { pointerEvents: "none", zIndex: 0 }) }} {...press}>
         <div className="bgi" style={paper?.back} />
         {title !== undefined && <Ita x={0} y={14} w={titleW} h={36} cut={14} style={{ paddingLeft: 44 }} onClick={onBack} label={onBack && `${title}から戻る`}>{onBack && <i className="bk" />}<b className="f20 t">{title}</b><span className="f12 g" style={{ marginLeft: 12 }}>{sub}</span></Ita>}
-        {medals !== undefined && <Ita x={534} y={14} w={310} h={30} style={{ padding: "0 44px 0 18px" }}><span className="f12 g">手持ち</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{medals.toLocaleString("en-US")}</b><span className="f12" style={{ marginLeft: 3 }}>枚</span>{left !== undefined && <><span className="f12 g sp">残り</span><b className="n kin" style={{ fontSize: 24, marginLeft: 8 }}>{clock(left)}</b></>}</Ita>}
+        {medals !== undefined && <Ita x={534} y={14} w={310} h={30} style={{ padding: "0 44px 0 18px" }}><span className="f12 g">手持ち</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{medals.toLocaleString("en-US")}</b><span className="f12" style={{ marginLeft: 3 }}>枚</span>{left !== undefined && left < Infinity && <><span className="f12 g sp">残り</span><b className="n kin" style={{ fontSize: 24, marginLeft: 8 }}>{clock(left)}</b></>}</Ita>}
         {children}
       </div>
     </BaCtx>

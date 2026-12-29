@@ -1,6 +1,6 @@
 // 次走。おすすめから選ぶ形と、開催日程から選ぶ全面の形
 import { useState } from "react";
-import { nextRows, picks, type Pick } from "../../game/stable";
+import { nextRows, picks, type Pick } from "../miru";
 import { Fuda, Gamen, Ita, Tile } from "../bu";
 import type { Ctx } from "./Aiba";
 import { nextOf } from "./Aiba";

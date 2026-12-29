@@ -19,13 +19,22 @@ function Silk({ silk }: { silk: Owner["silk"] }) {
   return <canvas ref={ref} width={390} height={330} className="a" style={{ left: 141, top: 141, width: 130, height: 110 }} />;
 }
 
-export function Toroku({ onBack, onDone }: { onBack: () => void; onDone: (name: string, silk: Owner["silk"]) => void }) {
+/** 初めに出す勝負服。ほかの人が使っていれば、柄と色を順にずらして空いている物にする */
+function first(used: Owner["silk"][]): Owner["silk"] {
+  for (let i = 0; i < PATTERNS * COLORS.length ** 2; i++) {
+    const s = { pattern: (2 + Math.floor(i / 64)) % PATTERNS, base: (3 + i) % 8, accent: (4 + i + Math.floor(i / 8)) % 8 };
+    if (s.base !== s.accent && !used.some(u => u.pattern === s.pattern && u.base === s.base && u.accent === s.accent)) return s;
+  }
+  return { pattern: 2, base: 3, accent: 4 };
+}
+
+export function Toroku({ used = [], onBack, onDone }: { used?: Owner["silk"][]; onBack: () => void; onDone: (name: string, silk: Owner["silk"]) => Promise<void> }) {
   const [name, setName] = useState("");
-  const [silk, setSilk] = useState({ pattern: 2, base: 3, accent: 4 });
-  const [busy, setBusy] = useState(false);
+  const [silk, setSilk] = useState(() => first(used));
+  const [busy, setBusy] = useState(false), [no, setNo] = useState("");
   const done = () => {
-    setBusy(true); // 史実のデータを読み、競馬界を作るので、表示を変えてから始める
-    setTimeout(() => onDone(name.trim(), silk), 30);
+    setBusy(true); setNo(""); // 史実のデータを読み、競馬界を作るので、表示を変えてから始める
+    setTimeout(() => void onDone(name.trim(), silk).catch((e: unknown) => { setNo(e instanceof Error ? e.message : String(e)); setBusy(false); }), 30);
   };
   const colors = (key: "base" | "accent", label: string, y: number) => (
     <>
@@ -54,6 +63,7 @@ export function Toroku({ onBack, onDone }: { onBack: () => void; onDone: (name: 
       {colors("accent", "柄の色", 254)}
 
       <Aka x={470} y={332} w={374} h={44} disabled={!name.trim() || busy} onClick={done}>{busy ? "競馬界を作っています…" : "これで登録する"}</Aka>
+      {no && <Ita x={44} y={332} w={410} h={44} m="aka" style={{ padding: "0 16px" }}><span className="f12" role="alert">{no}</span></Ita>}
     </Gamen>
   );
 }

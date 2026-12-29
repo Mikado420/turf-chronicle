@@ -9,8 +9,8 @@ const S = CONFIG.server;
 export type Move = Exclude<Action["type"], "newGame" | "close" | "watch" | "run" | "shown" | "next">;
 export type ClientMsg =
   | { t: "hello"; key: string; pass?: string /* 確認用の競馬界（test）の合言葉 */ } | { t: "join"; key: string; name: string; silk: Owner["silk"] } | { t: "move"; code: string; key: string } | { t: "code" }
-  | { t: "act"; id: string; action: Action } | { t: "ready"; at: string; on: boolean } | { t: "vote"; at: string; votes: Record<string, Watch> } | { t: "done"; at: string }
-  | { t: "touch" } | { t: "ask"; id: string; name: string; args: unknown[] };
+  | { t: "act"; id: string; at?: string /* 押したときの段階 */; action: Action } | { t: "ready"; at: string; on: boolean } | { t: "vote"; at: string; votes: Record<string, Watch> } | { t: "done"; at: string }
+  | { t: "touch" } | { t: "rusu" /* 「留守中のできごと」を見終わった */ } | { t: "ask"; id: string; name: string; args: unknown[] };
 
 /** 断る理由。id は、どの操作・問い合わせへの返事か */
 export class Bad extends Error { id?: string }
@@ -92,7 +92,7 @@ function shape(v: Raw): ClientMsg {
     case "join": return { t: "join", key: keyText(v.key), name: str(v.name, 40), silk: silk(v.silk) };
     case "move": return { t: "move", code: str(v.code, 40), key: keyText(v.key) };
     case "code": return { t: "code" };
-    case "act": return { t: "act", id: str(v.id, 24), action: readAction(v.action) };
+    case "act": return { t: "act", id: str(v.id, 24), ...(v.at !== undefined && { at: str(v.at, 24) }), action: readAction(v.action) };
     case "ready": return { t: "ready", at: str(v.at, 24), on: flag(v.on) };
     case "vote": {
       if (!isObj(v.votes) || Object.keys(v.votes).length > 30) return bad();
@@ -100,6 +100,7 @@ function shape(v: Raw): ClientMsg {
     }
     case "done": return { t: "done", at: str(v.at, 24) };
     case "touch": return { t: "touch" };
+    case "rusu": return { t: "rusu" };
     case "ask": return Array.isArray(v.args) && v.args.length <= 6 ? { t: "ask", id: str(v.id, 24), name: str(v.name, 24), args: v.args } : bad();
     default: return bad();
   }

@@ -43,7 +43,7 @@ export function startWeek(world: World, allowance = true): void {
   const due = Math.floor((fee * (k + 1)) / n) - Math.floor((fee * k) / n);
   for (const o of world.owners) {
     let given = 0, topUp = 0;
-    if (allowance) {
+    if (allowance && !o.away) {
       const after = weekStart(o.medals);
       given = CONFIG.medal.weekly; topUp = after - o.medals - given; o.medals = after;
     }

@@ -31,7 +31,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
         const Board = tab === i ? Gin : Ita;
         return <Board key={name} x={x} y={7} w={w} h={40} style={{ justifyContent: "center", fontSize: 13.5 }} onClick={() => { setTab(i); setAt(0); }}>{tab === i ? <b>{name}</b> : name}</Board>;
       })}
-      <Ita x={714} y={10} w={130} h={34} line={0} style={{ justifyContent: "center", gap: 8 }}><span className="f12 g">残り</span><b className="n" style={{ fontSize: 20 }}>{clock(left)}</b></Ita>
+      {left < Infinity && <Ita x={714} y={10} w={130} h={34} line={0} style={{ justifyContent: "center", gap: 8 }}><span className="f12 g">残り</span><b className="n" style={{ fontSize: 20 }}>{clock(left)}</b></Ita>}
       <Kami x={44} y={54} w={292} h={324}>
         <div className="nw">
           <div className="nw-week">

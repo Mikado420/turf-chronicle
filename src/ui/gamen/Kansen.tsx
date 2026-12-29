@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONFIG } from "../../config";
 import type { Watch, World } from "../../game/types";
-import { weekView, type RaceView } from "../../game/view";
 import { Aka, Fuda, Gamen, Gin, Ita, Kin, Tile } from "../bu";
 import { surfaceLabel } from "../format";
+import { weekView, type RaceView } from "../miru";
 import { tv, want3d } from "../stage3d";
-import { dispatch } from "../store";
+import { dispatch, useStore } from "../store";
 
 const CHOICES: [Watch, string][] = [["skip", "飛ばす"], ["digest", "ダイジェスト"], ["full", "すべて見る"]];
 /** これより多い週は、行を詰める */
@@ -18,14 +18,16 @@ const sec = (v: RaceView): number =>
 export function Kansen({ world }: { world: World }) {
   const views = useMemo(() => weekView(world), [world]);
   const [left, setLeft] = useState<number>(CONFIG.popup.voteSec);
-  const done = useRef(false);
+  const done = useRef(false), { net } = useStore(), until = net?.until; // つないでいるときの時間は、サーバーが決める
   // 選んだ物は押すたびに World へ入れる。時間が来たら、そのまま始める
   const decide = () => { if (done.current) return; done.current = true; dispatch({ type: "run" }); };
+  const free = !!net && until === undefined; // つないでいて1人だけなら、期限は無い
   useEffect(() => {
-    const end = Date.now() + CONFIG.popup.voteSec * 1000;
-    const id = setInterval(() => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(s); if (!s) decide(); }, 250);
+    if (free) return;
+    const end = until ?? Date.now() + CONFIG.popup.voteSec * 1000;
+    const id = setInterval(() => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(s); if (!s && !net) decide(); }, 250);
     return () => clearInterval(id);
-  }, []);
+  }, [until, free]);
   const seen = views.some(v => v.watch !== "skip");
   useEffect(() => { if (seen && want3d()) tv().catch(() => {}); }, [seen]); // 選んでいる間に、3Dの部品を読んでおく
 
@@ -37,7 +39,7 @@ export function Kansen({ world }: { world: World }) {
 
   return (
     <Gamen bg="./gamen/bg_kansen.jpg" title="どう見る？" titleW={206}>
-      <Ita x={712} y={14} w={132} h={36} style={{ padding: "0 44px 0 16px" }}><span className="f12 g">残り</span><b className="n kin sp" style={{ fontSize: 30 }}>{left}</b></Ita>
+      {!free && <Ita x={712} y={14} w={132} h={36} style={{ padding: "0 44px 0 16px" }}><span className="f12 g">残り</span><b className="n kin sp" style={{ fontSize: 30 }}>{left}</b></Ita>}
 
       {rows.map((v, i) => {
         const big = wide ? i === views.length - 1 : /^(G|Jpn)1$/.test(v.race.grade);

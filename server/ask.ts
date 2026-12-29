@@ -6,6 +6,7 @@ import { captions, type Cue } from "../src/game/captions";
 import { cmOf } from "../src/game/cm";
 import { trifectaOdds } from "../src/game/entries";
 import { haigoView } from "../src/game/haigo";
+import { coatOf } from "../src/game/keiro";
 import { foalBook, mares, stallions } from "../src/game/hanshoku";
 import { dendoList, dendoView, seiha, yosoSeiseki } from "../src/game/kiroku";
 import { scenesOf } from "../src/game/meijikkyo";
@@ -15,6 +16,7 @@ import { nextRows, outlook, picks, planned } from "../src/game/stable";
 import type { WeekRace, World } from "../src/game/types";
 import { horseView, recommend, schedule, weekView } from "../src/game/view";
 import { Bad, int, str } from "./check";
+import { kin, ranchKin } from "./kin";
 import { over } from "./mado";
 
 /** 中継は作るのに時間がかかるので、その週の間だけ覚える。段階が変わったら clear する */
@@ -74,14 +76,17 @@ const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
   },
   stallions: w => { me(w); return stallions(w.world); },
   mares: w => { me(w); return mares(w.world); },
-  haigo: (w, [sire, dam]) => {
+  /** 1頭の牝馬と、今年つけられる種牡馬ぜんぶの配合 */
+  haigo: (w, [dam]) => {
     me(w);
-    const book = foalBook(w.world), studs = stallions(w.world, book), s = str(sire), d = str(dam), o = w.world.owners[w.no]!;
-    if (!studs.some(x => x.id === s) || !(o.mares.includes(d) || o.ranchMares?.some(h => h.id === d) || mares(w.world, book).some(x => x.id === d))) return none();
-    return haigoView(w.world, s, d, book, studs);
+    const book = foalBook(w.world), studs = stallions(w.world, book), d = str(dam), o = w.world.owners[w.no]!;
+    if (!(o.mares.includes(d) || o.ranchMares?.some(h => h.id === d) || mares(w.world, book).some(x => x.id === d))) return none();
+    return Object.fromEntries(studs.map(s => [s.id, haigoView(w.world, s.id, d, book, studs)]));
   },
   seiha: (w, [level]) => seiha(w.world, me(w), int(level, 1, 3) as 1 | 2 | 3),
-  dendo: w => { const book = foalBook(w.world); return dendoList(w.world, me(w)).map(h => dendoView(w.world, h, book.of(h.id))); },
+  dendo: w => { const book = foalBook(w.world); return dendoList(w.world, me(w)).map(h => ({ ...dendoView(w.world, h, book.of(h.id)), coat: coatOf(h), earnings: h.earnings, ...(h.title && { title: h.title }) })); },
+  /** 牧場の画面に書く、血統と子の記録 */
+  boku: w => { me(w); return ranchKin(w.world, w.no); },
   yoso: (w, [year]) => yosoSeiseki(w.world, me(w), int(year, 1900, 9999)),
   year: (w, [year]) => { me(w); return yearRecord(w.world, int(year, 1900, 9999), w.no); },
   cm: (w, [id]) => cmOf(w.world, race(w, id), w.no),
@@ -92,7 +97,12 @@ const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
     const list = combos.map(c => (Array.isArray(c) && c.length === 3 && new Set(c).size === 3 ? c.map(i => int(i, 0, n - 1)) : none()));
     return trifectaOdds(r, w.world, list, false);
   },
-  tv: (w, [id]) => (over(w.world) ? w.tapes.get(w.world, race(w, id), w.no) : none()),
+  /** uma=出走馬の父・母・調教師 */
+  tv: (w, [id]) => {
+    if (!over(w.world)) return none();
+    const r = race(w, id);
+    return { ...w.tapes.get(w.world, r, w.no), uma: kin(w.world, r.entries.map(e => w.world.horses[e.horseId]!), 1) };
+  },
 };
 
 export const askNames = Object.keys(ASKS);

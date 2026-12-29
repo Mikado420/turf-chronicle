@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./cm.css";
 import { monthOf } from "../core/calendar";
-import { cmOf } from "../game/cm";
+import type { Cm as Film } from "../game/cm";
 import { ownerAt } from "../game/owner";
 import type { WeekRace, World } from "../game/types";
-import { weekView } from "../game/view";
+import { cmOf, weekView } from "./miru";
 import type { CmShow } from "../race3d/tv";
 import { CmDaiji } from "./CmDaiji";
 import { titleOf } from "./cmTitle";
@@ -16,9 +16,19 @@ import { stageHorse, tv, want3d } from "./stage3d";
 const E = { fan: "bg_kansen", black: "bg", koto: "bg", gate: "bg_kansen" } as const, SLOW = .45 + .235; // ゲートの場面が始まってから、スローに入るまで
 export interface CmStart { at?: number; light?: boolean }
 
-export function Cm({ world, w, start, onEnd }: { world: World; w: WeekRace; start?: CmStart; onEnd: () => void }) {
+interface CmProps { world: World; w: WeekRace; start?: CmStart; onEnd: () => void }
+
+/** 中身がそろってから流す。サーバーにつないでいるときは、届くまで題だけを出す */
+export function Cm(p: CmProps) {
+  const got = cmOf(p.world, p.w), [cm, setCm] = useState(got);
+  useEffect(() => { if (cm === undefined && got !== undefined) setCm(got); }, [got]);
+  useEffect(() => { if (cm === null) p.onEnd(); }, [cm]); // 作れなかったCMは飛ばす
+  return cm ? <Nagasu {...p} cm={cm} /> : <div className="cm"><div className="mate">{p.w.race.name}</div></div>;
+}
+
+function Nagasu({ world, w, start, onEnd, cm }: CmProps & { cm: Film }) {
   const film = useRef<HTMLDivElement>(null), music = useRef<CmMusic | null>(null), show = useRef<CmShow | null>(null), clock = useRef(start?.at ?? 0), done = useRef(false);
-  const cm = useMemo(() => cmOf(world, w), []), title = useMemo(() => titleOf(w.race.name, w.race.grade), []), { mute } = useSound();
+  const title = useMemo(() => titleOf(w.race.name, w.race.grade), []), { mute } = useSound();
   const [light, setLight] = useState(() => !!start?.light || soundConfig().quality === "light" || !want3d()), [t, setT] = useState<number | null>(null);
   const cutAt = (x: number) => cm.cuts.filter(c => c.a <= x).at(-1) ?? cm.cuts[0]!, end = () => { if (!done.current) { done.current = true; onEnd(); } };
   const go = (x: number) => { clock.current = x; setT(x); if (start?.at !== undefined) return; const c = cutAt(x); (music.current ??= cmMusic()).at(x, c.kind === "koto" || c.kind === "black" || (c.kind === "gate" && x < c.a + SLOW)); };

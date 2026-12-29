@@ -7,3 +7,9 @@ body { font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; }
 :where(.stage button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .stage button:disabled { opacity: .45; cursor: default; }
 .err { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 9; background: #c8323c; color: #fff; border-radius: 4px; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+/* サーバーにつないだときの細い帯（gamen/Tsunagi.tsx） */
+.obi { position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 14px; background: rgba(10,14,22,.92); border-bottom: 2px solid #d9b25a; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.obi.kire { border-color: #c8323c; }
+.obi button { pointer-events: auto; position: relative; height: 22px; padding: 0 10px; background: #fff; color: #13244c; font-weight: 700; }
+.obi button::after { content: ""; position: absolute; inset: 0 -8px -14px; }
+.modosu.modosu.modosu { flex: none; width: 64px; height: 34px; background: linear-gradient(#e9edf2, #b9c2cc); color: #1a2230; font-weight: 700; }

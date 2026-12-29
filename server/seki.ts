@@ -6,8 +6,9 @@ import { Bad, type ClientMsg } from "./check";
 import type { Box } from "./hikae";
 import { dayOf, joinedToday, missed, newCode, ownerNameError, plainCode, tidyName, waitLeft } from "./join";
 import { phaseOf, text } from "./mado";
+import { waitNow } from "./rusu";
 import type { Kv, Saved } from "./store";
-import { newStage, type Here } from "./susumu";
+import { active, newStage, type Here } from "./susumu";
 
 const S = CONFIG.server;
 /** 接続ごとの記憶。no=馬主の番号（-1は観戦、無ければまだ名乗っていない）、seen=最後にさわった時刻、sent=前に送った部分のしるし */
@@ -71,9 +72,9 @@ export class Seki {
     const why = ownerNameError(world, name), same = (a: Owner["silk"], b: Owner["silk"]) => a.pattern === b.pattern && a.base === b.base && a.accent === b.accent;
     if (why) no(why);
     if (world.owners.some(o => same(o.silk, m.silk))) no("その勝負服は、もう使われています");
-    const at = world.owners.length;
+    const at = world.owners.length, busy = active(saved, this.here(), now).length > 0; // ほかの人が週の途中なら、次の週まで観戦
     saved.world = apply(world, { type: "newGame", name, silk: m.silk, owner: at });
-    meta.members.push({ key, code: "", acts: [] });
+    meta.members.push({ key, code: "", acts: [], ...(busy && { wait: waitNow(world) }) });
     meta.joins[from] = { day: dayOf(now), n: joinedToday(meta, from, now) + 1 };
     if (!at) meta.stage = newStage(saved.world, now); // 最初の1人で、競馬界が動き出す
     this.sit(conn, at, now);

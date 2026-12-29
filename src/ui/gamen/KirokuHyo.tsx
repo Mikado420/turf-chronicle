@@ -1,6 +1,6 @@
 // 記録の画面：表彰と予想の成績
 import { useState } from "react";
-import { yosoSeiseki } from "../../game/kiroku";
+import { yosoSeiseki } from "../miru";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Ita, Kin, Wa } from "../bu";

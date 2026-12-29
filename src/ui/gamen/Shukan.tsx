@@ -3,7 +3,7 @@ import { useState } from "react";
 import { isLastWeek } from "../../game/game";
 import { ownerAt } from "../../game/owner";
 import type { Mood, World } from "../../game/types";
-import { weekView } from "../../game/view";
+import { weekView } from "../miru";
 import { Aka, Fuda, Gamen, Gin, Ita, Kami, Tile, Waku } from "../bu";
 import { frame, weekLabel } from "../format";
 import { dispatch } from "../store";

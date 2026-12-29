@@ -5,9 +5,11 @@ import { ownerAt, waiting } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Aka, Fuda, Gamen, Ita } from "../bu";
 import { gradedOf, weekLabel } from "../format";
+import type { Net } from "../tsunagu";
 import { Settei } from "./Settei";
 
-export interface SaishoProps { world: World | null; onContinue: () => void; onStart: () => void; settings?: boolean }
+/** net=サーバーにつないでいるとき。settings=設定を開いておく（"hikitsugi" は引き継ぎまで） */
+export interface SaishoProps { world: World | null; net?: Net; onContinue: () => void; onStart: () => void; settings?: boolean | "hikitsugi" }
 
 /** 自分の馬がいる（入厩を待つ馬も数える） */
 function hasHorse(world: World): boolean {
@@ -15,13 +17,14 @@ function hasHorse(world: World): boolean {
   return waiting(me) > 0 || Object.values(world.horses).some(h => h.ownerId === me.id);
 }
 
-export function Saisho({ world, onContinue, onStart, settings = false }: SaishoProps) {
+export function Saisho({ world, net, onContinue, onStart, settings = false }: SaishoProps) {
   const [config, setConfig] = useState(settings);
   const started = !!world?.owners.length, owned = started && hasHorse(world!);
-  const year = started ? world!.year : CONFIG.koyomi.first, week = started ? world!.week : 1;
+  const now = started || net ? world : null, year = now?.year ?? CONFIG.koyomi.first, week = now?.week ?? 1; // つないでいれば、登録の前でも全員の週を出す
+  const wait = !!net && (net.line !== "on" || net.no === undefined || (net.no >= 0 && !started)); // 自分が登録済みか、まだ分からない
   const [, lap = "", calendar = "", month = "", nth = ""] = weekLabel(year, week).match(/^(.*?)(\d+)年 (\d+)月(\d+)週$/) ?? [];
   const graded = gradedOf(week), main = graded[graded.length - 1];
-  if (config) return <Settei world={world} close={() => setConfig(false)} />;
+  if (config) return <Settei world={world} net={net} first={config === "hikitsugi" ? config : undefined} close={() => setConfig(false)} />;
   return (
       /* 馬を持つまでは、人と馬が入らない所だけを切り出す */
       <Gamen bg="./gamen/bg_title.jpg" kiri={owned ? undefined : [434, 190, 1254, 579]}>
@@ -39,10 +42,10 @@ export function Saisho({ world, onContinue, onStart, settings = false }: SaishoP
           {main ? <><b className="cut">{main.name}</b><Fuda grade={main.grade} />{graded.length > 1 && <span className="f12 g">ほか{graded.length - 1}つ</span>}</> : <span className="f12">なし</span>}
         </Ita>
 
-        {([["友達を招待", undefined], ["引き継ぎ", () => setConfig(true)], ["設定", () => setConfig(true)]] as const).map(([label, go], i) => (
+        {([["友達を招待", undefined], ["引き継ぎ", () => setConfig(net ? "hikitsugi" : true)], ["設定", () => setConfig(true)]] as const).map(([label, go], i) => (
           <Ita key={label} x={516 + i * 97} y={338} w={90} h={34} style={{ justifyContent: "center" }} onClick={go ?? (() => {})} disabled={!go}><span className="f12">{label}</span></Ita>
         ))}
-        <Aka x={516} y={272} w={328} h={54} onClick={owned || started ? onContinue : onStart}>{owned ? "続きから" : "始める"}</Aka>
+        <Aka x={516} y={272} w={328} h={54} disabled={wait} onClick={owned || started ? onContinue : onStart}>{wait ? "つないでいます…" : owned ? "続きから" : "始める"}</Aka>
       </Gamen>
   );
 }

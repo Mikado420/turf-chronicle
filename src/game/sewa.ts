@@ -69,8 +69,17 @@ export function pause(world: World, h: Horse, weeks: number = R.pauseMax): void 
   need(!h.paused, "もう休止しています");
   need(!entered(world, h), "今週は出走します");
   need(Number.isInteger(weeks) && weeks > 0 && weeks <= R.pauseMax, `休止は${R.pauseMax}週までです`);
+  stopClock(h, abs, weeks);
+}
+/** 確かめずに止める。留守の馬主の愛馬は、週の終わりにこれで止める */
+export function stopClock(h: Horse, abs: number, weeks: number = R.pauseMax): void {
   delete h.nextRace;
   h.paused = { from: abs, to: abs + weeks };
+}
+/** 休止中の馬を、いま戻したときの年齢。wait=年をとらずに戻せるまでの週（0ならいま） */
+export function comeback(h: Horse, abs: number): { age: number; wait: number } {
+  const from = h.paused!.from, week = (x: number) => ((x - 1) % 52) + 1;
+  return { age: Math.floor((abs - 1) / 52) - h.birthYear - Math.floor((abs - from) / 52), wait: Math.max(0, week(from) - week(abs)) };
 }
 
 /** 休止を終える。止まっていた週の分だけ、休みや間隔の週をずらす。年は、止めていた52週ごとに1つ戻す */

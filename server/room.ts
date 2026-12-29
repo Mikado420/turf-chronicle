@@ -11,6 +11,7 @@ import { Bad, readMsg, type ClientMsg } from "./check";
 import { keepDay, takeBack } from "./hikae";
 import { clean, dayOf, sweep } from "./join";
 import { mado, open, phaseOf, state, text } from "./mado";
+import { waits } from "./rusu";
 import { no, Seki, type Conn, type Deps } from "./seki";
 import { Store, type Saved } from "./store";
 import { active, newStage, nextAt, setLimit, stageKey, step, yearsFor } from "./susumu";
@@ -27,6 +28,7 @@ export class Room {
   private rates = new Map<string, { left: number; at: number }>();
   private tapes = new Tapes();
   private shareAt?: number;
+  private bidAt = 0; // 競りを最後に進めた時刻
   private fail?: { n: number; until: number };
   private keepAt = 0;
   constructor(private deps: Deps) {
@@ -78,14 +80,19 @@ export class Room {
   }
 
   // ---- 操作
-  private act(at: number, id: string, action: Action): string {
+  private act(at: number, id: string, action: Action, stage: string | undefined, now: number): string {
     const { world, meta } = this.now, me = meta.members[at]!, was = me.acts.find(a => a[0] === id);
     if (was) return was[1]; // 送り直し。もう済んでいる
+    if (stage !== undefined && stage !== meta.stage.at) return "先に進んでいました。もう一度確かめてください"; // 切れている間に週が変わると、同じ番号が別の馬になる
     let error = "";
     try {
       if (action.type === "recordSeen") me.record = world.log[world.log.length - 1]?.year ?? me.record;
       else {
         this.allow(action);
+        if (action.type === "bid" && !action.up && !action.drop) { // 競りを1つ進めるだけの合図。全員の端末から来るので、間を空けて1つだけ受ける
+          if (now - this.bidAt < CONFIG.bokujo.seri.stepSec * 900) return "";
+          this.bidAt = now;
+        }
         this.now.world = apply(world, { ...action, owner: at });
         if (action.type !== "title" && action.type !== "cmSeen") meta.stage.done = meta.stage.done.filter(x => x !== at); // 準備を終えたあとに直したら、もう一度押してもらう
       }
@@ -128,8 +135,14 @@ export class Room {
     if (at < 0) no("観戦中はできません");
     if (m.t === "code") return this.seki.code(conn, at);
     conn.set({ ...seat, seen: now });
+    const { world, meta } = this.now, me = meta.members[at]!;
+    if (m.t === "rusu") { delete me.away; this.save(); return this.share([conn]); }
+    if (m.t !== "touch" && waits(world, meta, at)) {
+      if (!this.on(now).includes(at)) no("次の週から操作できます");
+      delete me.wait; // ほかにだれもいなくなった。待たずに始める
+    }
     if (m.t === "act") {
-      const error = this.act(at, m.id, m.action);
+      const error = this.act(at, m.id, m.action, m.at, now);
       conn.send(text(error ? { t: "no", id: m.id, text: error } : { t: "ok", id: m.id }));
       if (!error) this.changed(conn, now);
       return;
@@ -240,7 +253,7 @@ export class Room {
   private work(now: number): void {
     const { meta } = this.now, on = this.on(now);
     setLimit(this.now, on, now);
-    const next = step(this.now, on, now);
+    const next = step(this.now, this.seki.here(), on, now);
     if (next) {
       this.now.world = next;
       if (stageKey(next) !== meta.stage.at) {
