@@ -1,6 +1,6 @@
 // サーバーにつないだときの進め方。tsushin.ts に本物の線を渡し、届いた部分から影の World を作る。store.ts だけが使う
 import { CONFIG } from "../config";
-import type { Action, Owner, Rusu, World } from "../game/types";
+import type { Action, Owner, Rusu, Watch, World } from "../game/types";
 import { kage, type Soba } from "./kage";
 import type { TomoView } from "../../server/tomo";
 import { furuku, kikuAite, kikuBoku, kikuUma } from "./miru";
@@ -27,8 +27,12 @@ export interface Net {
   /** 返事を待っている操作の数 */
   busy: number;
   phase?: string;
+  /** 全員の今の年と週（自分の分が届く前でも分かる） */
+  year?: number; week?: number;
   /** いま一緒にいる、自分でない人（友達が先）。ok=押し終えた */
   others?: { no: number; name: string; ok: boolean }[];
+  /** 投票の段階だけ：今週のレースと、いまの見方。途中でつないだときは、これだけで選ぶ */
+  races?: { id: string; name: string; grade: string; watch: Watch }[];
   /** 全員の名前（番号順）と、友達の部分。登録した人だけ */
   names?: string[];
   tomo?: TomoView;
@@ -76,8 +80,9 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     const s = line.parts.state, no = line.no, tomo = line.parts.tomo;
     return {
       line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (s.done.includes(no) || owari === s.at),
-      closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase }),
-      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: s.mae }), ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
+      closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase, year: s.year, week: s.week }),
+      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: s.mae }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
+      ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
     };
   };
   /** 見ている3連単の倍率を聞く */

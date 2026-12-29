@@ -219,3 +219,24 @@ test("途中で入った人は観戦から。次の週から操作できる", as
   await c.wait();
   expect([c.says.length, c.net.parts.stable!.map(h => h.name)]).toEqual([1, ["テストガンマ"]]);
 }, 120000);
+
+test("投票の途中で端末を開き直しても、レース名だけで選んで先へ進める（1人のときも止まらない）", async () => {
+  for (const alone of [true, false]) {
+    const heya = await room(), a = await new Phone(heya, "アリス").on(), b = alone ? undefined : await new Phone(heya, "ボブ").on();
+    if (b) { b.net.act(buy(offerOf(b), "テストベータ") as Parameters<Tsushin["act"]>[0]); await b.wait(); }
+    await reach(heya, "prep"); a.net.prep(true); b?.net.prep(true); await a.wait(); await b?.wait();
+    await reach(heya, "vote"); await a.wait(3);
+    const week = `${heya.world.year}-${heya.world.week}-`;
+    await a.cut();
+    const again = await new Phone(heya, "アリス").on(), s = again.net.parts.state!; // 前の画面で届いた物は、もう無い
+    expect([again.net.no, s.phase, again.net.parts.me, again.net.parts.week]).toEqual([0, "vote", undefined, undefined]);
+    expect(s.races!.length).toBe(heya.world.races.length);
+    expect(Object.keys(s.races![0]!).sort()).toEqual(["grade", "id", "name", "votes", "watch"]); // 決まった結果は入っていない
+    again.net.vote(Object.fromEntries(s.races!.map(r => [r.id, "digest"]))); again.net.done(); b?.net.done(); await again.wait(); await b?.wait();
+    await reach(heya, "race"); await again.wait(3);
+    expect(heya.world.races.every(w => w.watch === "digest")).toBe(true);
+    expect([!!again.net.parts.me, again.net.parts.week!.length]).toEqual([true, heya.world.races.length]);
+    again.net.done(); b?.net.done(); await again.wait(); await b?.wait(); await reach(heya, "result"); await again.wait(3);
+    again.net.done(); b?.net.done(); await again.wait(); await b?.wait(); await heya.until(() => !heya.at.startsWith(week));
+  }
+});

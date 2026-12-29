@@ -11,6 +11,7 @@ import { dispatch, load, online, prepare, preview, reset, tick, useStore } from 
 import { Kiroku } from "./gamen/Kiroku";
 import { Junbi } from "./gamen/Junbi";
 import { Kansen } from "./gamen/Kansen";
+import { KansenKari } from "./gamen/KansenKari";
 import { Rusuchu } from "./gamen/Rusuchu";
 import { Saisho } from "./gamen/Saisho";
 import { Toroku } from "./gamen/Toroku";
@@ -95,8 +96,8 @@ export function App() {
     if (!await prepare(CONFIG.koyomi.first)) { setScreen("title"); return; } // 読めないときは、今の記録を消さない
     await reset(); dispatch({ type: "newGame", name, silk }, Math.floor(Math.random() * 2 ** 31)); setScreen("game");
   }} />;
-  else if (screen === "title" || (net ? net.no === -1 : !world?.owners.length)) body = <Saisho world={world} net={net} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
-  else if (!world?.owners.length) body = <Machi text={net ? machiText(net) : ""} />;
+  else if (screen === "title" || (net ? net.no === -1 : !world?.owners.length)) body = <Saisho world={world} net={net} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onInvite={() => { tick(); setStart({ tomo: true }); setScreen("game"); setTimeout(() => setStart(undefined), 1000); }} onStart={() => setScreen("owner")} />;
+  else if (!world?.owners.length) body = net?.races && !net.kansen && !net.done ? <KansenKari races={net.races} until={net.until} /> : <Machi text={net ? machiText(net) : ""} />;
   else if (net?.rusu) body = <Rusuchu world={world} rusu={net.rusu} prep={net.phase === "prep" && !miru} />;
   else if (net && ((world.phase === "vote" && miru) || (world.phase === "race" && net.done))) body = <Machi text={machiText(net)} />;
   else if (!miru && last?.week === 52 && world.seenRecord !== last.year) body = <Kiroku world={world} tab="hyosho" onBack={() => dispatch({ type: "recordSeen" })} />;

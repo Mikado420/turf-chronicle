@@ -68,7 +68,7 @@ export class Hito {
   }
   private async seri(): Promise<void> {
     const at = this.p.seri!.at, lot = this.p.seri!.lots[at];
-    if (lot && !lot.own && !lot.done && lot.start * 3 <= this.p.me!.free) await this.act({ type: "bid", up: 100 });
+    if (lot && !lot.own && !lot.done && lot.start * 3 <= this.p.me!.free) await this.act({ type: "bid", up: 500 });
   }
   /** 印と馬券。買い方は週ごとに変える */
   private async kau(): Promise<void> {

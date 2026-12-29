@@ -40,7 +40,7 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
   if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.kiroku ? "kiroku" : start.news ? "news" : "yoso") : "home"}>
-      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} friends={net?.others} tomo={!!net?.tomo} onGo={go} />}
+      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} miru={!!net?.kansen} friends={net?.others} tomo={!!net?.tomo} onGo={go} />}
     </Kirikae>
   );
 }
