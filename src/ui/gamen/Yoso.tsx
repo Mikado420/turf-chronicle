@@ -1,11 +1,11 @@
 // 予想の画面（出馬表・買い目・組み合わせ）。取消の知らせもここで持つ
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { betLimit } from "../../core/money";
 import type { Bet } from "../../core/types";
 import { ownerAt } from "../../game/owner";
 import type { World } from "../../game/types";
 import { oddsNow, weekView } from "../miru";
-import { nextMark, sum } from "../bets";
+import { markMenu, sum } from "../bets";
 import { Aka, Gamen, Gin, Ita, Kami, kakuText } from "../bu";
 import { clock } from "../format";
 import type { Page } from "./Aiba";
@@ -26,6 +26,15 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
   const [amount, setAmount] = useState(300);
   const [returned, setReturned] = useState<Record<string, Bet[]>>({});
   const [seen, setSeen] = useState<Record<string, boolean>>({});
+  // 画面が切り替わった直後は、続けて押した指を受けない（同じ場所に別のボタンが出るため）
+  const wall = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const e = wall.current;
+    if (!e) return;
+    e.style.display = "block";
+    const id = setTimeout(() => { e.style.display = "none"; }, 250);
+    return () => clearTimeout(id);
+  }, [screen === "kumi"]);
   const me = ownerAt(world);
   const view = views[tab], week = world.races[tab];
   const told = (i: number) => world.races[i]!.scratched.length > 0 && (left === Infinity || left <= world.races[i]!.scratchAt); // 期限なしのとき、届いた取消はサーバーが知らせた物
@@ -80,6 +89,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
     return (
       <Gamen bg="./gamen/bg_yoso.jpg" kurai>
         {bar}
+        <div ref={wall} className="y-kabe" />
         <YosoKumi key={id} raceId={id} table={table} entries={entries} marks={marks} bets={bets} medals={me.medals} limit={limit} amount={amount} onAmount={setAmount} onAdd={next => { setBets(next); setScreen("kaime"); }} />
       </Gamen>
     );
@@ -92,9 +102,14 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
   return (
     <Gamen bg="./gamen/bg_yoso.jpg" kurai>
       {bar}
+      <div ref={wall} className="y-kabe" />
       <YosoHyou key={`h${id}`} race={view.race} going={view.going} entries={entries} only={only} onOnly={() => setOnly(!only)} shown={shown.n}
         onPick={n => { setPicked(n); setScreen("yoso"); if (notice) setSeen(s => ({ ...s, [id]: true })); }}
-        onMark={n => dispatch({ type: "mark", raceId: id, n, mark: nextMark(marks, n) })} />
+        marks={marks} onMark={(n, mark) => {
+          const from = markMenu(marks, n).find(x => x.mark === mark)?.from;
+          if (from !== undefined) dispatch({ type: "mark", raceId: id, n: from, mark: "" }); // ◎○▲は1頭だけなので、前の馬から移す
+          dispatch({ type: "mark", raceId: id, n, mark });
+        }} />
       {scratch ? <Torikeshi entries={entries} bets={bets} returned={returned[id] ?? []} onClose={() => { setSeen(s => ({ ...s, [id]: true })); setScreen("kaime"); }} />
         : screen === "kaime" ? <Kaime key={`k${id}`} entries={entries} marks={marks} bets={bets} medals={me.medals} limit={limit} amount={amount} onAmount={setAmount} onBets={setBets} onKumi={() => setScreen("kumi")} onDone={onBack} />
         : <Sengo entry={shown} size={entries.length} onKaime={() => setScreen("kaime")} />}

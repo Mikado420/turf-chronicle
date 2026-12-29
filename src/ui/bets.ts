@@ -1,4 +1,4 @@
-// 印の切り替えと、印どおりの買い目、表で選んだ欄の組み合わせ
+// 印の選び方と、印どおりの買い目、表で選んだ欄の組み合わせ
 import { CONFIG } from "../config";
 import { BET_TYPES, comboKey } from "../core/money";
 import type { Bet, BetType } from "../core/types";
@@ -20,13 +20,13 @@ export function combos(type: BetType, legs: number[][]): number[][] {
   return [...seen.values()];
 }
 
-/** 次の印。ほかの馬で埋まっている印は飛ばす。marks の鍵は 0 からの番号 */
-export function nextMark(marks: Record<number, Mark>, n: number): Mark {
-  for (let k = marks[n] ? MARKS.indexOf(marks[n]!) + 1 : 0; k < MARKS.length - 1; k++) {
-    const m = MARKS[k]!;
-    if (Object.entries(marks).filter(([i, v]) => +i !== n && v === m).length < LIMIT[m]!) return m;
-  }
-  return "";
+/** 印のメニューに並べる物。from=今その印が付いているほかの馬（選ぶと、こちらへ移る）、full=もう付けられない（△は3頭まで）。marks の鍵は 0 からの番号 */
+export function markMenu(marks: Record<number, Mark>, n: number): { mark: Mark; from?: number; full?: boolean }[] {
+  return MARKS.map(mark => {
+    const has = mark ? Object.entries(marks).filter(([i, v]) => +i !== n && v === mark).map(([i]) => +i) : [];
+    if (!mark || has.length < LIMIT[mark]!) return { mark };
+    return LIMIT[mark] === 1 ? { mark, from: has[0]! } : { mark, full: true };
+  });
 }
 
 /** 単勝◎、馬連◎−○・◎−▲・◎−△。total は合計の枚数で、点数で割る。◎がなければ空 */

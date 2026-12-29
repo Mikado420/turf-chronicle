@@ -33,7 +33,19 @@
   .y-row.out .y-odds small { font-size: 13.5px; }
   .y-mark { height: 39px; text-align: center; font-size: 15px; color: #6a747f; }
   .y-mark.on { font-size: 20px; color: #b8161e; }
-  .y-mark.maru { font-size: 14px; }
+  .y-mark.maru { font-size: 30px; }
+  .y-mark.open { background: #1d232b; color: #fff; }
+  .y-kabe { position: absolute; inset: 0; z-index: 9; display: none; }
+  .y-soto { position: absolute; inset: 0; z-index: 5; }
+  .y-menu { position: absolute; left: 106px; z-index: 6; width: 156px; padding: 4px; background: #fdfdfe; border: 1px solid #4d5966; border-radius: 6px; box-shadow: 0 6px 18px #0008; }
+  .y-menu button { display: flex; align-items: center; gap: 9px; width: 100%; height: 40px; padding: 0 9px; text-align: left; border-radius: 4px; color: #171c26; }
+  .y-menu button + button { border-top: 1px solid #dfe3e8; }
+  .y-menu b { width: 24px; text-align: center; font-size: 21px; color: #b8161e; }
+  .y-menu b.maru { font-size: 32px; line-height: 21px; }
+  .y-menu p { height: 24px; padding: 0 6px; font-size: 13px; line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #1d232b; color: #fff; border-radius: 3px; }
+  .y-menu span { font-size: 14px; line-height: 16px; white-space: nowrap; }
+  .y-menu small { display: block; font-size: 12px; line-height: 14px; color: #a4511a; }
+  .y-menu button.on { background: #fbeab4; }
   .y-name { height: 39px; min-width: 0; padding-left: 4px; white-space: nowrap; overflow: hidden; }
   .y-name b { display: block; font-size: 14px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; }
   .y-name b.mine { color: #0b339d; }
@@ -115,7 +127,8 @@
   .y-rows.kumi { height: 268px; }
   .y-shirushi { font-size: 16px; color: #b8161e; }
   .y-kn { text-align: left; padding-left: 4px; font-size: 14.5px; white-space: nowrap; overflow: hidden; }
-  .y-box { width: 46px; height: 32px; text-align: center; font-size: 16px; background: #fdfdfe; border: 1px solid #8a939d; border-radius: 3px; color: transparent; }
+  .y-box { position: relative; width: 46px; height: 32px; text-align: center; font-size: 16px; background: #fdfdfe; border: 1px solid #8a939d; border-radius: 3px; color: transparent; }
+  .y-box::after { content: ""; position: absolute; inset: -4px; } /* 欄のすき間も押せる */
   .y-box.on { background: #136b36; border-color: #136b36; color: #fff; }
   .y-side.kumi { padding: 10px 13px; }
   .y-side.kumi .y-bets > div { min-height: 28px; }

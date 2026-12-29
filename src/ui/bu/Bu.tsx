@@ -2,11 +2,12 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { BaCtx, still } from "./ba";
 import type { EName } from "./e";
+import { useOshi } from "../oshi";
 import { faceOf } from "./keiro";
 import { W, type Src } from "./kit";
 import { loadImage, imageOf, type Box, type Kind, type Kinzoku, type Mitame } from "./paint";
 
-export interface Oku { x?: number; y?: number; w?: number; h?: number; className?: string; style?: CSSProperties; children?: ReactNode; onClick?: () => void; disabled?: boolean; label?: string; /** 押せる所を左へ広げる（左の輪の分） */ hidari?: number }
+export interface Oku { x?: number; y?: number; w?: number; h?: number; className?: string; style?: CSSProperties; children?: ReactNode; onClick?: () => void; disabled?: boolean; label?: string; /** 押せる所を左へ広げる（左の輪の分） */ hidari?: number; /** 沈む動きを待たず、離したらすぐ効かせる（続けて速く押す所） */ soku?: boolean }
 
 /** 画面（844×390）の中での場所。動いている途中の大きさは使わない（見本の paint1 と同じ） */
 function measure(e: HTMLElement, root: HTMLElement): Box {
@@ -16,10 +17,10 @@ function measure(e: HTMLElement, root: HTMLElement): Box {
 }
 
 /** すべての部品のもと */
-export function Bu({ b, o = {}, x, y, w, h, className = "", style, children, onClick, disabled, label, hidari }: Oku & { b: Kind; o?: Mitame }) {
+export function Bu({ b, o = {}, x, y, w, h, className = "", style, children, onClick, disabled, label, hidari, soku }: Oku & { b: Kind; o?: Mitame }) {
   const ba = useContext(BaCtx), slot = useRef<HTMLElement>(null), look = JSON.stringify(o), im = o.im;
   if (!ba) throw new Error("部品は Gamen の中で使う");
-  const { fude, root, want } = ba;
+  const { fude, root, want } = ba, oshi = useOshi(() => onClick?.());
   useLayoutEffect(() => {
     const s = slot.current!, e = s.parentElement!;
     if (!fude) { if (im) want(im); return; }
@@ -41,6 +42,7 @@ export function Bu({ b, o = {}, x, y, w, h, className = "", style, children, onC
   const props = { className: `bu b-${b}${x === undefined ? " in" : ""}${onClick ? " osu" : ""} ${className}`, style: place, "aria-label": label };
   const inner = <><i className="bgs" ref={slot} />{children}</>;
   if (!onClick) return <div {...props}>{inner}</div>;
+  if (soku) return <button type="button" {...props} disabled={disabled} {...oshi}>{inner}</button>;
   return <button type="button" {...props} disabled={disabled} onClick={() => { setTimeout(onClick, still() ? 0 : 70); }}>{inner}</button>;
 }
 

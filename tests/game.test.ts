@@ -5,17 +5,18 @@ import { needsAnswer } from "../src/game/stable";
 import { horseView, marketView, recommend, stableView, weekView } from "../src/game/view";
 import type { World } from "../src/game/types";
 import { mine, monthAt } from "../src/game/week";
-import { nextMark } from "../src/ui/bets";
+import { markMenu } from "../src/ui/bets";
 import { POLICIES, playWeek, start } from "../tools/player";
 
 const base = start(7);
 const run = (world: World, weeks: number, play: (typeof POLICIES)[number]) => { for (let i = 0; i < weeks; i++) world = playWeek(world, play); return world; };
 
-it("印のない馬を押すと◎から順に付き、最後は空に戻る", () => {
-  expect(nextMark({}, 0)).toBe("◎");
-  expect(nextMark({ 0: "◎" }, 1)).toBe("○");
-  expect(nextMark({ 0: "◎" }, 0)).toBe("○");
-  expect(nextMark({ 0: "△" }, 0)).toBe("");
+it("印のメニュー：◎○▲△と印なし。◎○▲はほかの馬から移し、△は3頭まで", () => {
+  expect(markMenu({}, 0)).toEqual(["◎", "○", "▲", "△", ""].map(mark => ({ mark })));
+  expect(markMenu({ 0: "◎" }, 1)[0]).toEqual({ mark: "◎", from: 0 });
+  expect(markMenu({ 0: "◎" }, 0)[0]).toEqual({ mark: "◎" });
+  const three = { 0: "△", 1: "△", 2: "△" } as const;
+  expect([markMenu(three, 3)[3], markMenu(three, 2)[3]]).toEqual([{ mark: "△", full: true }, { mark: "△" }]);
 });
 
 describe("週の進行", () => {

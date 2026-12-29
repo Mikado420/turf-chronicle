@@ -7,10 +7,16 @@ import type { EntryView } from "../../game/view";
 import { BET_LABEL, combos, sum } from "../bets";
 import { Aka, Gin, Ita, Kami, Waku } from "../bu";
 import { frame } from "../format";
+import { useOshi } from "../oshi";
 import { askOdds } from "../store";
 import { Amounts, Kumi } from "./YosoMigi";
 
 const TYPES: BetType[] = ["win", "place", "quinella", "wide", "exacta", "trio", "trifecta"];
+
+/** 1着・2着・3着の欄 */
+function Box({ on, disabled, label, press }: { on: boolean; disabled?: boolean; label: string; press: () => void }) {
+  return <button type="button" className={`y-box${on ? " on" : ""}`} disabled={disabled} aria-label={label} aria-pressed={on} {...useOshi(press)}>✓</button>;
+}
 
 interface Props { raceId: string; entries: EntryView[]; table?: OddsTable; marks: Record<number, Mark>; bets: Bet[]; medals: number; limit: number; amount: number; onAmount: (a: number) => void; onAdd: (next: Bet[]) => void }
 
@@ -25,17 +31,21 @@ export function YosoKumi({ raceId, entries, table, marks, bets, medals, limit, a
 
   // 3連単の倍率は、見ている組だけ計算してもらう
   const need = type === "trifecta" && list.length <= limit / 10 ? list.filter(h => table?.trifecta[h.join("-")] === undefined) : [];
-  useEffect(() => { if (need.length) askOdds(raceId, need); }, [need.join(";"), !!table]);
+  useEffect(() => { // 続けて押している間は頼まず、手が止まってからまとめて頼む
+    if (!need.length) return;
+    const id = setTimeout(() => askOdds(raceId, need), 250);
+    return () => clearTimeout(id);
+  }, [need.join(";"), !!table]);
   const odds = (h: number[]) => { const o = table ? oddsOf(table, type, h) : 0; return o > 0 ? o.toFixed(1) : "－"; };
 
-  const toggle = (k: number, i: number) => setLegs(legs.map((l, j) => (j !== k ? l : l.includes(i) ? l.filter(x => x !== i) : [...l, i])));
+  const toggle = (k: number, i: number) => setLegs(now => now.map((l, j) => (j !== k ? l : l.includes(i) ? l.filter(x => x !== i) : [...l, i])));
   const heads = size === 1 ? ["選ぶ"] : ["1着", "2着", "3着"].slice(0, size);
   const rows = [...entries].sort((a, b) => (a.odds?.pop ?? a.n) - (b.odds?.pop ?? b.n));
 
   return (
     <>
       {TYPES.map((t, i) => {
-        const p = { x: 44 + i * 79, y: 52, w: 74, h: 28, className: "y-type", onClick: () => { setType(t); setLegs([[], [], []]); }, children: BET_LABEL[t] };
+        const p = { x: 44 + i * 79, y: 52, w: 74, h: 28, className: "y-type", soku: true, onClick: () => { setType(t); setLegs([[], [], []]); }, children: BET_LABEL[t] };
         return t === type ? <Gin key={t} {...p} /> : <Ita key={t} line={0.8} {...p} />;
       })}
       <Kami x={44} y={90} w={470} h={288}>
@@ -50,7 +60,7 @@ export function YosoKumi({ raceId, entries, table, marks, bets, medals, limit, a
               <span className="boxes">
                 {heads.map((h, k) => {
                   const on = !e.out && legs[k]!.includes(e.n - 1);
-                  return <button type="button" key={h} className={`y-box${on ? " on" : ""}`} disabled={e.out} aria-label={`${e.n}番を${h}に`} aria-pressed={on} onClick={() => toggle(k, e.n - 1)}>✓</button>;
+                  return <Box key={h} on={on} disabled={e.out} label={`${e.n}番を${h}に`} press={() => toggle(k, e.n - 1)} />;
                 })}
               </span>
             </div>
@@ -69,7 +79,7 @@ export function YosoKumi({ raceId, entries, table, marks, bets, medals, limit, a
           <p className={`y-total${over ? " over" : ""}`}>1点 <b>{amount}</b>枚　全部で <strong>{total.toLocaleString()}</strong>枚{over && `（上限${limit.toLocaleString()}）`}</p>
         </div>
       </Kami>
-      <Aka x={526} y={334} w={318} h={44} disabled={!list.length || over} onClick={() => onAdd(next)}>買い目に入れる</Aka>
+      <Aka x={526} y={334} w={318} h={44} soku disabled={!list.length || over} onClick={() => onAdd(next)}>買い目に入れる</Aka>
     </>
   );
 }
