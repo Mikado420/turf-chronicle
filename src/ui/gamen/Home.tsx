@@ -1,7 +1,7 @@
 // 週の準備。愛馬が主役で、右に行き先5つ。馬がいないあいだは、愛馬の代わりに今週の大一番を映す
 import { useMemo, useState } from "react";
 import { coltView } from "../../game/bokujo-view";
-import { ownerAt, slotsOf } from "../../game/owner";
+import { canClose, ownerAt, slotsOf } from "../../game/owner";
 import { yearRecord } from "../../game/record";
 import { marketWeeks, needsAnswer, planned, waiting } from "../../game/stable";
 import type { HorseView, Notice, World } from "../../game/types";
@@ -32,6 +32,7 @@ function planText(world: World, h: HorseView): string {
   if (h.paused) return "今週は出走なし　休止中";
   if (h.restUntil) return "今週は出走なし　休養中";
   const p = planned(world, h.id);
+  if (p && p.week === world.week && !/^(G|Jpn)/.test(p.race.grade)) return `今週は${p.race.name}に出走`; // 先週返事をした条件戦は、今週走る
   return `今週は出走なし　次は${p ? `${weekLabel(world.year, p.week).split(" ")[1]} ${p.race.name}` : "まだ決めていない"}`;
 }
 
@@ -49,9 +50,8 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
   const turn = (d: number) => setAt((at + d + horses.length) % horses.length);
   const colts = coltView(world), room = v.horses.length + colts.filter(c => c.name).length < slotsOf(me);
   const nameless = room ? colts.filter(c => !c.name && c.ready).length : 0; // 枠が空いていなければ、入厩できない
-  const canClose = !!me.colts?.length || Object.values(world.horses).some(h => h.ownerId === me.id); // game.ts の "close" と同じ
   const rows = [
-    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? "まだいない" : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
+    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? (colts.length ? "買った馬の入厩を待っています" : "まだいない") : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
     { to: "boku", name: "牧場", d: "saku", hot: false, no: nameless, off: false, text: nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
     { to: "news", name: "ニュース", d: "news", hot: false, no: v.newsCount, off: !world.news?.length, text: world.news?.at(-1)?.articles[0]?.title ?? v.news },
     { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: false, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
@@ -98,7 +98,7 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
 
       {friends.slice(0, 2).map((f, i) => <Ita key={f.name} x={490 + i * 54} y={358} w={50} h={18} line={0} style={{ justifyContent: "center", fontSize: 12 }}><span className="cut">{f.name}</span></Ita>)}
       {friends.slice(0, 2).map((f, i) => <Wa key={f.name} x={501 + i * 54} y={329} r={28} m={f.ok ? "ok" : undefined} d={f.ok ? "ok" : undefined} />)}
-      <Aka x={604} y={332} w={240} h={44} disabled={!canClose} onClick={() => onGo("junbi")}>準備完了</Aka>
+      <Aka x={604} y={332} w={240} h={44} disabled={!canClose(world, me)} onClick={() => onGo("junbi")}>準備完了</Aka>
     </Gamen>
   );
 }

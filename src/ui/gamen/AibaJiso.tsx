@@ -67,7 +67,7 @@ export function Nittei({ world, horse, draft, keep, go, medals, left }: Ctx & { 
       })}
       {sel && (
         <Ita x={44} y={320} w={524} h={54} line={0} className="adetail">
-          <span className="aline"><b className="f16 t">{sel.race.name}</b><Grade g={sel.race.grade} /><span className="f12">1着 {sel.race.prize1.toLocaleString()}枚　{sel.gap === undefined ? "" : `前走から中${sel.gap}週　`}{sel.hasRight ? "優先出走権あり" : "出られる見込み"}</span></span>
+          <span className="aline"><b className="f16 t">{sel.race.name}</b><Grade g={sel.race.grade} /><span className="f12">1着 {sel.race.prize1.toLocaleString()}枚　{sel.gap == null ? "" : `前走から中${sel.gap}週　`}{sel.hasRight ? "優先出走権あり" : "出られる見込み"}</span></span>
           <span className="f12 g">{sel.warn ? "疲れが残りそうです。ケガに気をつけてください。" : `厩舎から　${sel.text}`}{sel.trial ? `　${sel.trial.top}着以内で${sel.trial.name}の優先出走権` : ""}</span>
         </Ita>
       )}

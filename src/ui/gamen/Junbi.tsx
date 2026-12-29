@@ -1,6 +1,6 @@
 // 準備の週：準備の画面から、予想・愛馬・僕の牧場へ行き来する
 import { useEffect, useState } from "react";
-import { prepSec } from "../../game/owner";
+import { canClose, prepSec } from "../../game/owner";
 import type { World } from "../../game/types";
 import { Kirikae } from "../bu";
 import { dispatch } from "../store";
@@ -19,7 +19,7 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     return () => clearInterval(id);
   }, [deadline]);
   // 時間が来たら締め切る。ただし馬も若駒もいないうちは、買うまで待つ。ほかの画面にいる間は、戻ってから
-  useEffect(() => { if (left === 0 && !start && (world.owners[0]?.colts?.length || Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id))) dispatch({ type: "close" }); }, [left, start]);
+  useEffect(() => { if (left === 0 && !start && world.owners[0] && canClose(world, world.owners[0])) dispatch({ type: "close" }); }, [left, start]);
   const go = (to: Yukisaki, horseId?: string) => {
     if (to === "junbi") dispatch({ type: "close" });
     else if (to === "yoso") setStart({});

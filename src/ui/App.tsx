@@ -45,7 +45,7 @@ export function App() {
 
   useEffect(() => {
     if (import.meta.env.DEV && auto) {
-      void Promise.all([import("./auto"), prepare(CONFIG.koyomi.first)]).then(([{ autoYear }]) => { preview(autoYear(1)); setScreen("game"); });
+      void import("./auto-gamen").then(({ drive }) => drive(() => setScreen("game"))).catch(e => console.error(e));
       return;
     }
     if (!sceneName) { void load(); return; }
@@ -66,7 +66,7 @@ export function App() {
   const turn = world ? `${world.year}-${world.week}-${world.phase}` : "";
   useLayoutEffect(() => { if (loaded && !sceneName && resumed() && world?.owners.length) { tick(); setScreen("game"); } }, [loaded]);
   useEffect(() => {
-    if (!loaded || sceneName) return;
+    if (!loaded || sceneName || auto) return;
     const playing = screen === "game", hold = screen === "owner" || (playing && (world?.phase === "vote" || world?.phase === "race"));
     const fresh = screen === "title" || (playing && world?.phase === "prep");
     updateGate({ safe: fresh, playing, hold });
@@ -82,7 +82,7 @@ export function App() {
   if (portrait) return <div className="portrait">横にしてください</div>;
   if (!loaded) return null;
 
-  const last = world?.log[world.log.length - 1], cm = world && !auto && (!sceneName || cmStart) ? cmLeft(world)[0] : undefined; // 今週まだ見ていないCM
+  const last = world?.log[world.log.length - 1], cm = world && (!sceneName || cmStart) ? cmLeft(world)[0] : undefined; // 今週まだ見ていないCM
   let body;
   if (screen === "owner") body = <Toroku onBack={() => setScreen("title")} onDone={(name, silk) => {
     void prepare(CONFIG.koyomi.first).then(async ok => { // 読めないときは、今の記録を消さない

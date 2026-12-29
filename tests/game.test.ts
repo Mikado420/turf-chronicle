@@ -26,6 +26,11 @@ describe("週の進行", () => {
     expect(o.market.map(x => base.year - x.horse.birthYear)).toEqual([2, 2, 2, 1, 1, 1]);
     expect(() => apply(base, { type: "close" })).toThrow();
   });
+  it("馬がいなくて一番安い馬も買えないときは、止まらずに進める", () => {
+    const poor = structuredClone(base);
+    poor.owners[0]!.medals = 100;
+    expect(apply(poor, { type: "close" }).phase).toBe("vote");
+  });
   for (const play of POLICIES) it(`${play}で52週を最後まで進む`, () => {
     const end = run(base, 52, play);
     expect([end.year, end.week]).toEqual([base.year + 1, 1]);

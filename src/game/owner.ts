@@ -20,6 +20,9 @@ export const free = (o: Owner): number => o.medals - Object.values(o.bets).flat(
 export const waiting = (o: Owner): number => (o.colts?.length ?? 0) + (o.plans?.length ?? 0);
 
 export const mine = (world: World, owner: Owner): Horse[] => Object.values(world.horses).filter(h => h.ownerId === owner.id && !h.retired);
+/** 準備を終えてよいか。最初の1頭を買うまで待つ。ただし、一番安い馬も買えないときは進める（手当が入らず止まるため） */
+export const canClose = (world: World, o: Owner): boolean =>
+  !!o.colts?.length || Object.values(world.horses).some(h => h.ownerId === o.id) || !o.market.some(x => x.price <= free(o));
 
 /** 走らせられる頭数（1〜6）。受け取った賞金の合計で増え、減らない */
 export const slotsOf = (owner: Owner): number => 1 + CONFIG.stable.slotAt.filter(x => owner.earned >= x).length;

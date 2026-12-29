@@ -11,6 +11,7 @@
     "sim": "node tools/quiet.mjs vite-node tools/sim.ts",
     "shot": "node tools/shot.mjs",
     "calc": "node tools/check.mjs",
+    "toshi": "node tools/toshi.mjs",
     "mihon": "node tools/mihon.mjs",
     "tv": "node tools/tvdemo.mjs",
     "web": "node tools/web.mjs"

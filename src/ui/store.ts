@@ -87,6 +87,9 @@ export async function load(): Promise<void> {
   if (world) { order(world); void years(world.year).catch(() => {}); }
 }
 
+/** 今の World（開発中の自動の操作用） */
+export const current = (): World | null => state.world;
+
 /** 仮の進み具合を表示する（開発中の確認用） */
 export function preview(world: World | null): void {
   dry = true;
