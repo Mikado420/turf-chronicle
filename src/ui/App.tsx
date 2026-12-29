@@ -20,6 +20,7 @@ import { Machi, machiText, Obi, Tomari } from "./gamen/Tsunagi";
 import { usedSilks } from "./miru";
 import type { ForecastStart } from "./gamen/Yoso";
 import { useSound } from "./sound/audio";
+import { useTakasa } from "./takasa";
 import { wantNames } from "./sound/names";
 import { check, resumed, updateGate } from "./update";
 
@@ -27,16 +28,6 @@ type Screen = "title" | "owner" | "game";
 const sceneName = import.meta.env.DEV ? new URLSearchParams(location.search).get("scene") : null;
 const auto = import.meta.env.DEV && new URLSearchParams(location.search).get("auto") === "1";
 
-/** 端末の大きさ。844×390 の画面をこの倍率で縮める */
-function useViewport() {
-  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
-  useEffect(() => {
-    const f = () => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", f);
-    return () => window.removeEventListener("resize", f);
-  }, []);
-  return { portrait: size.h > size.w, scale: Math.min(size.w / 844, size.h / 390) };
-}
 
 export function App() {
   const store = useStore(), { world, loaded, error, net } = store;
@@ -47,7 +38,7 @@ export function App() {
   const [cmStart, setCmStart] = useState<CmStart>();
   const [settings, setSettings] = useState<boolean | "hikitsugi">(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const { portrait, scale } = useViewport();
+  const { portrait, scale, tall, pad } = useTakasa();
 
   useEffect(() => {
     if (import.meta.env.DEV && auto) {
@@ -109,8 +100,8 @@ export function App() {
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;
   else body = <Result world={world} start={resultStart} />;
   return (
-    <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
-      {body}
+    <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})`, height: tall }}>
+      <div className="naka" style={{ top: pad }}>{body}</div>
       {net && screen === "game" && net.line !== "taken" && net.line !== "shut" && <Obi net={net} />}
       {error && <div className="err">{error}</div>}
     </div>

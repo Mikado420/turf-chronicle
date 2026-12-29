@@ -3,6 +3,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { BaCtx, NagareCtx, still, type Ba } from "./ba";
 import { Ita } from "./Bu";
 import { Nokori, useFuda } from "./Nokori";
+import { useTakasa } from "../takasa";
 import { H, W, canvas, pen, type Src } from "./kit";
 import { Fude, loadImage } from "./paint";
 import "../bu.css";
@@ -55,11 +56,13 @@ export interface GamenProps {
   /** 表が多い画面は背景を暗くする */ kurai?: boolean;
   /** 左上の帯：画面の名前と、小さな説明 */ title?: string; sub?: ReactNode; titleW?: number; onBack?: () => void;
   /** 右上の帯：手持ちの枚数と、残りの秒 */ medals?: number; left?: number;
+  /** 縦も端まで使う（中身は、上の端を0として置く） */ full?: boolean;
   children: ReactNode;
 }
 interface Paper { fude: Fude; bg: string; back: CSSProperties }
 
-export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medals, left, children }: GamenProps) {
+export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medals, left, full, children }: GamenProps) {
+  const { tall, pad } = useTakasa();
   const root = useRef<HTMLDivElement>(null), wants = useRef(new Set<string>()), K = useFine();
   const [paper, setPaper] = useState<Paper | null>(null), flow = useContext(NagareCtx), press = useMemo(dent, []);
   const cut = kiri?.join(","), fuda = useFuda(left);
@@ -71,12 +74,13 @@ export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medal
       if (!live) return;
       const back = canvas(W, H), [x, y, w, h] = kiri ?? [0, 0, im?.naturalWidth ?? W, im?.naturalHeight ?? H], c = pen(back);
       c.imageSmoothingQuality = "high";
-      if (im) c.drawImage(im, x, y, w, h, 0, 0, W, H);
-      const zx = W / w, zy = H / h;
-      setPaper({ fude: new Fude(back, K), bg: bg + (cut ?? ""), back: im ? { backgroundImage: `url(${bg})`, backgroundSize: `${im.naturalWidth * zx}px ${im.naturalHeight * zy}px`, backgroundPosition: `${-x * zx}px ${-y * zy}px` } : {} });
+      const k = tall / H, dx = W * (1 - k) / 2; // 縦に長い画面では、絵を同じ割合で広げて、上下の空きまでうめる
+      if (im) c.drawImage(im, x, y, w, h, dx, -pad, W * k, H * k);
+      const zx = W * k / w, zy = H * k / h;
+      setPaper({ fude: new Fude(back, K), bg: bg + (cut ?? ""), back: im ? { backgroundImage: `url(${bg})`, backgroundSize: `${im.naturalWidth * zx}px ${im.naturalHeight * zy}px`, backgroundPosition: `${-x * zx + dx}px ${-y * zy}px` } : {} });
     });
     return () => { live = false; };
-  }, [bg, cut, K]);
+  }, [bg, cut, K, tall]);
   const fude = paper?.fude ?? null;
   useLayoutEffect(() => () => fude?.drop(), [fude]);
 
@@ -107,7 +111,7 @@ export function Gamen({ bg, kiri, kurai, title, sub, titleW = 230, onBack, medal
   const ba = useMemo<Ba>(() => ({ fude, root, want: im => { wants.current.add(im); } }), [fude]);
   return (
     <BaCtx value={ba}>
-      <div ref={root} className={`sc${kurai ? " k" : ""}`} style={{ visibility: shown ? undefined : "hidden", ...(flow.leaving && { pointerEvents: "none", zIndex: 0 }) }} {...press}>
+      <div ref={root} className={`sc${kurai ? " k" : ""}`} style={{ ...(full ? { top: -pad, height: tall } : { "--pad": `${-pad}px` }), visibility: shown ? undefined : "hidden", ...(flow.leaving && { pointerEvents: "none", zIndex: 0 }) } as CSSProperties} {...press}>
         <div className="bgi" style={paper?.back} />
         {title !== undefined && <Ita x={0} y={14} w={titleW} h={36} cut={14} style={{ paddingLeft: 44 }} onClick={onBack} label={onBack && `${title}から戻る`}>{onBack && <i className="bk" />}<b className="f20 t">{title}</b><span className="f12 g" style={{ marginLeft: 12 }}>{sub}</span></Ita>}
         {medals !== undefined && <Ita x={fuda ? 484 : 534} y={14} w={fuda ? 360 : 310} h={30} style={{ padding: "0 44px 0 18px" }}><span className="f12 g">手持ち</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{medals.toLocaleString("en-US")}</b><span className="f12" style={{ marginLeft: 3 }}>枚</span>{left !== undefined && left < Infinity && <Nokori left={left} />}</Ita>}

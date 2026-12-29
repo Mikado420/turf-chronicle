@@ -24,7 +24,7 @@ export interface Race { id: string; name: string; grade: string; week: number; l
 export type Note = "late" | "boxed" | "bump" | "hampered" | "shoe" | "bleed" | "fib" | "demoted";
 export interface RunRecord extends RunMore { raceId: string; name: string; grade: string; year: number; week: number; surface: Surface; distance: number; place: number | null; status: "ok" | "stop" | "fall" | "exclude" | "scratch"; margin: number; corners: number[]; last3f: number; last3fRank: number; note?: Note; jockey?: string }
 /** 画面に見える、くわしいこと（異名と特性の条件に使う）。course 競馬場、going 0良〜3不良、field 頭数、waku 枠、beat 勝ったときの2着との差（秒）、winner 勝った馬、over 重賞で負かした馬、top 3着以内にいっしょに入った馬 */
-export interface RunMore { course?: string; going?: number; field?: number; pop?: number; odds?: number; waku?: number; body?: number; beat?: number; notes?: Note[]; tie?: boolean; record?: boolean; oonige?: boolean; top?: string[]; winner?: string; over?: string[]; stars?: boolean; fav?: boolean; triple?: boolean; passed?: boolean }
+export interface RunMore { course?: string; going?: number; field?: number; pop?: number; odds?: number; waku?: number; body?: number; beat?: number; notes?: Note[]; tie?: boolean; record?: boolean; oonige?: boolean; top?: string[]; winner?: string; /** 勝った馬の名前（画面に渡すときだけ付ける） */ won?: string; over?: string[]; stars?: boolean; fav?: boolean; triple?: boolean; passed?: boolean }
 export interface Horse {
   id: string; name: string; kind: "player" | "legend" | "fictional"; ownerId?: string; sex: Sex;
   birthYear: number;              // 年齢 = 今の年 - birthYear

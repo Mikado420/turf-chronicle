@@ -36,7 +36,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const mine = !!h.ownerId && world.owners[no]?.id === h.ownerId;
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
-    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
   };
   if (!full && !mine) return view;
   const s = statsNow(h, ...clockOf(world, h));

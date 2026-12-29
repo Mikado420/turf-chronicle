@@ -1,44 +1,53 @@
-// 右の白い紙：選んだ馬の近5走、買い目、取消の知らせ
+// 右の表：選んだ馬の成績表、買い目、取消の知らせ
 import { useState } from "react";
 import { CONFIG } from "../../config";
-import type { Bet, Note } from "../../core/types";
+import type { Bet, Note, RunRecord } from "../../core/types";
 import type { Mark } from "../../game/types";
 import type { EntryView } from "../../game/view";
 import { BET_LABEL, comboText, markBets, sum } from "../bets";
-import { Aka, Kami, Shashin, Waku } from "../bu";
-import { frame, surfaceLabel } from "../format";
+import { surfaceLabel } from "../format";
 import { placeText, runsOf } from "../HorseTable";
+import { Ban, iroOf, kakuOf } from "./YosoHyou";
 
-const TAG: Record<Note, string> = { late: "出遅れ", boxed: "前が詰まる", bump: "接触", hampered: "不利", shoe: "落鉄", bleed: "鼻出血", fib: "心房細動", demoted: "降着" };
+const TAG: Record<Note, string> = { late: "出遅れ", boxed: "前が詰まる", bump: "接触", hampered: "不利", shoe: "落鉄", bleed: "鼻出血", fib: "心房細動", demoted: "降着" }, MIJIKA: Partial<Record<Note, string>> = { late: "出遅", boxed: "詰まり", bleed: "鼻血", fib: "心房" }; // MIJIKA=狭い所での短い言い方
 
-export function Sengo({ entry: e, size, onKaime }: { entry: EntryView; size: number; onKaime: () => void }) {
-  const h = e.horse, runs = runsOf(h).slice(-5).reverse();
+const BABA = ["良", "稍", "重", "不"];
+/** 着差。勝ったときは2着につけた差 */
+const sa = (r: RunRecord) => (!r.place ? (r.status === "ok" ? "－" : "中止") : r.place === 1 ? (r.beat ? `+${r.beat.toFixed(1)}` : "1着") : r.margin.toFixed(1));
+
+interface SeisekiProps { entry: EntryView; size: number; /** 広げた形（勝った馬と頭数も出す） */ full: boolean; /** 狭い右側で、競馬場の名前まで入るか */ wide: boolean; onFull: () => void; /** 今日と近い距離か。目印を消しているときは渡さない */ near?: (r: RunRecord) => boolean }
+/** 選んだ馬の成績表。新しい順に縦に並べる */
+export function Seiseki({ entry: e, size, full, wide, onFull, near }: SeisekiProps) {
+  const h = e.horse, runs = runsOf(h).slice().reverse();
   return (
-    <>
-      <Kami x={602} y={54} w={198} h={268}>
-        <div className="y-side">
-          <div className="y-who"><Waku waku={frame(e.n, size)} n={e.n} s={24} z={18} /><em>{h.name}</em></div>
-          <div className="y-prof">
-            <Shashin keiro={h.coatName} w={52} h={52} />
-            <p>{h.sex}{h.age}　{h.style}　{e.jockey}<br />馬体重 {h.body}kg（{h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff}）<br /><i>{e.hint?.text}</i></p>
-          </div>
-          {!runs.length && <div className="y-past">まだ走っていません</div>}
-          {runs.map(r => (
-            <div key={`${r.year}-${r.week}`} className="y-past">
-              <u className={r.place && r.place <= 3 ? `p${r.place}` : ""}>{placeText(r)}</u>
-              <div>
-                <p><s>{r.name}</s><span>{r.status !== "ok" ? "中止" : r.place === 1 ? "1着" : `${r.margin.toFixed(1)}秒差`}</span></p>
-                <p><small>{surfaceLabel(r.surface)}{r.distance}{r.note && <i>{TAG[r.note]}</i>}</small><small>{r.corners.join("-")}</small><b>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "-"}</b></p>
-              </div>
-            </div>
-          ))}
-          {h.title && <div className="y-more">{h.title}</div>}
-          {e.rider && <div className="y-more">騎手の腕前{e.rider.arm}・{e.rider.item}{e.rider.rank}</div>}
-          {e.sub && <div className="y-more">{e.sub}</div>}
+    <div className={`y-seiseki${full ? " full" : wide ? "" : " semai"}`}>
+      <div className="y-who">
+        <Ban n={e.n} size={size} />
+        <div>
+          <p><em>{h.name}</em>{h.sex}{h.age}　{h.style}　<span>{e.jockey ?? "－"}</span></p>
+          <p>{runs.length}戦{runs.filter(r => r.place === 1).length}勝　{h.body}kg({h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff})　<i>{e.hint?.text ? `パドック：${e.hint.text}` : ""}</i>{full && e.rider && <span>　騎手の腕前{e.rider.arm}・{e.rider.item}{e.rider.rank}</span>}{full && h.title && <span>　{h.title}</span>}{full && e.sub && <span>　{e.sub}</span>}</p>
         </div>
-      </Kami>
-      <Aka x={602} y={334} w={242} h={44} onClick={onKaime}>買い目を選ぶ</Aka>
-    </>
+        <button type="button" onClick={onFull}>{full ? "戻す" : "広げる"}</button>
+      </div>
+      <div className="y-sh y-sg"><span>着</span><span className="l">レース</span><span className="l">コース</span><span>着差</span><span>人気</span>{full && <><span>頭数</span><span className="l">勝った馬</span></>}<span>通過順</span><span>上がり</span></div>
+      <div className="y-srows" key={h.id}>
+        {!runs.length && <p className="y-none">まだ走っていません</p>}
+        {runs.map((r, i) => {
+          const [t, c] = kakuOf(r);
+          return (
+            <div key={i} className={`y-sr y-sg ${iroOf(r)}${near?.(r) ? " near" : ""}`}>
+              <b>{placeText(r)}</b>
+              <span className="l re"><i style={{ background: c }}>{t}</i><s>{r.name}</s>{r.note && <u>{(!full && MIJIKA[r.note]) || TAG[r.note]}</u>}</span>
+              <span className="l">{(full || wide) && r.course ? `${r.course} ` : ""}<i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}{r.going !== undefined ? ` ${BABA[r.going]}` : ""}</span>
+              <span className="n">{sa(r)}</span><span className="n">{r.pop ?? "－"}</span>
+              {full && <><span className="n">{r.field ?? "－"}</span><span className="l ka">{r.won ?? "－"}</span></>}
+              <span className="n">{r.corners.slice(-4).join("-") || "－"}</span>
+              <span className={`n${r.last3fRank === 1 ? " haya" : ""}`}>{r.status === "ok" && r.last3f ? r.last3f.toFixed(1) : "－"}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -62,7 +71,7 @@ export const Amounts = ({ amount, onAmount }: { amount: number; onAmount: (a: nu
 };
 
 export const Kumi = ({ bet, size }: { bet: Pick<Bet, "type" | "horses">; size: number }) => (
-  <span className="y-kumi">{bet.horses.map((h, k) => <span key={h}>{k > 0 && <i>{bet.type === "exacta" || bet.type === "trifecta" ? "›" : "-"}</i>}<Waku waku={frame(h + 1, size)} n={h + 1} s={22} z={16} /></span>)}</span>
+  <span className="y-kumi">{bet.horses.map((h, k) => <span key={h}>{k > 0 && <i>{bet.type === "exacta" || bet.type === "trifecta" ? "›" : "-"}</i>}<Ban n={h + 1} size={size} /></span>)}</span>
 );
 
 interface KaimeProps { entries: EntryView[]; marks: Record<number, Mark>; bets: Bet[]; medals: number; limit: number; amount: number; onAmount: (a: number) => void; onBets: (b: Bet[]) => void; onKumi: () => void; onDone: () => void }
@@ -72,25 +81,21 @@ export function Kaime({ entries, marks, bets, medals, limit, amount, onAmount, o
   const next = markBets(marks, amount, out), over = sum(next) > limit;
   return (
     <>
-      <Kami x={602} y={54} w={198} h={268}>
-        <div className="y-side flex">
-          <div className="y-kh"><em>買い目</em><span>手持ち <b>{medals.toLocaleString()}</b></span></div>
-          <button type="button" className="y-tile" disabled={!next.length || over} onClick={() => onBets(next)}>印どおりに買う</button>
-          <Amounts amount={amount} onAmount={onAmount} />
-          <div className="y-bets">
-            {bets.map(b => (
-              <div key={b.type + b.horses.join()}>
-                <span>{BET_LABEL[b.type]}</span><Kumi bet={b} size={entries.length} /><em><b>{b.amount}</b>枚</em>
-                <button type="button" aria-label="取り消す" onClick={() => onBets(bets.filter(x => x !== b))}>×</button>
-              </div>
-            ))}
-            {!bets.length && <p>{next.length ? (over ? `上限 ${limit.toLocaleString()}枚を超えます` : "まだ買っていません") : "◎を付けると印どおりに買えます"}</p>}
-          </div>
-          <p className="y-lim">上限 {limit.toLocaleString()}枚</p>
-          <button type="button" className="y-tile sub" disabled={limit < CONFIG.medal.minBet} onClick={onKumi}>組み合わせを選ぶ</button>
+      <div className="y-side">
+        <div className="y-kh"><em>買い目</em><span>手持ち <b>{medals.toLocaleString()}</b>　上限 <b>{limit.toLocaleString()}</b></span></div>
+        <Amounts amount={amount} onAmount={onAmount} />
+        <button type="button" className="y-tile" disabled={!next.length || over} onClick={() => onBets(next)}>印どおりに買う{next.length > 0 && !over && `（${next.length}点・${sum(next).toLocaleString()}枚）`}</button>
+        <div className="y-bets">
+          {bets.map(b => (
+            <div key={b.type + b.horses.join()}>
+              <span>{BET_LABEL[b.type]}</span><Kumi bet={b} size={entries.length} /><em><b>{b.amount}</b>枚</em>
+              <button type="button" aria-label="取り消す" onClick={() => onBets(bets.filter(x => x !== b))}>×</button>
+            </div>
+          ))}
+          {!bets.length && <p>{next.length ? (over ? `上限 ${limit.toLocaleString()}枚を超えます` : "まだ買っていません") : "◎を付けると印どおりに買えます"}</p>}
         </div>
-      </Kami>
-      <Aka x={602} y={334} w={242} h={44} onClick={onDone}><span className="y-go"><b>{sum(bets).toLocaleString()}</b>枚で決める</span></Aka>
+      </div>
+      <div className="y-foot"><button type="button" className="gin" disabled={limit < CONFIG.medal.minBet} onClick={onKumi}>組み合わせを選ぶ</button><button type="button" className="aka" onClick={onDone}><b>{sum(bets).toLocaleString()}</b>枚で決める</button></div>
     </>
   );
 }
@@ -103,8 +108,7 @@ export function Torikeshi({ entries, bets, returned, onClose }: { entries: Entry
   );
   return (
     <>
-      <Kami x={602} y={54} w={198} h={268}>
-        <div className="y-side flex">
+        <div className="y-side">
           <div className="y-note">
             <b>出走取消</b>
             {entries.filter(e => e.out).map(e => <em key={e.n}>{e.n}番 {e.horse.name}</em>)}
@@ -113,8 +117,7 @@ export function Torikeshi({ entries, bets, returned, onClose }: { entries: Entry
           <div className="y-bets">{returned.map(b => row(b, true))}{bets.map(b => row(b, false))}</div>
           <p className="y-lim">合計 {sum(bets).toLocaleString()}枚</p>
         </div>
-      </Kami>
-      <Aka x={602} y={334} w={242} h={44} onClick={onClose}>買い目に戻る</Aka>
+      <div className="y-foot"><button type="button" className="aka" onClick={onClose}>買い目に戻る</button></div>
     </>
   );
 }

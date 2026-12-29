@@ -14,8 +14,7 @@ export const jirushiOf = (view: RaceView, r: Replay): Jirushi[] => view.entries.
 
 const IRO: Record<string, string> = { "◎": "#ff5a4a", "○": "#5fb2ff", "▲": "#ffd34d", "△": "#dfe5ea" };
 /** 印の形。字の書体で大きさが変わらないよう、線で描く */
-export function Katachi({ m, s }: { m: Mark; s: number }) {
-  const c = IRO[m];
+export function Katachi({ m, s, c = IRO[m] }: { m: Mark; s: number; c?: string }) {
   return <svg width={s} height={s} viewBox="0 0 20 20" fill="none" stroke={c} strokeWidth="2.6">{m === "▲" || m === "△" ? <path d="M10 3L18 17H2Z" fill={m === "▲" ? c : "none"} strokeLinejoin="round" /> : <circle cx="10" cy="10" r="7.6" />}{m === "◎" && <circle cx="10" cy="10" r="3.4" fill={c} stroke="none" />}</svg>;
 }
 const Ban = ({ j }: { j: Jirushi }) => <b className="ban" style={{ background: WAKU[j.waku], color: [1, 5, 8].includes(j.waku) ? "#111" : "#fff" }}>{j.no}</b>;

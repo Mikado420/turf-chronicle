@@ -1,24 +1,41 @@
-// 左の白い紙：出馬表。18頭でも縦に動かして見る
+// 左の表：出馬表。18頭でも縦に動かして見る。近走は着順と格だけ（中身は右の成績表）
 import { useState } from "react";
-import type { Race } from "../../core/types";
+import type { RunRecord } from "../../core/types";
 import type { Mark } from "../../game/types";
 import type { EntryView } from "../../game/view";
-import { Fuda, Kami, Waku } from "../bu";
+import { WAKU } from "../bu/kit";
+import { kakuText } from "../bu";
 import { markMenu } from "../bets";
 import { useOshi } from "../oshi";
-import { GOING, directionLabel, frame, surfaceLabel } from "../format";
+import { frame } from "../format";
 import { placeText, runsOf } from "../HorseTable";
+import { Katachi } from "../Shirushi";
 
-interface Props { race: Race; going: number; entries: EntryView[]; only: boolean; onOnly: () => void; shown: number; onPick: (n: number) => void; marks: Record<number, Mark>; onMark: (n: number, mark: Mark) => void }
+const HEAD = 24, ROW = 44, MENU = 24 + 5 * 40 + 10; // 見出し・1頭の行・メニューの高さ
+const YOBI: Record<Mark, string> = { "◎": "本命", "○": "対抗", "▲": "単穴", "△": "連下", "": "印なし" }, AKA = "#c01820";
+/** 印の絵。見た目の大きさがそろうよう、丸は少し小さく描く */
+export const Ji = ({ m, s = 24, c = AKA }: { m: Mark; s?: number; c?: string }) => (m ? <Katachi m={m} s={m === "▲" || m === "△" ? s : s * 0.92} c={c} /> : <>–</>);
 
-const PAPER = 54, ROW = 39, HIGH = 324, MENU = 24 + 5 * 40 + 10; // 紙の上の端・1頭の行・紙・メニューの高さ
-const YOBI: Record<Mark, string> = { "◎": "本命", "○": "対抗", "▲": "単穴", "△": "連下", "": "印なし" };
-
-function Shirushi({ e, open, press }: { e: EntryView; open: boolean; press: (el: HTMLElement) => void }) {
-  return <button type="button" className={`y-mark${e.mark ? " on" : ""}${e.mark === "○" ? " maru" : ""}${open ? " open" : ""}`} aria-label={`${e.n}番の印`} aria-expanded={open} aria-haspopup="menu" disabled={e.out} {...useOshi(ev => press(ev.currentTarget))}>{e.mark || "–"}</button>;
+/** 枠の色の札 */
+export function Ban({ n, size, className = "" }: { n: number; size: number; className?: string }) {
+  const k = frame(n, size);
+  return <span className={`y-ban ${className}`} style={{ background: WAKU[k], color: [1, 5, 8].includes(k) ? "#14181d" : "#fff" }}>{n}</span>;
 }
+/** 脚質。左から 逃げ・先行・差し・追込。間の脚質は2つに付く */
+const ASHI: Record<string, number[]> = { 大逃げ: [0], 逃げ: [0], 自在先行: [1, 2], 先行: [1], 自在: [1, 2], 自在差し: [1, 2], 差し: [2], 追込: [3] };
+export const Ashi = ({ style }: { style: string }) => <span className="y-ashi" aria-hidden>{[0, 1, 2, 3].map(i => <u key={i}>{ASHI[style]?.includes(i) && <svg width="8" height="9" viewBox="0 0 8 9"><path d="M7.5 0V9L.5 4.5Z" fill="#1b222a" /></svg>}</u>)}</span>;
+
+const IRO: Record<string, string> = { "1": "#1d45ad", "2": "#b51d25", "3": "#156a30" }, JOKEN: Record<string, string> = { c1: "1勝", c2: "2勝", c3: "3勝" };
+/** レースの格。GⅠ青・GⅡ赤・GⅢ緑、ほかは灰色 */
+export function kakuOf(r: Pick<RunRecord, "grade" | "name">): [string, string] {
+  const g = /^(?:G|Jpn)([123])$/.exec(r.grade)?.[1];
+  return g ? [kakuText(r.grade), IRO[g]!] : [/新馬/.test(r.name) ? "新馬" : /未勝利/.test(r.name) ? "未勝" : JOKEN[r.grade] ?? /^([123])勝/.exec(r.name)?.[0] ?? "OP", "#69737e"];
+}
+/** 1〜3着は色、大きく負けた走りは薄い字 */
+export const iroOf = (r: RunRecord) => (r.place && r.place <= 3 ? `p${r.place}` : !r.place || (r.place > 5 && r.margin > 0.5) ? "lo" : "");
+
 function Erabu({ mark, on, note, full, press }: { mark: Mark; on: boolean; note?: string; full?: boolean; press: () => void }) {
-  return <button type="button" role="menuitemradio" data-oto="shirushi" aria-checked={on} className={on ? "on" : ""} disabled={full} {...useOshi(press)}><b className={mark === "○" ? "maru" : ""}>{mark || "–"}</b><span>{YOBI[mark]}{note && <small>{note}</small>}</span></button>;
+  return <button type="button" role="menuitemradio" data-oto="shirushi" aria-checked={on} className={on ? "on" : ""} disabled={full} {...useOshi(press)}><b><Ji m={mark} s={21} /></b><span>{YOBI[mark]}{note && <small>{note}</small>}</span></button>;
 }
 /** 印のメニュー。押した印の横に縦に出る。外を押すと閉じる */
 function Menu({ n, name, top, marks, onMark, close }: { n: number; name: string; top: number; marks: Record<number, Mark>; onMark: (n: number, mark: Mark) => void; close: () => void }) {
@@ -32,51 +49,35 @@ function Menu({ n, name, top, marks, onMark, close }: { n: number; name: string;
     </>
   );
 }
+function MarkBtn({ e, open, press }: { e: EntryView; open: boolean; press: (el: HTMLElement) => void }) {
+  return <button type="button" className={`y-mark${open ? " open" : ""}`} aria-label={`${e.n}番の印`} aria-expanded={open} aria-haspopup="menu" disabled={e.out} {...useOshi(ev => press(ev.currentTarget))}><Ji m={e.mark} c={open ? "#fff" : undefined} /></button>;
+}
 
-export function YosoHyou({ race, going, entries, only, onOnly, shown, onPick, marks, onMark }: Props) {
+interface Props { rows: EntryView[]; size: number; high: number; ninki: boolean; onNinki: () => void; shown: number; onPick: (n: number) => void; marks: Record<number, Mark>; onMark: (n: number, mark: Mark) => void }
+export function YosoHyou({ rows, size, high, ninki, onNinki, shown, onPick, marks, onMark }: Props) {
   const [menu, setMenu] = useState<{ n: number; top: number } | null>(null);
-  const marked = entries.filter(e => e.mark);
-  const rows = only && marked.length ? marked : entries;
   return (
     <>
-    <Kami x={44} y={PAPER} w={548} h={HIGH}>
-      <div className="y-head">
-        <em>{race.name}</em><Fuda grade={race.grade} />
-        <span>{race.course}　<b className={race.surface}>{surfaceLabel(race.surface)}</b>{race.distance}m（{directionLabel(race.direction)}）　{entries.length}頭　{GOING[going]}</span>
-        <button type="button" className={`y-only${only && marked.length ? " on" : ""}`} disabled={!marked.length} aria-pressed={only} onClick={onOnly}>印の馬だけ</button>
-      </div>
-      <div className="y-th"><span>枠</span><span>印</span><span className="l">馬名</span><span>騎手</span><span className="run">近3走（左が前走）</span><span>単勝</span></div>
+      <div className="y-th hyou"><span>枠</span><span>印</span><span className="l">馬名・脚質</span><button type="button" aria-pressed={ninki} onClick={onNinki}>{ninki ? "人気順▼" : "単勝"}</button><span>前走</span><span>2走</span><span>3走</span></div>
       <div className="y-rows">
         {rows.map(e => {
           const h = e.horse, i = e.n - 1, runs = runsOf(h).slice(-3).reverse();
           return (
-            <div key={e.n} className={`y-row${e.mark === "◎" ? " hon" : ""}${e.out ? " out" : ""}${e.n === shown ? " sel" : ""}`}>
-              <span><Waku waku={frame(e.n, entries.length)} n={e.n} s={26} z={20} style={{ height: 34 }} /></span>
-              <Shirushi e={e} open={menu?.n === i} press={el => { // 行の真ん中に合わせ、紙からはみ出さない高さに出す
-                const at = el.offsetTop - el.closest(".y-rows")!.scrollTop + ROW / 2 - MENU / 2; setMenu({ n: i, top: PAPER + Math.min(HIGH - MENU - 4, Math.max(4, at)) });
+            <div key={e.n} className={`y-row${e.out ? " out" : ""}${e.n === shown ? " sel" : ""}`}>
+              <Ban n={e.n} size={size} />
+              <MarkBtn e={e} open={menu?.n === i} press={el => { // 行の真ん中に合わせ、画面からはみ出さない高さに出す
+                const at = HEAD + el.offsetTop - el.closest(".y-rows")!.scrollTop + ROW / 2 - MENU / 2; setMenu({ n: i, top: Math.min(high - MENU - 4, Math.max(4, at)) });
               }} />
-              <button type="button" className="y-name" onClick={() => onPick(i)}>
-                <b className={h.mine ? "mine" : ""}>{h.name}</b>
-                <small>{h.sex}{h.age} {h.style} {e.out ? <i>出走取消</i> : <i>{e.hint?.text}</i>}</small>
+              <button type="button" className="y-uma" aria-pressed={e.n === shown} onClick={() => onPick(i)}>
+                <span className="y-name"><b className={`${h.mine ? "mine" : ""}${h.name.length > 8 ? " nagai" : ""}`}>{h.name}</b><small><Ashi style={h.style} />{e.out ? <i>出走取消</i> : h.style}</small></span>
+                <span className="y-odds">{e.out ? <small>取消</small> : e.odds && <><b className={e.odds.win < 10 ? "low" : ""}>{e.odds.win.toFixed(1)}</b><small>{e.odds.pop}人気</small></>}</span>
+                {[0, 1, 2].map(k => { const r = runs[k], g = r && kakuOf(r); return <span key={k} className={`y-run ${r ? iroOf(r) : ""}`}>{r && <><b>{placeText(r)}</b><i style={{ background: g![1] }}>{g![0]}</i></>}</span>; })}
               </button>
-              <span className="y-jk">{e.jockey ?? "－"}</span>
-              {[0, 1, 2].map(k => {
-                const r = runs[k];
-                return (
-                  <span key={k} className="y-run">
-                    {r && <><u className={r.place && r.place <= 3 ? `p${r.place}` : ""}>{placeText(r)}</u><span><s>{r.name.replace("クラス", "").slice(0, 4)}</s><small><i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}</small></span></>}
-                  </span>
-                );
-              })}
-              <span className="y-odds">
-                {e.out ? <small>取消</small> : e.odds && <><b className={e.odds.win < 10 ? "low" : ""}>{e.odds.win.toFixed(1)}</b><small>{e.odds.pop}人気</small></>}
-              </span>
             </div>
           );
         })}
       </div>
-    </Kami>
-    {menu && <Menu {...menu} name={entries[menu.n]!.horse.name} marks={marks} onMark={onMark} close={() => setMenu(null)} />}
+      {menu && <Menu {...menu} name={rows.find(e => e.n === menu.n + 1)?.horse.name ?? ""} marks={marks} onMark={onMark} close={() => setMenu(null)} />}
     </>
   );
 }

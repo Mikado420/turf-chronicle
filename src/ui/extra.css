@@ -3,6 +3,8 @@
 html, body { overflow: hidden; background: #000; }
 body { font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; }
 .stage { position: fixed; left: 50%; top: 50%; width: 844px; height: 390px; overflow: hidden; }
+/* 844×390の画面。縦に余る端末では真ん中に置き、上下は背景の絵だけを伸ばす（Gamen）。予想の画面は、縦も端まで使う */
+.naka { position: absolute; left: 0; width: 844px; height: 390px; }
 .portrait { position: fixed; inset: 0; display: grid; place-items: center; background: #13244c; color: #fff; font-size: 20px; font-weight: 700; }
 :where(.stage button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .stage button:disabled { opacity: .45; cursor: default; }
