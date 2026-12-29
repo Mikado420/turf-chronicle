@@ -8,6 +8,7 @@ declare namespace Cf {
     acceptWebSocket(ws: Socket): void;
     getWebSockets(): Socket[];
     setWebSocketAutoResponse(pair: unknown): void;
+    getWebSocketAutoResponseTimestamp(ws: Socket): Date | null;
     waitUntil(p: Promise<unknown>): void;
   }
   interface Fetcher { fetch(req: Request | string, init?: RequestInit): Promise<Response> }

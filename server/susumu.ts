@@ -39,9 +39,13 @@ function limit(world: World, on: number[]): number {
   }
 }
 
-/** 人数が2人以上になったら締め切りを置く。1人に戻ったら使わず、また2人になったら残り（少なくとも30秒）から */
-export function setLimit({ world, meta: { stage } }: Saved, on: number[], now: number): void {
-  const many = on.length > 1 && !world.closing;
+/** さわらずに見ているだけでも、この段階で1度はさわったか、押し終えた人の画面が開いているか */
+const watching = (stage: Stage, here: Here): boolean => [...here].some(([no, seen]) => seen > stage.since || stage.done.includes(no));
+/** 人数が2人以上になったら締め切りを置く。2人以上いた週は、ほかの人が眠ったり切れたりして1人になっても、次の準備まで締め切りを使い続ける（0になったら進む）。
+ *  だれも見ていない間だけ止め、戻ったら残り（少なくとも30秒）から */
+export function setLimit({ world, meta: { stage } }: Saved, here: Here, on: number[], now: number): void {
+  const many = !world.closing && (on.length > 1 || (on.length === 1 && !!stage.team) || (stage.until !== undefined && watching(stage, here)));
+  if (on.length > 1) stage.team = true;
   if (many && !stage.many) stage.until = stage.until === undefined ? now + limit(world, on) * 1000 : Math.max(stage.until, now + S.back * 1000);
   if (many) stage.many = true; else delete stage.many;
 }
@@ -49,9 +53,10 @@ export function setLimit({ world, meta: { stage } }: Saved, on: number[], now: n
 /** 見る物が無いので、すぐ次へ進む段階か */
 const empty = (world: World): boolean => (world.phase === "vote" && !world.races.length) || (world.phase === "race" && world.races.every(w => (w.watch ?? "skip") === "skip"));
 
-/** 次の段階へ進んでよいか。だれも参加していなければ止まる */
+/** 次の段階へ進んでよいか。だれも見ていなければ止まる */
 export function ready({ world, meta: { stage } }: Saved, on: number[], now: number): boolean {
-  if (!on.length || world.closing) return false;
+  if (world.closing) return false;
+  if (!on.length) return !!stage.many && now >= stage.until!; // 見ているだけの人がいて、時間が来た
   return empty(world) || on.every(no => stage.done.includes(no)) || (!!stage.many && now >= stage.until!);
 }
 

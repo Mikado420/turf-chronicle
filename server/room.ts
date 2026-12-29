@@ -257,13 +257,14 @@ export class Room {
     });
   }
   private work(now: number): void {
+    this.seki.sweep(now);
     const { meta } = this.now, on = this.on(now);
-    setLimit(this.now, on, now);
+    setLimit(this.now, this.seki.here(), on, now);
     const next = step(this.now, this.seki.here(), on, now);
     if (next) {
       this.now.world = next;
       if (stageKey(next) !== meta.stage.at) {
-        meta.stage = newStage(next, now);
+        meta.stage = { ...newStage(next, now), ...(meta.stage.team && phaseOf(next) !== "prep" && { team: true }) };
         if (phaseOf(next) !== "result") this.tapes.clear(); // 結果の画面でも、もう一度見られる
         this.shareAt = now;
       } else if (!next.closing) this.shareAt ??= now + S.share * 1000;
@@ -277,9 +278,9 @@ export class Room {
   private plan(now: number): void {
     if (!this.loaded) return this.deps.wake(this.fail?.until);
     const on = this.on(now), { meta } = this.now, was = JSON.stringify(meta.stage);
-    setLimit(this.now, on, now);
+    setLimit(this.now, this.seki.here(), on, now);
     if (JSON.stringify(meta.stage) !== was) { this.save(); this.share(this.deps.conns(), true); }
-    const all = [nextAt(this.now, this.seki.here(), on, now), this.shareAt].filter(x => x !== undefined);
+    const all = [nextAt(this.now, this.seki.here(), on, now), this.shareAt, this.seki.sweepAt()].filter(x => x !== undefined);
     this.deps.wake(all.length ? Math.max(Math.min(...all), this.fail?.until ?? 0) : undefined);
   }
   /** 今の中身。テストだけが使う */

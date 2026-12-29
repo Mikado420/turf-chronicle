@@ -8,7 +8,7 @@ export interface Kv { all(): Iterable<[string, string]>; write(put: [string, str
 
 /** 馬主1人の、競馬界の外の記録。並びは owners と同じ。鍵とコードは SHA-256 だけ。wait=途中で入った週（年-週）、away=留守の記録 */
 export interface Member { key: string; code: string; gone?: number; acts: [id: string, error: string][]; record?: number; wait?: string; away?: Away; /** 自分が登録した友達、招待の印、一言（どこへ → 言葉）、参加停止 */ tomo?: number[]; shotai?: string; koto?: Record<string, string>; stop?: boolean }
-export interface Stage { at: string; since: number; until?: number; many?: boolean; done: number[]; votes: Record<string, Record<number, Watch>>; /** 発走前を見ている人（true=飛ばした） */ mae?: Record<string, Record<number, boolean>> }
+export interface Stage { at: string; since: number; until?: number; many?: boolean; /** この週に2人以上いた。次の準備まで続ける */ team?: boolean; done: number[]; votes: Record<string, Record<number, Watch>>; /** 発走前を見ている人（true=飛ばした） */ mae?: Record<string, Record<number, boolean>> }
 export interface Meta {
   salt: string; stage: Stage; members: Member[]; day?: string; restored?: string;
   tsuho?: { from: number; no: number; at: number; text: string }[];

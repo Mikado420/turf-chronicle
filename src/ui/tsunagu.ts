@@ -124,7 +124,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
   addEventListener("pointerdown", () => line.touch());
   addEventListener("online", () => line.wake());
   addEventListener("pageshow", () => line.wake());
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) line.wake(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { line.wake(); line.touch(); } }); // 画面に戻ったら、参加中に数え直してもらう
 
   return {
     open: () => { line.open(); draw(); },

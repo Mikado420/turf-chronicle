@@ -47,7 +47,6 @@ test(`2人で${WEEKS}週。片方が切れて戻っても、止まらず、食�
     await heya.rest(S.share + 1);
     same();
     await push({ t: "ready", at: heya.at, on: true });
-    if (!on) await heya.rest(S.stay + 5);
     if (cutAt === "close") { await cut(); await heya.room.tick(heya.now); heya.reopen(); await back(); } // 計算の途中で、サーバーも止まる
     await reach(heya, "vote");
     const votes = Object.fromEntries(heya.world.races.map((w, i) => [w.race.id, i ? "digest" : "full"]));

@@ -95,6 +95,7 @@ export class Keibakai extends DurableObject<Env> {
       close: (code, why) => { try { ws.close(code, why); } catch (e) { log(e); } },
       get: memo,
       set: seat => ws.serializeAttachment({ ...seat, id, from }),
+      beat: () => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0, // まだ ping が来ていなければ、名乗った時刻から数える
     };
   }
 

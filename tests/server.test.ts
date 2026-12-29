@@ -100,13 +100,42 @@ test("2人以上なら、準備完了を押さなくても制限時間で進む"
   expect(heya.at).not.toBe("1976-1-prep");
 }, 120000);
 
-test("期限は2人以上のときだけ届く。1人に戻ったら消える", async () => {
+test("2人いた週は、1人が切れても期限が残り、0になったら始まる。次の週からは、1人なら期限なし", async () => {
   const { heya, a, b } = await pair();
   expect(a.parts.state!.until).toBe(heya.room.peek().meta.stage.until);
   await b.drop();
-  for (let i = 0; i < 6; i++) { await a.send({ t: "touch" }); await heya.rest(30); }
+  const end = heya.room.peek().meta.stage.until!;
+  while (heya.now < end - 25_000) { await a.send({ t: "touch" }); await heya.rest(20); }
+  expect([heya.at, a.parts.state!.on, a.parts.state!.until]).toEqual(["1976-1-prep", [0], end]);
+  await heya.until(() => heya.at === "1976-1-vote");
+  expect(heya.now).toBeLessThan(end + 5_000);
+  await heya.until(() => heya.at === "1976-2-prep"); // 残った人が何も押さなくても、次の週まで進む
+  await a.send({ t: "touch" }); await heya.rest(30);
+  expect([heya.at, a.parts.state!.until]).toEqual(["1976-2-prep", undefined]);
+  await heya.rest(600);
+  expect(heya.at).toBe("1976-2-prep");
+  expect(heya.errors).toEqual([]);
+}, 120000);
+
+test("スリープした端末（切れた知らせが来ない）は、ping が途絶えたら切れたとみなす。戻れば続きから", async () => {
+  const { heya, a, b } = await pair(), t0 = heya.now;
+  a.conn.beat = () => heya.now; b.conn.beat = () => t0; // b だけ眠る
+  while (heya.now < t0 + (S.mute + 5) * 1000) { await a.send({ t: "touch" }); await heya.rest(10); }
+  expect([b.closed, heya.room.peek().meta.members[1]!.gone]).toEqual([4010, t0]);
+  expect(a.closed).toBeUndefined();
+  const again = await heya.enter("ボブ");
+  expect([again.no, heya.room.peek().meta.members[1]!.gone]).toEqual([1, undefined]);
+  expect(heya.errors).toEqual([]);
+}, 120000);
+
+test("2人とも画面を見ていない間に時間が過ぎたら止まり、戻ったら30秒後に始まる", async () => {
+  const { heya, a, b } = await pair(), end = heya.room.peek().meta.stage.until!;
+  await a.drop(); await b.drop();
+  await heya.rest((end - heya.now) / 1000 + 300);
   expect(heya.at).toBe("1976-1-prep");
-  expect(a.parts.state!.until).toBeUndefined();
+  const again = await heya.enter("アリス"), left = again.parts.state!.until! - heya.now;
+  expect(left).toBeGreaterThan(S.back * 1000 - 2000); expect(left).toBeLessThanOrEqual(S.back * 1000);
+  await heya.until(() => heya.at === "1976-1-vote");
 }, 120000);
 
 test("同じ週を二重に進めない。操作の送り直しも1回だけ効く", async () => {

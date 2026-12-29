@@ -13,7 +13,7 @@ import { active, newStage, type Here } from "./susumu";
 const S = CONFIG.server;
 /** 接続ごとの記憶。no=馬主の番号（-1は観戦、無ければまだ名乗っていない）、seen=最後にさわった時刻、sent=前に送った部分のしるし */
 export interface Seat { no?: number; seen: number; sent: Record<string, number> }
-export interface Conn { id: string; from: string; send(text: string): void; close(code: number, why: string): void; get(): Seat; set(seat: Seat): void }
+export interface Conn { id: string; from: string; send(text: string): void; close(code: number, why: string): void; get(): Seat; set(seat: Seat): void; /** 最後に ping が届いた時刻（分からなければ undefined） */ beat?(): number | undefined }
 /** 外から渡す口。from=接続元の住所、pass=合言葉、box=控えの置き場、restore=戻す控えの名前 */
 export interface Deps {
   room: string; kv: Kv; conns(): Conn[]; wake(at: number | undefined): void; log(e: unknown): void;
@@ -34,6 +34,24 @@ export class Seki {
     const out: Here = new Map();
     for (const c of this.deps.conns()) { const { no: at, seen } = c.get(); if (at !== undefined && at >= 0) out.set(at, Math.max(seen, out.get(at) ?? 0)); }
     return out;
+  }
+  /** その接続が、最後に生きていた時刻。ping の時刻が分からない接続は、調べない */
+  private alive(c: Conn): number | undefined { const b = c.beat?.(), { no: at, seen } = c.get(); return b === undefined || at === undefined || at < 0 ? undefined : Math.max(b, seen); }
+  /** スリープした端末は、切れた知らせが来ないことがある。ping がしばらく来ない接続は、切れたものとして扱う（戻れば、端末が自動でつなぎ直す） */
+  sweep(now: number): void {
+    for (const c of this.deps.conns()) {
+      const at = this.alive(c);
+      if (at === undefined || now - at < CONFIG.server.mute * 1000) continue;
+      const no = c.get().no!;
+      c.set({ ...c.get(), no: undefined });
+      c.close(4010, "返事がありません");
+      if (!this.here().has(no)) { this.saved().meta.members[no]!.gone = at; this.save(); }
+    }
+  }
+  /** 次に調べる時刻。2人以上つながっているときだけ（1人なら、待たせる相手がいない） */
+  sweepAt(): number | undefined {
+    const list = this.deps.conns().map(c => this.alive(c)).filter(x => x !== undefined);
+    return list.length > 1 ? Math.min(...list) + CONFIG.server.mute * 1000 : undefined;
   }
   /** 席に着ける。同じ馬主の前の接続は切る */
   private sit(conn: Conn, at: number, now: number): void {
