@@ -61,6 +61,10 @@ export const CONFIG = {
     past: { runs: { 2: [1, 2], 3: [2, 5], 4: [5, 8], 5: [6, 9] } as Record<number, [number, number]>, debut: 25, gap: [3, 8], break: [12, 22], breakRate: 0.15, enough: 5, long: 16,
       level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, g3: 64, g2: 65, g1: 67 } as Record<string, number>, spread: 2.5, noise: 2.5, guess: 1.5, sec: 0.11, field: [10, 17], graded: 0.35, openPrize: 2300,
       last3f: { turf: 35.4, dirt: 37.4 }, going: [0.68, 0.17, 0.09, 0.06] } },
+  // 人気と倍率のもとになる、世間の評価（game/hyoka.ts）。k.base=強さ（試し走りで勝つ割合）を混ぜる重さ、ほかの k は戦績の重さ。recent=近走の点、big=重賞の勝ち、rate=勝率、zero=未勝利の引き。sharp=人気の集まり方
+  // level=相手の強さ、win・beat=勝ったときの上乗せ（beat は2着との1秒あたり）、top・sec・far=負けたときの点（1秒あたり sec を引き、far 秒で止める）、stop=中止の引き、runs=見る走りの数、old=1走古くなるごとの重さ、other=芝とダートが違うとき、none=走っていない馬の見立て
+  hyoka: { k: { base: 0.3, recent: 0.19, big: 0.15, rate: 0.5, zero: 0.3 }, sharp: 1.15, level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, G3: 64, Jpn3: 63, G2: 65.5, Jpn2: 64.5, G1: 68, Jpn1: 66 } as Record<string, number>,
+    win: 2.6, beat: 2.5, top: 2.2, sec: 4.5, far: 2.4, stop: 4, runs: 6, old: 0.82, other: 0.35, distance: 1200, big: { "1": 2, "2": 1.2, "3": 0.8 } as Record<string, number>, none: { weight: 0.8, point: 52.5, age: 1.5 } },
   koyomi: { first: 1976, lap: 48, last: 2026, shiftWeeks: 5, trip: { before: 3, after: 1, stay: 12 } }, // 始まりの年、1周の年数、史実の日程がある最後の年。shiftWeeks=これより時期のずれた出走は順番に使わない、trip=海外にいる週（前、後、次の海外戦まで続けているとみなす間隔）
   hint: { count: [4, 6], tired: 50, wave: 1 }, scratchNotice: [20, 120], scratchRest: 3, biasSd: 1.3,
   margins: [[0.02, "ハナ"], [0.05, "アタマ"], [0.08, "クビ"], [0.13, "1/2"], [0.18, "3/4"], [0.22, "1"]] as [number, string][], marginStep: 0.17, marginMax: 10,

@@ -11,6 +11,7 @@ import { legendRiders, playerRiders } from "./hito";
 import { openWeek, planOf } from "./koyomi";
 import { fillPast } from "./kako";
 import { renameAll } from "./namae";
+import { hyokaOf } from "./hyoka";
 import { ninkiOf } from "./ninki";
 import { awayFrom, fillRiders, placesOf } from "./noriyaku";
 import { makeFictional } from "./rivals";
@@ -113,20 +114,20 @@ export function planWeek(world: World): WeekRace[] {
 }
 
 // 3連単の倍率をあとから出すために、計算した結果を少しだけ取っておく
-const models = new Map<string, { o: Odds; alive: number[] }>(), votes = new Map<string, number[]>(); // votes=史実に合わせた、全馬の票の割合
+const models = new Map<string, { o: Odds; alive: number[] }>(), votes = new Map<string, number[]>(); // votes=全馬の票の割合
 const modelKey = (w: WeekRace, world: World, out: number[]) => `${world.seed}-${world.year}-${world.week}-${w.race.id}-${out.join()}`;
 
 function model(w: WeekRace, world: World, out: number[]): { o: Odds; alive: number[] } {
   const alive = w.entries.map((_, i) => i).filter(i => !out.includes(i));
   const runners = alive.map(i => runnerOf(world, w, i));
-  // 名馬の出る史実のレースは、人気を史実に合わせる。取消のあとは、残った馬の割合で割り直す
-  const ninki = ninkiOf(w, world), key = modelKey(w, world, []);
-  if (ninki && out.length && !votes.has(key)) model(w, world, []);
-  const share = !ninki ? undefined : (base: number[]): number[] => {
+  // 戦績を主に評価を決め、史実の人気が分かる名馬はそれに合わせる。取消のあとは、残った馬の割合で割り直す
+  const hyoka = hyokaOf(w, world), ninki = ninkiOf(w, world), key = modelKey(w, world, []);
+  if (out.length && !votes.has(key)) model(w, world, []);
+  const share = (base: number[]): number[] => {
     if (out.length) { const v = votes.get(key)!, all = alive.reduce((a, i) => a + v[i]!, 0); return alive.map(i => v[i]! / all); }
-    const v = ninki(base); if (votes.size >= 20) votes.clear(); votes.set(key, v); return v;
+    const own = hyoka(base), v = ninki ? ninki(own) : own; if (votes.size >= 20) votes.clear(); votes.set(key, v); return v;
   };
-  const o = odds(runners, { ...w.race, going: w.going }, mix(w.seed, "odds"), { samples: CONFIG.odds.samples, bias: alive.map(i => world.bias[w.entries[i]!.horseId] ?? 0), ...(share && { share }) });
+  const o = odds(runners, { ...w.race, going: w.going }, mix(w.seed, "odds"), { samples: CONFIG.odds.samples, bias: alive.map(i => world.bias[w.entries[i]!.horseId] ?? 0), share });
   if (models.size >= 20) models.clear();
   models.set(modelKey(w, world, out), { o, alive });
   return { o, alive };

@@ -1,5 +1,5 @@
 // 史実の人気とオッズ。名馬は、強さがどうであっても、実際のレースに近い人気と倍率にする（ユーザーの指示）。
-// 倍率だけに使い、レースの結果には使わない。愛馬は強さなりの人気のまま割り込む
+// 倍率だけに使い、レースの結果には使わない。愛馬は自分の評価（hyoka.ts）のまま割り込む
 import type { SaigenHorse } from "./data";
 import { planOf } from "./koyomi";
 import type { WeekRace, World } from "./types";
@@ -31,7 +31,7 @@ export function wariai(n: number, known: { p: number; od?: number }[]): number[]
 /** 今週のレースの、史実の出走馬 */
 const pastOf = (w: WeekRace, world: World): SaigenHorse[] => planOf(world.year).races.get(w.race.id)?.past?.H ?? [];
 
-/** 名馬の出る史実のレースなら、強さから出した勝つ割合（base）を、史実の人気に合わせた割合に直す関数。ほかは undefined */
+/** 名馬の出る史実のレースなら、評価から出した勝つ割合（base）を、史実の人気に合わせた割合に直す関数。ほかは undefined */
 export function ninkiOf(w: WeekRace, world: World): ((base: number[]) => number[]) | undefined {
   const H = pastOf(w, world), kind = w.entries.map(e => world.horses[e.horseId]!.kind), at = new Map<number, SaigenHorse>();
   w.entries.forEach((e, i) => { const h = kind[i] === "legend" ? H.find(x => x.id === e.horseId) : undefined; if (h && h.p >= 1) at.set(i, h); });
@@ -40,7 +40,7 @@ export function ninkiOf(w: WeekRace, world: World): ((base: number[]) => number[
     const own = kind.map((k, i) => (k === "player" ? base[i]! : 0)), rest = 1 - own.reduce((a, b) => a + b, 0);
     const others = base.map((_, i) => i).filter(i => kind[i] !== "player" && !at.has(i)).sort((a, b) => base[b]! - base[a]! || a - b);
     const ps = new Set([...at.values()].map(h => h.p)), n = Math.max(w.entries.length - own.filter(Boolean).length, ...ps);
-    const v = wariai(n, H.filter(h => h.p >= 1)), free = v.map((_, i) => i + 1).filter(p => !ps.has(p)); // 名馬のいない順位は、残りの馬が強い順に入る
+    const v = wariai(n, H.filter(h => h.p >= 1)), free = v.map((_, i) => i + 1).filter(p => !ps.has(p)); // 名馬のいない順位は、残りの馬が評価の高い順に入る
     const out = own.slice();
     for (const [i, h] of at) out[i] = v[h.p - 1]!;
     others.forEach((i, k) => { out[i] = v[(free[k] ?? n) - 1]!; });
