@@ -23,7 +23,7 @@ export interface Shuboba { name: string; from: number; to: number; fee: number; 
 export interface Hito { id: string; name: string; from: number; to: number; only?: boolean | number | number[]; st: number[]; rank: string; good?: unknown }
 export interface Imyo { id: string; name: string; female: string; cond: string; rare: number; cat: string }
 /** 再現の材料（README の saigen） */
-export interface SaigenHorse { h: string; id?: string; o: number; p: number; mg: number; t6: number; pref: number; flex?: number; kg: number; tk: number; sc?: unknown; j?: string }
+export interface SaigenHorse { h: string; id?: string; o: number; p: number; od?: number; mg: number; t6: number; pref: number; flex?: number; kg: number; tk: number; sc?: unknown; j?: string }
 export interface Saigen { race: string; name: string; md: [number, number]; n: number; R: unknown; H: SaigenHorse[] }
 /** 戦歴の1行：年,月,日,場,レース,格,芝ダ,距離,馬場,頭数,人気,着順,着差,時計,上がり,斤量,勝ち馬か2着馬 */
 export type Senreki = Record<string, (string | number | null)[][]>;

@@ -14,5 +14,5 @@ export function simulate(p: Prepared, seed: number, trace?: boolean, cfg?: undef
 export function scratches(n: number, seed: number): { i: number; type: "scratch" | "exclude" }[];
 export interface Odds { places: number; prob: number[]; probPlace: number[]; win: number[]; place: number[]; quinella: Record<string, number>; wide: Record<string, number>; trio: Record<string, number>; exacta(i: number, j: number): number; trifecta(i: number, j: number, l: number): number } // quinella の鍵は "2-5"（0から、小さい順）
 /** bias＝世間のずれ（点・標準偏差1.3）。週の中で変えない */
-export function odds(runners: Runner[], race: SimRace, seed: number, o?: { samples?: number; bias?: number[] }): Odds;
+export function odds(runners: Runner[], race: SimRace, seed: number, o?: { samples?: number; bias?: number[]; /** 強さから出した勝つ割合を受け取り、合わせたい割合を返す */ share?: (base: number[]) => number[] }): Odds;
 export function course(race: SimRace): { D: number; run: number; R: number; left: boolean; corners: [number, number][]; curve: Float64Array; grade: Float64Array };
