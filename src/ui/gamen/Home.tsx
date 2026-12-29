@@ -7,8 +7,8 @@ import { canClose, coltView, hitRate, needsAnswer, planned, stableView, waiting,
 import { Aka, Gamen, Ita, Kin, Wa, kakuText, ookii } from "../bu";
 import { surfaceLabel, weekLabel } from "../format";
 
-export type Yukisaki = "yoso" | "aiba" | "boku" | "news" | "kiroku" | "junbi";
-export interface HomeProps { world: World; /** 残りの秒 */ left: number; /** 友達の準備 */ friends?: { name: string; ok: boolean }[]; onGo: (to: Yukisaki, horseId?: string) => void }
+export type Yukisaki = "yoso" | "aiba" | "boku" | "news" | "kiroku" | "tomo" | "junbi";
+export interface HomeProps { world: World; /** 残りの秒 */ left: number; /** 友達の準備 */ friends?: { name: string; ok: boolean }[]; /** 友達の画面を開ける（つないで登録した人） */ tomo?: boolean; onGo: (to: Yukisaki, horseId?: string) => void }
 
 /** 知らせ1つを1行に */
 function noticeText(world: World, n: Notice): string | null {
@@ -34,7 +34,7 @@ function planText(world: World, h: HorseView): string {
   return `今週は出走なし　次は${p ? `${weekLabel(world.year, p.week).split(" ")[1]} ${p.race.name}` : "まだ決めていない"}`;
 }
 
-export function Home({ world, left, friends = [], onGo }: HomeProps) {
+export function Home({ world, left, friends = [], tomo, onGo }: HomeProps) {
   const me = ownerAt(world), v = useMemo(() => {
     const races = weekView(world), horses = stableView(world), main = races[races.length - 1], graded = races.filter(r => /^(G|Jpn)\d$/.test(r.race.grade));
     const rate = hitRate(world, world.year), list = (world.notices ?? []).map(n => noticeText(world, n)).filter(Boolean), news = list[0], fav = favorite(main);
@@ -96,6 +96,7 @@ export function Home({ world, left, friends = [], onGo }: HomeProps) {
 
       {friends.slice(0, 2).map((f, i) => <Ita key={f.name} x={490 + i * 54} y={358} w={50} h={18} line={0} style={{ justifyContent: "center", fontSize: 12 }}><span className="cut">{f.name}</span></Ita>)}
       {friends.slice(0, 2).map((f, i) => <Wa key={f.name} x={501 + i * 54} y={329} r={28} m={f.ok ? "ok" : undefined} d={f.ok ? "ok" : undefined} />)}
+      {tomo && <Ita x={428} y={338} w={58} h={34} line={0} style={{ justifyContent: "center", padding: 0, fontSize: 13 }} onClick={() => onGo("tomo")}>友達</Ita>}
       <Aka x={604} y={332} w={240} h={44} disabled={!canClose(world, me)} onClick={() => onGo("junbi")}>準備完了</Aka>
     </Gamen>
   );

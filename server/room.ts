@@ -6,7 +6,9 @@ import { hasYear } from "../src/game/koyomi";
 import { canClose } from "../src/game/owner";
 import { mix } from "../src/game/seed";
 import type { Action } from "../src/game/types";
+import { adminAct, type AdminMsg } from "./admin";
 import { ask, Tapes } from "./ask";
+import { maeOf, tomoAct, tomoView } from "./tomo";
 import { Bad, readMsg, type ClientMsg } from "./check";
 import { keepDay, takeBack } from "./hikae";
 import { clean, dayOf, sweep } from "./join";
@@ -91,8 +93,8 @@ export class Room {
         this.allow(action);
         if (action.type === "bid" && !action.up && !action.drop) { // 競りを1つ進めるだけの合図。全員の端末から来るので、間を空けて1つだけ受ける
           if (now - this.bidAt < CONFIG.bokujo.seri.stepSec * 900) return "";
-          this.bidAt = now;
         }
+        if (action.type === "bid") this.bidAt = now; // 競りの残り時間は、ここから数える
         this.now.world = apply(world, { ...action, owner: at });
         if (action.type !== "title" && action.type !== "cmSeen") meta.stage.done = meta.stage.done.filter(x => x !== at); // 準備を終えたあとに直したら、もう一度押してもらう
       }
@@ -133,6 +135,8 @@ export class Room {
       return conn.send(text({ t: "answer", id: m.id, data: ask({ world: this.now.world, no: at, tapes: this.tapes }, m.name, m.args) ?? null }));
     }
     if (at < 0) no("観戦中はできません");
+    if (this.now.meta.members[at]!.stop) no("参加を止めています");
+    if (m.t === "tomo") return tomoAct(this.now, at, m, now, () => [...this.deps.random(12)].map(x => x.toString(16).padStart(2, "0")).join("")), this.save(), this.share(this.deps.conns(), m.op === "mae");
     if (m.t === "code") return this.seki.code(conn, at);
     conn.set({ ...seat, seen: now });
     const { world, meta } = this.now, me = meta.members[at]!;
@@ -144,7 +148,7 @@ export class Room {
     if (m.t === "act") {
       const error = this.act(at, m.id, m.action, m.at, now);
       conn.send(text(error ? { t: "no", id: m.id, text: error } : { t: "ok", id: m.id }));
-      if (!error) this.changed(conn, now);
+      if (!error) { if (m.action.type === "bid") this.share(this.deps.conns()); else this.changed(conn, now); }
       return;
     }
     if (m.t !== "touch") this.wish(at, m);
@@ -172,12 +176,14 @@ export class Room {
   }
   /** 前に送ったものと変わった部分だけを送る */
   private share(conns: Conn[], onlyState = false): void {
-    const { world, meta } = this.now, now = this.clock, common = state(world, meta, this.on(now), now), all = !onlyState && open(world);
+    const { world, meta } = this.now, now = this.clock, seri = this.bidAt && world.phase === "prep" && world.seri ? { seri: this.bidAt + CONFIG.bokujo.seri.stepSec * 1000 } : {};
+    const common = { ...state(world, meta, this.on(now), now), ...seri, ...(world.phase === "race" && { mae: maeOf(meta) }) }, all = !onlyState && open(world);
     let watcher: ReturnType<typeof mado> | undefined;
     for (const c of conns) {
       const seat = c.get(), sent = { ...seat.sent }, parts: string[] = [];
       if (seat.no === undefined) continue;
       const mine = !all ? {} : seat.no >= 0 ? mado(world, meta, seat.no) : (watcher ??= mado(world, meta, -1));
+      if (all && seat.no >= 0) Object.assign(mine, { tomo: tomoView(world, meta, seat.no) });
       for (const [name, value] of Object.entries({ state: common, ...mine })) {
         const body = text(value), mark = mix(0, body);
         if (sent[name] === mark) continue;
@@ -277,5 +283,16 @@ export class Room {
     this.deps.wake(all.length ? Math.max(Math.min(...all), this.fail?.until ?? 0) : undefined);
   }
   /** 今の中身。テストだけが使う */
+  /** 運営の操作。鍵は呼ぶ側（index.ts）が確かめる */
+  admin(m: AdminMsg, now: number): Promise<ReturnType<typeof adminAct>> {
+    let out!: ReturnType<typeof adminAct>;
+    return this.queue(now, async () => {
+      out = adminAct(this.now, m);
+      if (m.op === "list" || out.error) return;
+      this.save();
+      for (const c of this.deps.conns()) if (m.op === "stop" && c.get().no === m.no) c.close(4004, "参加を止めています");
+      this.share(this.deps.conns().filter(c => !(m.op === "stop" && c.get().no === m.no)));
+    }).then(() => out);
+  }
   peek(): Saved { return this.now; }
 }

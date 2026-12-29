@@ -58,7 +58,9 @@ export class Seki {
     if (conn.get().no !== undefined) no("もう名乗っています");
     if (pass !== undefined && (await hash(m.pass ?? "")) !== (await hash(pass))) { conn.close(4003, "合言葉が違います"); return false; }
     const key = await this.keyHash(m.key);
-    this.sit(conn, this.saved().meta.members.findIndex(x => x.key === key), now);
+    const at = this.saved().meta.members.findIndex(x => x.key === key);
+    if (this.saved().meta.members[at]?.stop) { conn.close(4004, "参加を止めています"); return false; }
+    this.sit(conn, at, now);
     this.save();
     return true;
   }

@@ -7,10 +7,11 @@ import { FACILITIES, type Action, type Owner, type Watch } from "../src/game/typ
 const S = CONFIG.server;
 /** 操作として受ける種類。進行（close・watch・run・shown・next）と登録（newGame）は、ここからは受けない */
 export type Move = Exclude<Action["type"], "newGame" | "close" | "watch" | "run" | "shown" | "next">;
+import type { TomoMsg } from "./tomo";
 export type ClientMsg =
   | { t: "hello"; key: string; pass?: string /* 確認用の競馬界（test）の合言葉 */ } | { t: "join"; key: string; name: string; silk: Owner["silk"] } | { t: "move"; code: string; key: string } | { t: "code" }
   | { t: "act"; id: string; at?: string /* 押したときの段階 */; action: Action } | { t: "ready"; at: string; on: boolean } | { t: "vote"; at: string; votes: Record<string, Watch> } | { t: "done"; at: string }
-  | { t: "touch" } | { t: "rusu" /* 「留守中のできごと」を見終わった */ } | { t: "ask"; id: string; name: string; args: unknown[] };
+  | TomoMsg | { t: "touch" } | { t: "rusu" /* 「留守中のできごと」を見終わった */ } | { t: "ask"; id: string; name: string; args: unknown[] };
 
 /** 断る理由。id は、どの操作・問い合わせへの返事か */
 export class Bad extends Error { id?: string }
@@ -26,6 +27,7 @@ const flag = (v: unknown): boolean => (typeof v === "boolean" ? v : bad());
 const KEY = /^[A-Za-z0-9_-]{43}$/; // 32バイトを base64url にした形
 const keyText = (v: unknown): string => (typeof v === "string" && KEY.test(v) ? v : bad());
 
+const OPS = ["add", "remove", "invite", "link", "koto", "report", "mae"] as const;
 const POLICIES = ["auto", "speed", "stamina", "slow", "aim"] as const, GEARS = ["メンコ", "ブリンカー", "シャドーロール", "リングハミ"] as const, ROADS = ["stud", "mare", "merit"] as const;
 const MARKS = ["◎", "○", "▲", "△", ""] as const, WATCH = ["skip", "digest", "full"] as const, TYPES = Object.keys(BET_TYPES) as BetType[];
 
@@ -100,6 +102,7 @@ function shape(v: Raw): ClientMsg {
     }
     case "done": return { t: "done", at: str(v.at, 24) };
     case "touch": return { t: "touch" };
+    case "tomo": return { t: "tomo", op: one(v.op, OPS), ...(v.no !== undefined && { no: int(v.no, 0, S.people) }), ...(v.token !== undefined && { token: str(v.token, 64) }), ...(v.k !== undefined && { k: str(v.k, 80) }), ...(v.text !== undefined && { text: v.text === "" ? "" : str(v.text, 120) }), ...(v.on !== undefined && { on: flag(v.on) }) };
     case "rusu": return { t: "rusu" };
     case "ask": return Array.isArray(v.args) && v.args.length <= 6 ? { t: "ask", id: str(v.id, 24), name: str(v.name, 24), args: v.args } : bad();
     default: return bad();

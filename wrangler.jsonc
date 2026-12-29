@@ -4,7 +4,7 @@
   "main": "server/index.ts",
   "compatibility_date": "2026-12-01",
   "keep_vars": true, // 画面で入れた変数（MODOSU など）を、作り直しても消さない
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/ws/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/ws/*", "/admin"] },
   "durable_objects": { "bindings": [{ "name": "KEIBAKAI", "class_name": "Keibakai" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Keibakai"] }],
   "kv_namespaces": [{ "binding": "HIKAE" }], // 置き場は、最初に出したときに自動で作られる

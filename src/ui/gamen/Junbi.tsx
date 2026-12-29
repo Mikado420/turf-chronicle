@@ -8,12 +8,14 @@ import { Aiba, type Page } from "./Aiba";
 import { Bokujo } from "./bokujo/Bokujo";
 import { Home, type Yukisaki } from "./Home";
 import { News } from "./News";
+import { Tomodachi } from "./Tomodachi";
 import { Yoso, type ForecastStart } from "./Yoso";
 import { Kiroku } from "./Kiroku";
 
 export function Junbi({ world, start: first }: { world: World; start?: ForecastStart }) {
   const { net } = useStore(), [secs, setLeft] = useState(() => first?.left ?? prepSec(world)), [own] = useState(() => Date.now() + secs * 1000);
-  const [start, setStart] = useState<ForecastStart | null>(first ?? null), deadline = net ? net.until : own; // つないでいるときの時間は、サーバーが決める
+  const [tomo, setTomo] = useState(!!first?.tomo);
+  const [start, setStart] = useState<ForecastStart | null>(first && !first.tomo ? first : null), deadline = net ? net.until : own; // つないでいるときの時間は、サーバーが決める
   const left = deadline === undefined ? Infinity : secs; // 期限なし（つないでいて1人だけ）は Infinity で、「残り」を出さない
   useEffect(() => {
     if (deadline === undefined) return;
@@ -29,14 +31,16 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     else if (to === "boku") setStart({ page: { view: "ranch" } });
     else if (to === "news") setStart({ news: true });
     else if (to === "kiroku") setStart({ kiroku: "seiha" });
+    else if (to === "tomo") setTomo(true);
   };
   const owned = Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id && !h.retired);
   const open = (p: Page | null) => setStart(p ? { page: p } : null);
-  if (start?.page && (start.page.view === "ranch" || !owned)) return <Bokujo world={world} left={left} page={start.page.boku} onBack={() => setStart(null)} aiba={horseId => open({ view: "home", horseId })} />;
+  if (tomo) return <Kirikae id="tomo"><Tomodachi world={world} onBack={() => setTomo(false)} /></Kirikae>;
+  if (start?.page &&(start.page.view === "ranch" || !owned)) return <Bokujo world={world} left={left} page={start.page.boku} onBack={() => setStart(null)} aiba={horseId => open({ view: "home", horseId })} />;
   if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.kiroku ? "kiroku" : start.news ? "news" : "yoso") : "home"}>
-      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} onGo={go} />}
+      {start?.kiroku ? <Kiroku world={world} tab={start.kiroku} onBack={() => setStart(null)} /> : start?.news ? <News world={world} left={left} onBack={() => setStart(null)} /> : start ? <Yoso world={world} left={left} start={start} onBack={() => setStart(null)} /> : <Home world={world} left={left} friends={net?.others} tomo={!!net?.tomo} onGo={go} />}
     </Kirikae>
   );
 }

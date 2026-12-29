@@ -4,21 +4,29 @@ import { CONFIG } from "../src/config";
 import { yearLoader } from "../src/game/data";
 import { loadYear } from "../src/game/koyomi";
 import { placeOf, sameHost } from "./check";
+import { ADMIN_PAGE, type AdminMsg } from "./admin";
 import type { Box } from "./hikae";
 import { Room } from "./room";
 import type { Conn, Seat } from "./seki";
 import type { Kv } from "./store";
 
 const S = CONFIG.server;
-/** ASSETS=画面と年ごとのデータ、HIKAE=控えの置き場、TEST_KAGI=確認用の競馬界の合言葉（無ければ開かない）、MODOSU=戻す控えの名前 */
-interface Env { ASSETS: Cf.Fetcher; KEIBAKAI: Cf.Rooms; HIKAE?: Cf.KvBox; TEST_KAGI?: string; MODOSU?: string }
+/** ADMIN_KAGI=運営ページ /admin の鍵（無ければ開かない）、ASSETS=画面と年ごとのデータ、HIKAE=控えの置き場、TEST_KAGI=確認用の競馬界の合言葉（無ければ開かない）、MODOSU=戻す控えの名前 */
+interface Env { ASSETS: Cf.Fetcher; KEIBAKAI: Cf.Rooms; HIKAE?: Cf.KvBox; TEST_KAGI?: string; MODOSU?: string; ADMIN_KAGI?: string }
 type Memo = Seat & { id: string; from: string };
+
+const sha = async (text: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(x => x.toString(16).padStart(2, "0")).join("");
 
 const say = (status: number, text: string): Response => new Response(text, { status, headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url), room = /^\/ws\/(main|test)$/.exec(pathname)?.[1];
+    if (pathname === "/admin") {
+      if (!env.ADMIN_KAGI) return say(404, "ありません");
+      if (req.method === "GET") return new Response(ADMIN_PAGE, { headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8" } });
+      return env.KEIBAKAI.get(env.KEIBAKAI.idFromName("main")).fetch(req);
+    }
     if (!room) return pathname.startsWith("/ws") ? say(404, "ありません") : env.ASSETS.fetch(req);
     if (room === "test" && !env.TEST_KAGI) return say(404, "ありません");
     if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return say(426, "WebSocket でつないでください");
@@ -47,8 +55,10 @@ const log = (e: unknown): void => console.error(e instanceof Error ? (e.stack ??
 
 export class Keibakai extends DurableObject<Env> {
   private room: Room;
+  private adminKey: string | undefined;
   constructor(ctx: Cf.Ctx, env: Env) {
     super(ctx, env);
+    this.adminKey = env.ADMIN_KAGI;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // 眠ったまま返す
     const { sql } = ctx.storage, name = ctx.id.equals(env.KEIBAKAI.idFromName("main")) ? "main" : "test";
     sql.exec("CREATE TABLE IF NOT EXISTS parts (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID");
@@ -68,7 +78,7 @@ export class Keibakai extends DurableObject<Env> {
       room: name, kv, log,
       conns: () => this.open().map(ws => this.conn(ws)),
       wake: at => ctx.waitUntil((at === undefined ? ctx.storage.deleteAlarm() : ctx.storage.setAlarm(Math.max(at, Date.now()))).catch(log)),
-      hash: async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(x => x.toString(16).padStart(2, "0")).join(""),
+      hash: sha,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       years: async list => { for (const y of list) await loadYear(from, y); },
       ...(name === "test" && { pass: env.TEST_KAGI || crypto.randomUUID() }), // 合言葉を消したら、だれも入れない
@@ -88,7 +98,16 @@ export class Keibakai extends DurableObject<Env> {
     };
   }
 
+  private async admin(req: Request): Promise<Response> {
+    const given = req.headers.get("Authorization") ?? "";
+    if (!this.adminKey || (await sha(given)) !== (await sha(`Bearer ${encodeURIComponent(this.adminKey)}`))) return say(401, "鍵が違います");
+    try {
+      return Response.json(await this.room.admin(await req.json() as AdminMsg, Date.now()), { headers: { "Cache-Control": "no-store" } });
+    } catch (e) { log(e); return say(400, "できませんでした"); }
+  }
+
   async fetch(req: Request): Promise<Response> {
+    if (new URL(req.url).pathname === "/admin") return this.admin(req);
     const from = placeOf(req.headers.get("CF-Connecting-IP") ?? ""), all = this.open();
     if (all.length >= S.conns || all.filter(ws => (ws.deserializeAttachment() as Memo).from === from).length >= S.same) return say(503, "いっぱいです。少し待ってください");
     const { 0: client, 1: ws } = new WebSocketPair();

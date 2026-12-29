@@ -10,6 +10,7 @@ import type { Show } from "../race3d/tv";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
+import { online, useStore } from "./store";
 
 /** 開発中の確認用。秒か、場面の名前（intro・fan・gate は発走前、goal はゴールの瞬間） */
 export type At = number | string;
@@ -21,6 +22,9 @@ interface TvProps { world: World; view: View; r: Replay; parts: [number, number]
 export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d, next, skip }: TvProps) {
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
   const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), { mute } = useSound();
+  const mae = useStore().net?.mae?.[view.race.id], [mine, setMine] = useState(false), shown = t !== null;
+  const shirushi = (on: boolean) => online()?.tomo({ op: "mae", k: view.race.id, on });
+  useEffect(() => { if (shown && at === undefined) shirushi(false); }, [shown]); // 発走前を見ている人として数えてもらう
   useEffect(() => {
     let live = true, id = 0, last = 0, shown = -1e9; document.body.dataset.wait = "1";
     const two = () => { if (live) to2d(false, show.current?.t ?? 0); }, tick = (now: number) => {
@@ -51,6 +55,10 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d
     if (show.current === s && s.t < s.near) { s.seek(s.near); setT(s.t); }
     setDark(false); setGoing(false); air.current?.dark(false);
   };
+  // 一緒に見ている人がいれば、全員が押してから進む
+  const minna = mae && mae.n > 1 ? mae : null;
+  const osita = () => { if (!minna) return void osu(); setMine(!mine); shirushi(!mine); };
+  useEffect(() => { if (mine && (!minna || minna.on >= minna.n)) { setMine(false); void osu(); } }, [mine, minna?.on, minna?.n]);
   const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over), sub = t === null ? undefined : jimaku(t);
   return (
     <div className="live">
@@ -58,7 +66,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, to2d
       <div className={dark ? "ma on" : "ma"} />
       {t === null && <div className="wait">{view.race.course}競馬場を準備しています<button className="btn wh" style={{ height: 36, width: 160, background: "#fff", margin: "auto" }} onClick={() => to2d(false, 0)}>2Dで見る</button></div>}
       {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
-      {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} onClick={() => void osu()}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b></>}</button>}
+      {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} aria-pressed={mine} onClick={osita}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b>{minna && `　${minna.on}/${minna.n}人`}</>}</button>}
       {sub && <div className="sub" style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
       <div className="tools">
         {t !== null && !over && <button onClick={() => to2d(true, t)}>2D</button>}

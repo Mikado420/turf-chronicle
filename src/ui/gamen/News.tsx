@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { NewsCat, NewsStar, World } from "../../game/types";
 import { Gamen, Gin, Ita, Kami, Tile, faceOf } from "../bu";
 import { clock, weekLabel } from "../format";
+import { Hitokoto } from "../Hitokoto";
+import { useStore } from "../store";
 import "./news.css";
 
 const TABS: [string, NewsCat[] | null][] = [["すべて", null], ["レース", ["中央", "地方", "馬券"]], ["愛馬", ["愛馬"]], ["牧場", ["牧場"]], ["騎手・調教師", ["厩舎"]]];
@@ -19,6 +21,9 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
   const article = list[at];
   const pic = faceOf(article?.coat ?? "鹿毛").im;
   const turn = (d: number) => { setNo(no + d); setAt(0); };
+  const { net } = useStore();
+  const koe = (title: string) => `n:${issue?.year}:${issue?.week}:${title}`.slice(0, 80);
+  const kazu = (title: string) => net?.tomo?.koto.filter(x => x.k === koe(title)).length ?? 0;
   let tabX = 78;
 
   return (
@@ -44,6 +49,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
               <button type="button" key={a.title + i} className={`nw-row${i === at ? " on" : ""}`} onClick={() => setAt(i)}>
                 <Tile iro={COLOR[a.cat]} style={{ width: 34, height: 20, justifyContent: "center", fontSize: 12, color: "#fff", flex: "none" }}>{a.cat}</Tile>
                 <b>{a.title}</b>
+                {!!kazu(a.title) && <small style={{ marginLeft: "auto", flex: "none", color: "#1d45ad" }}>一言{kazu(a.title)}</small>}
               </button>
             ))}
             {!list.length && <div className="nw-none">この週の記事はありません</div>}
@@ -57,6 +63,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
             <b className="f16">{article.title}</b>
             <p>{article.body}</p>
             {article.next && <div className="nw-next"><span>次走</span>{article.next}</div>}
+            <Hitokoto key={koe(article.title)} k={koe(article.title)} />
             {top && at === 0 && <div className="nw-top"><b>10大ニュース</b>{top.map((t, i) => <div key={t + i}>{i + 1}　{t}</div>)}</div>}
           </div>
         </div>}

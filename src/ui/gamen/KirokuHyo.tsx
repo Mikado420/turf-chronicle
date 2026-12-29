@@ -50,7 +50,7 @@ export function Seiseki({ world }: { world: World }) {
       </Ita>)}
     <Ita x={232} y={64} w={300} h={304} style={{ display: "block", padding: "10px 16px" }}>
       <div className="f12 g">{world.owners.length > 1 ? "友達とくらべる" : "回収率"}</div>
-      {s.friends.map((f, i) => <div key={i} style={{ marginTop: 14 }}>
+      {s.friends.slice(0, 5).map((f, i) => <div key={i} style={{ marginTop: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}><span>{i ? f.name : "自分"}</span><b className="n">{pct(f.rate)}</b></div>
         <div style={{ height: 10, background: "rgba(255,255,255,.15)" }}><div style={{ height: 10, width: `${(f.rate ?? 0) / max * 100}%`, background: i ? "#c3cad1" : "#e0b64a" }} /></div>
       </div>)}

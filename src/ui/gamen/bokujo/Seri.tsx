@@ -51,7 +51,7 @@ export function Shitami({ world, left, go }: BP) {
 
 export function Seri({ world, go }: BP) {
   const me = owner(world), seri = seriView(world);
-  useStore();
+  const until = useStore().net?.seriUntil; // つないでいるときの残り時間は、サーバーの時計
   const x = seri?.lots[seri.at], at = seri?.at ?? 0;
   const [tick, setTick] = useState(0);
   const price = x?.price ?? 0;
@@ -62,11 +62,12 @@ export function Seri({ world, go }: BP) {
     const id = setInterval(() => setTick(t => t + 1), 100);
     return () => clearInterval(id);
   }, [at, price, !!x]);
-  useEffect(() => { if (x && tick >= S.stepSec * 10) { setTick(0); dispatch({ type: "bid" }); } }, [tick]);
+  const over = until === undefined ? tick >= S.stepSec * 10 : tick >= 10 && Date.now() >= until; // 返事がなければ、1秒ごとに送り直す
+  useEffect(() => { if (x && over) { setTick(0); dispatch({ type: "bid" }); } }, [tick]);
   const last = seri?.lots[at - 1];
   const now = price || x?.start || 0;
   const mine = !!x && x.leader === me.name;
-  const leftRate = Math.max(0, 1 - tick / (S.stepSec * 10));
+  const leftRate = Math.max(0, Math.min(1, until === undefined ? 1 - tick / (S.stepSec * 10) : (until - Date.now()) / (S.stepSec * 1000)));
   const can = (up: number) => !!x && !x.own && !mine && now + up <= free(me);
   const face = faceOf("栗毛"), bg = useBasho("./gamen/bg_seri.jpg", world, "seri", "栗毛");
   return (

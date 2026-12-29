@@ -2,6 +2,7 @@
 import { CONFIG } from "../config";
 import type { Action, Owner, Rusu, World } from "../game/types";
 import { kage, type Soba } from "./kage";
+import type { TomoView } from "../../server/tomo";
 import { furuku, kikuAite, kikuBoku, kikuUma } from "./miru";
 import { Tsushin, type LineEvents, type LineState, type Parts } from "./tsushin";
 
@@ -26,9 +27,18 @@ export interface Net {
   /** 返事を待っている操作の数 */
   busy: number;
   phase?: string;
+  /** いま一緒にいる、自分でない人（友達が先）。ok=押し終えた */
+  others?: { no: number; name: string; ok: boolean }[];
+  /** 全員の名前（番号順）と、友達の部分。登録した人だけ */
+  names?: string[];
+  tomo?: TomoView;
+  /** 発走前を見ている人と、飛ばした人の数（レースごと） */
+  mae?: Record<string, { n: number; on: number }>;
+  /** 競りが次に進む時刻（端末の時計、ミリ秒） */
+  seriUntil?: number;
 }
 
-const KEY = "turf-chronicle-key", CODE = "turf-chronicle-code";
+const KEY = "turf-chronicle-key", CODE = "turf-chronicle-code", TOMO = "turf-chronicle-tomo";
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v?: string): void => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 残せない端末では、開いている間だけ */ } };
 const word = (bytes: number): string => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -41,6 +51,8 @@ function secret(): string {
 }
 
 export function tsunagu(show: (world: World | null, net: Net) => void, say: (text: string) => void, prepare: (year: number) => Promise<boolean>, hasYears: (year: number) => boolean) {
+  const shotai = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tomo");
+  if (shotai && /^[0-9a-f]{24}$/.test(shotai)) write(TOMO, shotai); // 招待のリンクから来た。登録が済んだら友達になる
   let soba: Soba = { watch: {}, trifecta: {} }, before: Parts = {}, last: [string, number[][]] | undefined, reading = false, owari = "";
   const line = new Tsushin({
     connect: connect, key: secret(), code: read(CODE) ?? undefined, keepCode: c => write(CODE, c), id: () => word(12), now: () => Date.now(),
@@ -56,11 +68,16 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     return { send: (text: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(text); }, close: () => ws.close() };
   }
 
+  const others = (): Net["others"] => {
+    const s = line.parts.state, no = line.no, friends = line.parts.tomo?.friends ?? [];
+    return s && s.on.filter(x => x !== no).sort((a, b) => Number(friends.includes(b)) - Number(friends.includes(a))).map(x => ({ no: x, name: s.owners[x]?.name ?? "", ok: s.done.includes(x) }));
+  };
   const net = (): Net => {
-    const s = line.parts.state, no = line.no;
+    const s = line.parts.state, no = line.no, tomo = line.parts.tomo;
     return {
       line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (s.done.includes(no) || owari === s.at),
       closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase }),
+      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: s.mae }), ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
     };
   };
   /** 見ている3連単の倍率を聞く */
@@ -83,6 +100,8 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     else if (p.stable !== before.stable || p.me !== before.me || p.week !== before.week) furuku("some");
     if (last && p.week !== before.week) trifecta(...last);
     before = p;
+    const token = read(TOMO);
+    if (token && p.tomo && line.no! >= 0) { write(TOMO); line.tomo({ op: "invite", token }); }
     draw();
   }
   function draw(): void {
@@ -107,6 +126,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     trifecta,
     ready: (on: boolean) => line.prep(on),
     seen: () => line.seen(),
+    tomo: (m: Parameters<Tsushin["tomo"]>[0]) => line.tomo(m),
     join: (name: string, silk: Owner["silk"]) => line.join(name, silk),
     move: (code: string) => line.move(code),
     newCode: () => line.newCode(),

@@ -13,7 +13,7 @@ export interface Offer { horse: Horse; price: number; comment: string; sire: str
 /** 入厩を待つ馬（1歳・生まれた仔・5月までに買った2歳）。year=その年の6月から入厩できる。名前が空なら入厩のときに付ける */
 export interface Colt { horse: Horse; price: number; sire: string; year: number }
 /** 種付け・借りた牝馬の予定。6月に抽選、翌年4月に生まれる */
-export interface Plan { sire: string; dam: string; name: string; fee: number; rent: number; year: number; drawn?: boolean }
+export interface Plan { sire: string; dam: string; name: string; fee: number; rent: number; year: number; drawn?: boolean; /** 種付け料を受け取る馬主（友達の愛馬を付けたとき） */ to?: string }
 /** セリの1頭。limits=馬主ごとの上限額、cpu=CPUの上限（画面に渡さない）、sold=落札した馬主（"cpu"・""=買い手なし） */
 export interface Lot { horse: Horse; sire: string; bms: string; start: number; cpu: number; price: number; leader?: string; consignor?: string; limits: Record<string, number>; sold?: string }
 export interface Seri { year: number; at: number; lots: Lot[] }

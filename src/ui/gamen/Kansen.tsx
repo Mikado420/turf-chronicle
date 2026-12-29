@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONFIG } from "../../config";
 import type { Watch, World } from "../../game/types";
-import { Aka, Fuda, Gamen, Gin, Ita, Kin, Tile } from "../bu";
+import { Aka, Fuda, Gamen, Gin, Ita, Kin, Tile, Wa } from "../bu";
 import { surfaceLabel } from "../format";
 import { weekView, type RaceView } from "../miru";
 import { tv, want3d } from "../stage3d";
@@ -39,6 +39,8 @@ export function Kansen({ world }: { world: World }) {
 
   return (
     <Gamen bg="./gamen/bg_kansen.jpg" title="どう見る？" titleW={206}>
+      {net?.others?.slice(0, 2).map((f, i) => <Ita key={f.no} x={530 + i * 90} y={21} w={84} h={22} line={0} style={{ padding: "0 4px 0 30px", fontSize: 12 }}><span className="cut">{f.name}</span></Ita>)}
+      {net?.others?.slice(0, 2).map((f, i) => <Wa key={f.no} x={529 + i * 90} y={18} r={28} m={f.ok ? "ok" : undefined} d={f.ok ? "ok" : undefined} />)}
       {!free && <Ita x={712} y={14} w={132} h={36} style={{ padding: "0 44px 0 16px" }}><span className="f12 g">残り</span><b className="n kin sp" style={{ fontSize: 30 }}>{left}</b></Ita>}
 
       {rows.map((v, i) => {

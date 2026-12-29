@@ -103,7 +103,15 @@ export function breed(world: World, o: Owner, sire: string, dam: string): void {
   const fee = stud!.ownerId === o.id ? 0 : stud!.fee, cost = rent?.rent ?? 0;
   need(free(o) >= fee + cost, "メダルが足りません");
   o.medals -= fee + cost;
-  plans.push({ sire, dam, name: stud!.name, fee, rent: cost, year: world.year, ...(own && { drawn: true }) });
+  const to = fee ? stud!.ownerId : undefined;
+  plans.push({ sire, dam, name: stud!.name, fee, rent: cost, year: world.year, ...(own && { drawn: true }), ...(to && { to }) });
+  if (own) payStud(world, to, fee);
+}
+
+/** 友達の愛馬の種付け料は持ち主へ。借りる牝馬は、抽選に当たってから */
+function payStud(world: World, to: string | undefined, fee: number): void {
+  const owner = world.owners.find(o => o.id === to);
+  if (owner) owner.medals += fee;
 }
 
 /** 借りる牝馬の抽選（5月が終わったら）。外れた人には返す */
@@ -113,7 +121,7 @@ export function drawPlans(world: World): void {
   if (!open.length) return;
   const won = drawRents(world, open.map(x => ({ owner: x.owner.id, dam: x.plan.dam })));
   for (const { owner, plan } of open) {
-    if (won[plan.dam] === owner.id) plan.drawn = true;
+    if (won[plan.dam] === owner.id) { plan.drawn = true; payStud(world, plan.to, plan.fee); }
     else { owner.medals += plan.fee + plan.rent; owner.plans = owner.plans!.filter(p => p !== plan); }
   }
 }

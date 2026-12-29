@@ -1,4 +1,5 @@
 // サーバーとの通信。切れたらつなぎ直し、返事の来ていない操作は同じ番号で送り直す（サーバーは同じ番号を1回しか効かせない）。
+import type { TomoMsg, TomoView } from "../../server/tomo";
 // 本物の WebSocket・時計・乱数・保存は外から渡す（store.ts と tests/online.test.ts）。約束は server/README.md
 import type { ClientMsg } from "../../server/check";
 import type { Mado, State } from "../../server/mado";
@@ -23,7 +24,7 @@ export interface TsushinDeps {
 }
 /** wait=つないでいる途中、on=つながっている、taken=別の端末に移った、shut=入れない */
 export type LineState = "wait" | "on" | "taken" | "shut";
-export type Parts = Partial<Mado> & { state?: State };
+export type Parts = Partial<Mado> & { state?: State; tomo?: TomoView };
 type Stage = Extract<ClientMsg, { t: "ready" | "vote" | "done" }>;
 type One = Extract<ClientMsg, { t: "join" | "move" | "code" }>;
 interface Act { id: string; at: string; action: Action }
@@ -91,7 +92,7 @@ export class Tsushin {
     this.wire = undefined;
     this.up = false;
     this.asks.forEach(a => { a.sent = false; });
-    if (code === 4001 || code === 4003) { // 別の端末に移った、合言葉が違う。自動でつなぎ直すと、取り合いになる
+    if (code === 4001 || code === 4003 || code === 4004) { // 別の端末に移った、合言葉が違う。自動でつなぎ直すと、取り合いになる
       this.line = code === 4001 ? "taken" : "shut";
       this.drop("別の端末でつながりました");
     } else {
@@ -191,6 +192,8 @@ export class Tsushin {
     return new Promise((ok, ng) => { this.one = { m, ok, ng }; this.send(m); });
   }
   /** 「留守中のできごと」を見終わった */
+  /** 友達まわりと、発走前の印 */
+  tomo(m: Omit<TomoMsg, "t">): void { if (this.up) this.send({ t: "tomo", ...m }); }
   seen(): void { if (this.up) this.send({ t: "rusu" }); }
   /** さわった印。待つ人数から外れないように、ときどき送る */
   touch(): void {
