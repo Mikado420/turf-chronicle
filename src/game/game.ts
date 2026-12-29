@@ -3,6 +3,7 @@ import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { BET_TYPES, betLimit } from "../core/money";
 import type { Bet, Horse } from "../core/types";
+import { cmKey } from "./cm";
 import { changeJockey, changeTrainer } from "./hito";
 import { buy, nameColt, refreshMarket, release } from "./market";
 import { choices } from "./next";
@@ -148,6 +149,7 @@ export function apply(world: World, action: Action): World {
       if (action.name) h!.title = action.name; else delete h!.title; // 空の名前は「付けない」
       break;
     }
+    case "cmSeen": me.cm = [...(me.cm ?? []).filter(x => x.startsWith(cmKey(next, ""))), cmKey(next, action.raceId)]; break; // 今週の分だけ残す
     case "recordSeen": next.seenRecord = next.log[next.log.length - 1]?.year; break;
   }
   return next;

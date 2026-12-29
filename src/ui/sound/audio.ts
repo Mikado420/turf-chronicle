@@ -1,8 +1,8 @@
-// 音の出口。実況・歓声・足音の3つの音量と、端末ごとの設定
+// 音の出口。実況・歓声・足音・音楽の4つの音量と、端末ごとの設定
 import { useSyncExternalStore } from "react";
 import { CONFIG } from "../../config";
 
-export type Bus = "voice" | "crowd" | "hoof";
+export type Bus = "voice" | "crowd" | "hoof" | "music";
 export interface SoundConfig { voice: number; crowd: number; hoof: number; mute: boolean; names: boolean; music: number; quality: "auto" | "light" | "high"; jikkyo: "both" | "text" | "voice" } // 音量は 0〜3、names=愛馬の名前の声を作るか、quality=3D中継の画質、jikkyo=実況の出し方（声のスイッチを入れたときだけ選べる）
 export const showsText = (s: SoundConfig): boolean => !CONFIG.koe || s.jikkyo !== "voice";
 export const playsVoice = (s: SoundConfig): boolean => CONFIG.koe && s.jikkyo !== "text";
@@ -16,7 +16,7 @@ export const useSound = (): SoundConfig => useSyncExternalStore(f => { listeners
 
 let ctx: AudioContext | undefined, master: GainNode;
 const bus = {} as Record<Bus, GainNode>;
-const apply = () => { if (!ctx) return; const t = ctx.currentTime; for (const b of ["voice", "crowd", "hoof"] as const) bus[b].gain.setTargetAtTime(GAIN[config[b]] ?? 1, t, 0.05); master.gain.setTargetAtTime(config.mute ? 0 : 1, t, 0.03); };
+const apply = () => { if (!ctx) return; const t = ctx.currentTime; for (const b of ["voice", "crowd", "hoof", "music"] as const) bus[b].gain.setTargetAtTime(GAIN[config[b]] ?? 1, t, 0.05); master.gain.setTargetAtTime(config.mute ? 0 : 1, t, 0.03); };
 
 export function setSound(patch: Partial<SoundConfig>): void {
   config = { ...config, ...patch };
@@ -32,7 +32,7 @@ export function audio(): AudioContext | undefined {
   comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
   const last = ctx.createGain(); last.gain.value = 0.6; // 圧縮で持ち上がる分を戻し、最大でも割れない大きさにする
   master.connect(comp).connect(last).connect(ctx.destination);
-  for (const b of ["voice", "crowd", "hoof"] as const) { bus[b] = ctx.createGain(); bus[b].connect(master); }
+  for (const b of ["voice", "crowd", "hoof", "music"] as const) { bus[b] = ctx.createGain(); bus[b].connect(master); }
   apply();
   return ctx;
 }

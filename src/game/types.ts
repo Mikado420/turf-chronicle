@@ -6,7 +6,7 @@ export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
 export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]; colts?: Colt[]; ranchMares?: Horse[]; plans?: Plan[]; serial?: number /* 牧場の馬の番号 */
   earned: number; mares: string[]; skills: string[]; facilities: Record<Facility, number>; // earned=受け取った賞金の合計（枠はこれで決まる）、mares=繁殖牝馬（6頭まで）、skills=20個まで、facilities=0〜2段
-  marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger } // keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
+  marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger; cm?: string[] } // cm=今週見たレースのCM（年-週|raceId）。keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
 export const FACILITIES = ["ウォーキングマシン", "診療所", "放牧地", "育成厩舎", "繁殖厩舎"] as const;
 export type Facility = (typeof FACILITIES)[number];
 export interface Offer { horse: Horse; price: number; comment: string; sire: string }
@@ -47,4 +47,4 @@ export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name
   | { type: "jockey"; horseId: string; jockeyId: string } | { type: "trainer"; horseId: string; trainerId: string }
   | { type: "name"; id: string; name: string } | { type: "release"; id: string } | { type: "buyMare"; id: string } | { type: "sellMare"; id: string } | { type: "build"; facility: Facility } | { type: "breed"; sire: string; dam: string }
   | { type: "limit"; lot: number; max: number } | { type: "consign"; id: string } | { type: "bid"; up?: number; drop?: boolean }
-  | { type: "close" } | { type: "watch"; raceId: string; watch: Watch } | { type: "run" } | { type: "shown" } | { type: "next"; mood?: Mood } | { type: "title"; horseId: string; name: string } | { type: "recordSeen" });
+  | { type: "close" } | { type: "watch"; raceId: string; watch: Watch } | { type: "run" } | { type: "shown" } | { type: "next"; mood?: Mood } | { type: "title"; horseId: string; name: string } | { type: "recordSeen" } | { type: "cmSeen"; raceId: string });

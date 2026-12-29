@@ -5,6 +5,7 @@ import type { Stage, StageHorse } from "../stage";
 import { keep, sweep, type Node3d } from "./katazuke";
 import type { Haikei } from "./haikei";
 import type { Mae } from "./mae";
+import type { CmFilm, CmPlay } from "./cmplay";
 
 export type { Basho, Haikei } from "./haikei";
 export type Rep = TvRace;
@@ -25,7 +26,7 @@ export interface OpenOptions { rep: Rep; horses: Rider[]; info: Info; race: Race
 
 const FINE = 3, PX = 1.5, LIGHT = 7; // LIGHT＝影・陰・もやを描かない段階（stage.js の LV）
 type Parts = { mae: typeof import("./mae"); tenki: typeof import("./tenki") };
-let parts: Promise<Parts> | null = null, dead = false, onLost: (() => void) | null = null, now: Show | null = null, opened = false;
+let parts: Promise<Parts> | null = null, dead = false, onLost: (() => void) | null = null, now: { close(): void } | null = null, opened = false;
 
 /** 部品を読む。1回だけ */
 export function ready(): Promise<Parts> {
@@ -87,6 +88,30 @@ export async function open(o: OpenOptions): Promise<Show> {
   CK.baba = o.going; window.load(o.rep, o.horses, { month: o.month, px, fine: FINE }); P.tenki.weather(CK.st, o.race, o.month, o.going);
   window.band(o.rep.H.map((h, i) => ({ no: h.no, odds: h.odds, silk: o.horses[i]!.silk })), o.info);
   CK.mob = P.mae.walkersOn; const s = new Show(P, P.mae.build(o.rep, o.horses, o.info), o, px); sweep(CK.st.sc); now = s; opened = true; onLost = o.onSlow; return s;
+}
+
+/** レースのCM。t は始まりからの秒 */
+export class CmShow {
+  readonly canvas = window.CK.out; t = 0; private slow = 0; private closed = false;
+  constructor(private P: Parts, private play: CmPlay, readonly end: number, private o: { quality: Quality; onSlow: () => void }, private px: number) {}
+  seek(t: number) { if (this.closed) return; this.t = t; this.play.show(t, 0); }
+  step(ms: number) {
+    if (this.closed) return; const dt = Math.min(0.1, ms / 1000); this.t = Math.min(this.end, this.t + dt); this.play.show(this.t, dt);
+    if (this.o.quality === "high" || ms > 500) return;
+    // 重い端末：絵を粗くする → それでもだめなら、絵と字だけの版
+    const low = this.px > 0.75; if (ms <= (low ? 36 : 50)) { this.slow = Math.max(0, this.slow - 0.5); return; }
+    if (++this.slow <= 20) return; this.slow = 0; if (low) { this.px = Math.max(0.75, this.px * 0.82); window.CK.st.setPixels(this.px); } else this.o.onSlow();
+  }
+  close() {
+    if (this.closed) return; this.closed = true; if (now === this) { now = null; onLost = null; }
+    if (!dead) { this.play.close(); keep(window.CK.st.sc); this.P.mae.leave(); } this.canvas.remove();
+  }
+}
+export async function openCm(o: CmFilm & { quality: Quality; width: number; onSlow: () => void }): Promise<CmShow> {
+  const P = await ready(), { CK } = window, { CmPlay } = await import("./cmplay"); now?.close(); keep(CK.st.sc); P.mae.leave();
+  const px = o.quality === "high" ? Math.min(1.5, Math.max(1.2, o.width / 844)) : Math.min(1.5, Math.max(1, o.width / 844));
+  CK.out.width = 844 * px; CK.out.height = 390 * px; CK.baba = 0;
+  const s = new CmShow(P, new CmPlay({ ...o, px }), o.cuts.at(-1)!.b, o, px); sweep(CK.st.sc); now = s; opened = true; onLost = o.onSlow; return s;
 }
 
 /** 画面の背景を1枚描いて、絵の場所（blob:）を返す。中継の途中と、まだ1回も中継を開いていないとき（部品がそろわない）は null */

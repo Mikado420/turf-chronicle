@@ -84,6 +84,8 @@ export const CONFIG = {
     breed: { least: 5, male: { age: 25, base: [0.022, 0.03, 0.042, 0.052, 0.076] }, female: { age: 20, base: [0.014, 0.026, 0.03, 0.042, 0.05] }, grow: 0.3 }, // 愛馬の繁殖が終わる割合（とても丈夫〜とても弱い）
   },
   jimaku: { hold: 1.5, stay: 8 }, // 実況の字幕：1つの文を出す秒（最短と最長）
+  // レースのCM（kimari 8）。秒は曲の拍（0.75秒）に合わせる。star=主役から順の長さ、cuts=その中のカット、lines=1頭の字幕の数、hold=字幕の最短の秒、long=名実況の長さの上限（字）、vol=音楽の大きさ（ふだん・一言の間）
+  cm: { fan: 3, star: [6.75, 6, 5.25, 5.25, 5.25], cuts: [[2.25, 1.875, 2.625], [1.875, 1.5, 2.625], [2.25, 3], [2.25, 3], [2.25, 3]], black: 0.5, koto: 4.2, gate: 5.2, lines: [3, 2, 2, 2, 2], hold: 1.5, long: 36, vol: [0.8, 0.3] },
   koe: false as boolean, // 実況の声のスイッチ。切っている間は字幕だけ（足す手順は NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

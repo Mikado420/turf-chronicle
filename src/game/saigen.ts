@@ -92,7 +92,7 @@ export function settled(w: WeekRace, res: SimResult): SimResult {
     last3f: res.last3f.map((v, i) => (rep.status[i] === "ok" && rep.D >= 600 ? rep.time[i]! - when(i, rep.D - 600) : v)) };
 }
 
-const LINKED = new Set([...Object.values(links.links as Record<string, string[]>).flat(), ...Object.values(MEIJIKKYO).flat().flatMap(needsOf)]);
+const LINKED = new Set([...Object.values(links.links as Record<string, string[]>).flat(), ...Object.values(MEIJIKKYO).flat().flatMap(needsOf), ...Object.keys(MEIJIKKYO).map(k => k.replace("|", ""))]); // 名実況のあるレースは、CMの字幕でも使う
 /** 名馬全頭が史実の着順で終わったか */
 export const matches = (w: WeekRace, year: number): boolean => (pastOf(w, year)?.H ?? []).every(h => !h.id || !(h.o > 0) || w.result?.place[w.entries.findIndex(e => e.horseId === h.id)] === h.o);
 

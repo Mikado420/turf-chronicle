@@ -4,6 +4,7 @@ import { normal } from "../core/sim";
 import type { GrowthType, Horse, Kin, Sex, Style, Temper, TraitName } from "../core/types";
 import hinbaData from "../data/hinba.json";
 import hitoData from "../data/hito.json";
+import hitokotoData from "../data/hitokoto.json";
 import imyoData from "../data/imyo.json";
 import kettoData from "../data/ketto.json";
 import meibaData from "../data/meiba.json";
@@ -34,6 +35,8 @@ export const HITO = hitoData as unknown as { kishu: Hito[]; chokyoshi: Hito[] };
 /** 史実の父と母の名前（分からなければ空）。kinBook だけが使う */
 const KETTO = kettoData as unknown as Record<string, [string, string]>;
 export const IMYO = imyoData as unknown as Imyo[];
+/** レースの名前ごとの、CMの最後の一言 */
+export const HITOKOTO = hitokotoData as unknown as Record<string, string[]>;
 
 const kodashiOf = new Map<string, number>([...HINBA.flatMap(h => (h.id ? [[h.id, h.kodashi] as [string, number]] : [])), ...Object.entries(SHUBOBA.kodashi)]);
 

@@ -20,8 +20,9 @@ import type { View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
+import type { CmStart } from "./Cm";
 
-interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; settings?: boolean }
+interface Scene { screen: "title" | "owner" | "game"; world: World | null; start?: ForecastStart; race?: RaceStart; result?: ResultStart; cm?: CmStart; settings?: boolean }
 
 /** 見本と同じ名前の愛馬が1頭いる状態。同じ名前の架空馬がいたら、そちらを変えておく */
 function firstWeek(): World {
@@ -134,7 +135,7 @@ export function openScene(name: string): Scene | null {
     world.races.forEach(w => withOdds(world, w));
     return { screen: "game", world };
   }
-  if (!["予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", ...Object.keys(TV), "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
+  if (!["CM", "予想", "予想-買い目", "予想-組み合わせ", "予想-取消", "観戦の選択", "観戦の選択-7レース", ...Object.keys(TV), "結果-愛馬", "結果", "結果-レース", "ニュース"].includes(name)) return null;
   const count = (week: number) => RACES.filter(r => r.week === week).length;
   // 観戦の選択は、見本と同じ4レースの週と、いちばんレースが多い週
   const picked = name === "観戦の選択" ? RACES.find(r => r.grade === "G1" && r.max === 18 && count(r.week) === 4)?.week
@@ -143,6 +144,10 @@ export function openScene(name: string): Scene | null {
   if (only) world.races = world.races.filter(w => w.race.id === only); // ?race=番号 で、見たいレースだけにする
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
+  if (name === "CM") { // ?at=秒 で止める。?light=1 は絵と字だけの版
+    const q = new URLSearchParams(location.search), at = q.get("at"); world.races = [main];
+    return { screen: "game", world, cm: { ...(at !== null && { at: Number(at) || 0 }), light: q.get("light") === "1" } };
+  }
   const third = Math.min(10, main.entries.length - 1);
   ownerAt(world).marks[id] = { [own]: "○", 2: "◎", [third]: "▲", 0: "△" };
   if (name === "予想") return { screen: "game", world, start: { detail: 4 } };

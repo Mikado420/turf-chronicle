@@ -1,7 +1,9 @@
 // phase で画面を切り替える。開発中だけ /?scene=名前 で、仮の進み具合の画面を開ける
 import { useEffect, useLayoutEffect, useState } from "react";
 import { CONFIG } from "../config";
+import { cmKey, cmLeft } from "../game/cm";
 import { ownerAt } from "../game/owner";
+import { Cm, type CmStart } from "./Cm";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
 import { dispatch, load, prepare, preview, reset, tick, useStore } from "./store";
@@ -36,6 +38,7 @@ export function App() {
   const [start, setStart] = useState<ForecastStart>();
   const [raceStart, setRaceStart] = useState<RaceStart>();
   const [resultStart, setResultStart] = useState<ResultStart>();
+  const [cmStart, setCmStart] = useState<CmStart>();
   const [settings, setSettings] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const { portrait, scale } = useViewport();
@@ -53,6 +56,7 @@ export function App() {
       setStart(scene.start);
       setRaceStart(scene.race);
       setResultStart(scene.result);
+      setCmStart(scene.cm);
       setSettings(!!scene.settings);
       setScreen(scene.screen);
       setSceneReady(true);
@@ -78,7 +82,7 @@ export function App() {
   if (portrait) return <div className="portrait">横にしてください</div>;
   if (!loaded) return null;
 
-  const last = world?.log[world.log.length - 1];
+  const last = world?.log[world.log.length - 1], cm = world && !auto && (!sceneName || cmStart) ? cmLeft(world)[0] : undefined; // 今週まだ見ていないCM
   let body;
   if (screen === "owner") body = <Toroku onBack={() => setScreen("title")} onDone={(name, silk) => {
     void prepare(CONFIG.koyomi.first).then(async ok => { // 読めないときは、今の記録を消さない
@@ -87,6 +91,7 @@ export function App() {
   }} />;
   else if (screen === "title" || !world?.owners.length) body = <Saisho world={world} settings={settings} onContinue={() => { tick(); setScreen("game"); }} onStart={() => setScreen("owner")} />;
   else if (last?.week === 52 && world.seenRecord !== last.year) body = <Kiroku world={world} tab="hyosho" onBack={() => dispatch({ type: "recordSeen" })} />;
+  else if (cm) body = <Cm key={cmKey(world, cm.race.id)} world={world} w={cm} start={cmStart} onEnd={() => dispatch({ type: "cmSeen", raceId: cm.race.id })} />;
   else if (world.phase === "prep") body = <Junbi key={`${world.year}-${world.week}`} world={world} start={start} />;
   else if (world.phase === "vote") body = <Kansen world={world} />;
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;

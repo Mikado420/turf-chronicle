@@ -103,7 +103,7 @@ export function dispatch(action: Action, seed = 1): void {
     return;
   }
   try {
-    const before = state.world ?? newWorld(seed), now = Date.now(), timed = action.type !== "newGame" && action.type !== "recordSeen";
+    const before = state.world ?? newWorld(seed), now = Date.now(), timed = action.type !== "newGame" && action.type !== "recordSeen" && action.type !== "cmSeen";
     const world = fill(apply(before, timed ? { ...action, sec: (now - since) / 1000 } : action));
     since = now;
     commit(world);
