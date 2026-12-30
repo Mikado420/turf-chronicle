@@ -4,13 +4,15 @@ import { coatOf } from "./keiro";
 import { jockeyName, riderView, trainerName } from "./hito";
 import lines from "../data/lines.json";
 import { raceById, wins } from "../core/calendar";
+import { tsukareStep } from "../core/ikusei";
 import { rating, statsNow, styleOf, traitValues } from "../core/horse";
 import type { Horse, Race } from "../core/types";
-import { ASHI_AFTER, KEGA, KYUSHI, KYUYO, say, taishitsuText, tsukareText } from "./kotoba";
+import { ASHI_AFTER, KEGA, KYUSHI, KYUYO, say, TSUKARE_FUDA, taishitsuText, tsukareText } from "./kotoba";
 import { choices, type Reason } from "./next";
 import { ME } from "./owner";
 import { absWeek, mix } from "./seed";
 import { ageNow, clockOf, roadsOf, sodanOf } from "./sewa";
+import { kuzureView, yoteiKun } from "./yotei";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
@@ -36,7 +38,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const mine = !!h.ownerId && world.owners[no]?.id === h.ownerId;
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
-    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }), ...(mine && r.jockey && { nori: jockeyName(r.jockey) }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
   };
   if (!full && !mine) return view;
   const s = statsNow(h, ...clockOf(world, h));
@@ -54,6 +56,9 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
     view.gear = h.gear; view.resting = !!h.resting; view.paused = !!h.paused; view.skillUsed = h.skillWeek === absWeek(world);
     view.ask = sodanOf(world, h) ?? undefined;
     view.roads = roadsOf(world, h);
+    view.yousu = { tsukare: TSUKARE_FUDA[tsukareStep(h.fatigue)]!, ashi: !!h.leg };
+    view.yotei = yoteiKun(world, h);
+    if (h.kuzure) view.kuzure = kuzureView(h);
     view.opinion = recommend(world, h.id)[0]?.text ?? pick(lines.next.rest, h.id, absWeek(world));
   }
   return view;

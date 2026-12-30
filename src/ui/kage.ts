@@ -64,7 +64,7 @@ export function kage(line: Pick<Tsushin, "parts" | "acts" | "no">, soba: Soba): 
 
   const colts = (parts.farm?.waiting ?? []).map(c => ({ horse: { id: c.id, name: c.name, birthYear: s.year - c.age, damId: soba.boku?.kin[c.id]?.damId, sireId: soba.boku?.kin[c.id]?.sireId }, price: c.price, sire: c.sire, year: c.year }));
   const mine = me && {
-    id: me.id, name: me.name, silk: me.silk, medals: me.medals, keep: me.keep, earned: me.earned, skills: me.skills, facilities: me.facilities, marks, bets, cm: [],
+    id: me.id, name: me.name, silk: me.silk, medals: me.medals, keep: me.keep, earned: me.earned, skills: me.skills, facilities: me.facilities, marks, bets, cm: [], rosen: me.rosen,
     market: (parts.market?.offers ?? []).map(o => ({ horse: { id: o.id, birthYear: s.year - o.age }, price: o.price, comment: o.opinion, sire: o.sire })),
     colts, plans: parts.farm?.plans ?? [], mares: (parts.farm?.mares ?? []).map(m => m.id), ranchMares: (parts.farm?.ranchMares ?? []).map(m => ({ id: m.id, name: m.name })), ...(parts.ledger && { ledger: parts.ledger }),
   };

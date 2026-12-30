@@ -18,6 +18,7 @@ import type { Replay } from "../game/replay";
 import * as stable from "../game/stable";
 import type { WeekRace, World } from "../game/types";
 import * as view from "../game/view";
+import * as yotei from "../game/yotei";
 import { motoOf, type Soba } from "./kage";
 
 export type { Rider } from "../game/aiba-view";
@@ -27,6 +28,7 @@ export type { KettoNode, KettoView, KoView } from "../game/kettohyo";
 export type { Mare, Stallion } from "../game/hanshoku";
 export type { Pick } from "../game/stable";
 export type { RaceView } from "../game/view";
+export type { Au, Kumi, RosenView, Shitagaki, YoteiKun, YoteiRow, YoteiView } from "../game/yotei";
 
 type Horse = World["horses"][string];
 
@@ -95,6 +97,10 @@ export const kekkaOf = (w: World, id: string, r: { year: number; week: number; n
 export const planned = (w: World, id: string) => (motoOf(w) ? kiku<stable.Plan | null>("planned", [id]) ?? null : stable.planned(w, id));
 export const nextRows = (w: World, id: string) => (motoOf(w) ? kiku<stable.Plan[]>("nextRows", [id]) ?? [] : stable.nextRows(w, id));
 export const picks = (w: World, id: string) => (motoOf(w) ? kiku<stable.Pick[]>("picks", [id]) ?? [] : stable.picks(w, id));
+/** 組みかけの予定（d）の見通し。届いていなければ undefined */
+export const yoteiView = (w: World, id: string, d: yotei.Shitagaki = {}): yotei.YoteiView | undefined => (motoOf(w) ? kiku<yotei.YoteiView>("yotei", [id, d]) : yotei.yoteiView(w, id, d));
+export const rosenView = (w: World, id: string): yotei.RosenView[] => (motoOf(w) ? kiku<yotei.RosenView[]>("rosen", [id]) ?? [] : yotei.rosenView(w, id));
+export const omakase = (w: World, id: string): ReturnType<typeof yotei.omakase> | undefined => (motoOf(w) ? kiku<ReturnType<typeof yotei.omakase>>("omakase", [id]) : yotei.omakase(w, id));
 export const outlook = (w: World, id: string) => (motoOf(w) ? kiku<string>("outlook", [id]) ?? "" : stable.outlook(w, id));
 export const riders = (w: World, id: string, next?: string) => (motoOf(w) ? kiku<ReturnType<typeof aibaView.riders>>("riders", [id, next ?? ""]) ?? undefined : aibaView.riders(w, id, next));
 export const searchRiders = (w: World, id: string, next: string | undefined, name: string, good: string) =>

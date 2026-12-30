@@ -15,6 +15,7 @@ import { bid, consign, setLimit } from "./seri";
 import { need, pause, rest, resume, retire } from "./sewa";
 import { useSkill } from "./skill";
 import type { Action, Owner, World } from "./types";
+import { kumu, nextAbs, nokosu } from "./yotei";
 import { closeWeek, endWeek, monthAt, payOut, startWeek } from "./week";
 
 export const newWorld = (seed: number): World => makeWorld(seed);
@@ -96,6 +97,12 @@ export function apply(world: World, action: Action): World {
       }
       // 条件戦は、同じ返事の繰り返しを数えない（先へ延びないように）
       if ((action.next === null || action.next !== before || !conditionRaces().some(r => r.id === before)) && !next.answered.includes(h.id)) next.answered.push(h.id);
+      if (action.yotei) kumu(next, h, action.yotei, action.rest, action.mato);
+      else { // 予定に触らない返事。次走より前になった予定は外す
+        const at = nextAbs(next, h);
+        if (h.yotei) h.yotei = at === null ? [] : h.yotei.filter(y => y.abs > at);
+        kumu(next, h, h.yotei ?? [], action.rest, action.mato);
+      }
       break;
     }
     case "jockey": changeJockey(next, own(action.horseId), action.jockeyId); break;
@@ -118,6 +125,10 @@ export function apply(world: World, action: Action): World {
       (next.notices ??= []).push({ horseId: h.id, kind: "skill", name: action.skill, text });
       break;
     }
+    case "rosen":
+      if (action.drop !== undefined) me.rosen = (me.rosen ?? []).filter((_, i) => i !== action.drop);
+      else nokosu(me, action.name ?? "", action.ids ?? []);
+      break;
     case "retire": retire(next, own(action.horseId), action.road); break;
     case "close":
       phase("prep");

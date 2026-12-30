@@ -1,10 +1,11 @@
 import type { Runner } from "../core/sim"; import type { Fate } from "./settle";
 // 画面と計算をつなぐ約束。変えるときは、使っている所をすべて直してから NOTES.md に書く
 import type { Bet, BetType, Sex, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
+import type { YoteiKun } from "./yotei";
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
-export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]; colts?: Colt[]; ranchMares?: Horse[]; plans?: Plan[]; serial?: number /* 牧場の馬の番号 */
+export interface Owner { id: string; name: string; silk: { pattern: number; base: number; accent: number }; medals: number; keep: Record<string, number>; sires?: Record<string, string>; market: Offer[]; colts?: Colt[]; ranchMares?: Horse[]; plans?: Plan[]; rosen?: { name: string; ids: string[] }[]; /* 自分で残した路線 */ serial?: number /* 牧場の馬の番号 */
   earned: number; mares: string[]; skills: string[]; facilities: Record<Facility, number>; // earned=受け取った賞金の合計（枠はこれで決まる）、mares=繁殖牝馬（6頭まで）、skills=20個まで、facilities=0〜2段
   marks: Record<string, Record<number, Mark>>; bets: Record<string, Bet[]>; ledger?: Ledger; cm?: string[]; away?: true } // away=今週は留守（手当を配らない）。cm=今週見たレースのCM（年-週|raceId）。keep=馬ごとの、たまった預託料。marks・bets の鍵は raceId。現役の馬は horses の ownerId で引く（6頭まで）
 export const FACILITIES = ["ウォーキングマシン", "診療所", "放牧地", "育成厩舎", "繁殖厩舎"] as const;
@@ -50,9 +51,9 @@ export type Mood = "退屈" | "ふつう" | "面白い"
 export { STYLES, type Style } from "../core/types";
 /** 画面に渡してよい馬の情報。peak・traits・wave・fatigue・growth は決して入れない */
 export interface HorseView { id: string; name: string; sex: string; age: number; style: Style; body: number; bodyDiff: number; coat: 1 | 2 | 3; coatName: string; records: RunRecord[]; starts: number; wins: number; earnings: number; mine: boolean; title?: string /* 異名・二つ名 */; rating?:Record<"speed" | "stamina" | "burst" | "guts" | "power", string>; known?: { text: string }[]; report?: string; opinion?: string; policy?: Policy; next?: string; restUntil?: number; price?: number; sire?: string; trainer?: string
-  gear?: Gear; resting?: boolean; paused?: boolean; skillUsed?: boolean; ask?: Sodan; roads?: Road[] } // skillUsed=今週スキルを使った、ask=休養の相談、roads=引退したら選べる道
+  gear?: Gear; resting?: boolean; paused?: boolean; skillUsed?: boolean; ask?: Sodan; roads?: Road[]; yousu?: { tsukare: string; ashi: boolean }; yotei?: YoteiKun[]; kuzure?: { name: string; why: string }[] } // skillUsed=今週スキルを使った、ask=休養の相談、roads=引退したら選べる道、yousu=疲れの言葉と脚元の不安（報告の文と同じ中身）、yotei=次走からの予定、kuzure=出られなくなった予定
 /** owner=持ち主の番号（owners の位置）。書かなければ 0 */
-export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy }
+export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy; /** 次走のあとの予定 */ yotei?: { id: string; rest?: number }[]; /** 次走の前に、いまから休ませる週 */ rest?: number; mato?: string | null } | { type: "rosen"; name?: string; ids?: string[]; drop?: number }
   | { type: "rest"; horseId: string; weeks: number } | { type: "pause"; horseId: string; weeks?: number } | { type: "resume"; horseId: string } | { type: "gear"; horseId: string; gear: Gear | null } | { type: "skill"; horseId: string; skill: string } | { type: "retire"; horseId: string; road?: Road }
   | { type: "jockey"; horseId: string; jockeyId: string } | { type: "trainer"; horseId: string; trainerId: string }
   | { type: "name"; id: string; name: string } | { type: "release"; id: string } | { type: "buyMare"; id: string } | { type: "sellMare"; id: string } | { type: "build"; facility: Facility } | { type: "breed"; sire: string; dam: string }

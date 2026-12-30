@@ -68,7 +68,7 @@ export function mado(world: World, meta: Meta, no: number) {
   return {
     ...all, stable,
     me: {
-      no, id: o.id, name: o.name, silk: o.silk, medals: o.medals, free: free(o), earned: o.earned, slots: slotsOf(o), skills: o.skills, facilities: o.facilities, keep: o.keep, marks: o.marks, bets: o.bets,
+      no, id: o.id, name: o.name, silk: o.silk, medals: o.medals, free: free(o), earned: o.earned, slots: slotsOf(o), skills: o.skills, facilities: o.facilities, keep: o.keep, marks: o.marks, bets: o.bets, rosen: o.rosen ?? [],
       canClose: canClose(world, o), prepSec: prepSec(world, no), waiting: waiting(world, no), needs: stable.filter(h => needsAnswer(world, h.id)).map(h => h.id), cmLeft: cmLeft(world, no).map(w => w.race.id),
       ...(meta.members[no]?.record !== undefined && { recordSeen: meta.members[no]!.record }),
     },

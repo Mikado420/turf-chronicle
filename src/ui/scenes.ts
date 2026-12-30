@@ -12,13 +12,14 @@ import { planWeek } from "../game/entries";
 import { assignJockeys, recommendJockeys } from "../game/hito";
 import { IMYO } from "../game/data";
 import { nextRows } from "../game/stable";
+import { omakase } from "../game/yotei";
 import { autoYear } from "./auto";
 import { BOKUJO, bokujoWorld } from "./scenes-bokujo";
 import { kirokuWorld } from "./scenes-kiroku";
 import { netOf } from "./scenes-net";
 import type { Net } from "./tsunagu";
 import type { KirokuTab } from "./gamen/Kiroku";
-import type { View } from "./gamen/Aiba";
+import type { Page, View } from "./gamen/Aiba";
 import type { ForecastStart } from "./gamen/Yoso";
 import type { RaceStart } from "./RaceView";
 import type { ResultStart } from "./Result";
@@ -77,7 +78,10 @@ function threeHorses(): World {
   return world;
 }
 
-const STABLE: Record<string, View> = { "愛馬": "home", "愛馬-次走": "next", "愛馬-日程": "nittei", "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-成績": "seiseki", "愛馬-休養": "kyuyo", "愛馬-引退": "intai", "愛馬-騎手を探す": "sagasu" };
+const STABLE: Record<string, View | Omit<Page, "horseId">> = {
+  "愛馬": "uma", "愛馬-成績": { view: "uma", tab: 1 }, "愛馬-能力": { view: "uma", tab: 2 }, "愛馬-体調": { view: "uma", tab: 3 }, "愛馬-血統": { view: "uma", tab: 4 }, "愛馬-一覧": "home", "愛馬-予定表": "hyo", "愛馬-レース": { view: "race", at: 1 }, "愛馬-足す": "tasu", "愛馬-路線": "rosen",
+  "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-休養": "kyuyo", "愛馬-引退": "intai", "愛馬-騎手を探す": "sagasu",
+};
 
 const KIROKU: Record<string, KirokuTab> = { "記録": "seiha", "記録-殿堂": "dendo", "記録-表彰": "hyosho", "記録-予想": "seiseki" };
 
@@ -89,7 +93,12 @@ function aibaWorld(): { world: World; horseId: string } {
   own.title = own.titles[2];
   own.gear = "シャドーロール";
   own.jockeyId = recommendJockeys(world, own, nextRows(world, own.id)[0]!.race)[0]?.id;
-  return { world, horseId: own.id };
+  // 2頭は先まで組んである。1頭は、まだ何も決まっていない
+  const other = Object.values(world.horses).find(h => h.ownerId === o.id && h.id !== own.id && !!h.records.length);
+  let w = world;
+  for (const h of [own, ...(other ? [other] : [])]) { const p = omakase(w, h.id); if (p) w = apply(w, { type: "answer", horseId: h.id, next: p.next, yotei: p.list, rest: p.rest, mato: p.list.at(-1)?.id ?? null }); }
+  w.answered = [];
+  return { world: w, horseId: own.id };
 }
 
 /** 1年ぶんを進めると撮影が待てないので、8週ぶんの記録をくり返して52週にする */
@@ -128,7 +137,7 @@ export function openScene(name: string): Scene | null {
   const view = STABLE[name];
   if (view) {
     const { world, horseId } = aibaWorld();
-    return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
+    return { screen: "game", world, start: { left: 130, page: { ...(typeof view === "string" ? { view } : view), horseId } } };
   }
   if (name === "準備") return { screen: "game", world: threeHorses() };
   const boku = BOKUJO[name.replace("-いっぱい", "")];

@@ -9,6 +9,7 @@ import { monthAt } from "./koyomi";
 import { say, SODAN } from "./kotoba";
 import { absWeek } from "./seed";
 import type { Sodan, World } from "./types";
+import { isCondition, kesu, nextAbs } from "./yotei";
 
 const R = CONFIG.rest;
 export const need = (ok: unknown, message: string): void => { if (!ok) throw new Error(message); };
@@ -57,7 +58,11 @@ export function rest(world: World, h: Horse, weeks: number): void {
   h.asked = abs;
   if (!weeks) return;
   withdraw(world, h);
-  delete h.leg; delete h.nextRace;
+  const at = nextAbs(world, h), until = Math.max(h.restUntil, abs + weeks);
+  delete h.leg;
+  if (at === null || isCondition(h.nextRace!) || at < until) delete h.nextRace; // 休みが明けてから走るレースは、予定のまま
+  if (h.yotei) h.yotei = h.yotei.filter(y => y.abs >= until);
+  delete h.kuzure;
   h.resting = true;
   h.restUntil = Math.max(h.restUntil, abs + weeks);
   if (!world.answered.includes(h.id)) world.answered.push(h.id);
@@ -73,7 +78,7 @@ export function pause(world: World, h: Horse, weeks: number = R.pauseMax): void 
 }
 /** 確かめずに止める。留守の馬主の愛馬は、週の終わりにこれで止める */
 export function stopClock(h: Horse, abs: number, weeks: number = R.pauseMax): void {
-  delete h.nextRace;
+  delete h.nextRace; kesu(h);
   h.paused = { from: abs, to: abs + weeks };
 }
 /** 休止中の馬を、いま戻したときの年齢。wait=年をとらずに戻せるまでの週（0ならいま） */
@@ -112,7 +117,7 @@ export function roadsOf(world: World, h: Horse): Road[] {
 /** 引退した馬に道を付ける。繁殖は4歳の5月から。4月末までの引退なら、その年から */
 export function giveRoad(world: World, h: Horse, road: Road = roadsOf(world, h)[0]!): void {
   h.road = road;
-  delete h.nextRace; delete h.resting; delete h.paused;
+  delete h.nextRace; kesu(h); delete h.resting; delete h.paused;
   if (road === "merit") return;
   const C = CONFIG.retire, year = monthAt(world.week) <= C.breedMonth ? world.year : world.year + 1;
   h.breed = { from: Math.max(year, h.birthYear + C.breedAge), to: null };

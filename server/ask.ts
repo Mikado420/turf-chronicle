@@ -17,7 +17,8 @@ import { replay, type Replay } from "../src/game/replay";
 import { nextRows, outlook, picks, planned } from "../src/game/stable";
 import type { WeekRace, World } from "../src/game/types";
 import { horseView, recommend, schedule, weekView } from "../src/game/view";
-import { Bad, int, str } from "./check";
+import { omakase, rosenView, yoteiView, type Shitagaki } from "../src/game/yotei";
+import { Bad, int, isObj, kumi, str } from "./check";
 import { kin, ranchKin } from "./kin";
 import { over } from "./mado";
 
@@ -58,12 +59,22 @@ const ownOrColt = (who: Who, id: unknown): string => {
 const me = ({ world, no }: Who): string => world.owners[no]?.id ?? none();
 const maybe = (v: unknown): string | undefined => (v === undefined || v === null || v === "" ? undefined : str(v));
 
+const shitagaki = (v: unknown): Shitagaki => {
+  if (v === undefined || v === null) return {};
+  if (!isObj(v)) return none();
+  return { ...(v.next !== undefined && { next: v.next === null ? null : str(v.next) }), ...(v.rest !== undefined && { rest: int(v.rest, 0, 26) }), ...(v.list !== undefined && { list: kumi(v.list) }), ...(v.mato !== undefined && { mato: v.mato === null ? null : str(v.mato) }) };
+};
+
 const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
   recommend: (w, [id, n]) => recommend(w.world, own(w, id), n === undefined ? 3 : int(n, 1, 10)),
   schedule: (w, [id]) => schedule(w.world, own(w, id)),
   nextRows: (w, [id]) => nextRows(w.world, own(w, id)),
   picks: (w, [id]) => picks(w.world, own(w, id)),
   planned: (w, [id]) => planned(w.world, own(w, id)),
+  /** 組みかけの予定を、間隔と疲れの見込みつきで見る */
+  yotei: (w, [id, d]) => yoteiView(w.world, own(w, id), shitagaki(d)),
+  rosen: (w, [id]) => rosenView(w.world, own(w, id), w.no),
+  omakase: (w, [id]) => omakase(w.world, own(w, id)),
   outlook: (w, [id]) => outlook(w.world, own(w, id)),
   riders: (w, [id, next]) => riders(w.world, own(w, id), maybe(next)) ?? null,
   searchRiders: (w, [id, next, name, good]) => searchRiders(w.world, own(w, id), maybe(next), maybe(name) ?? "", maybe(good) ?? ""),

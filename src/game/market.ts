@@ -11,6 +11,7 @@ import { isLegendName, makeFictional } from "./rivals";
 import { absWeek, seeded } from "./seed";
 import { need } from "./sewa";
 import type { Colt, Offer, Owner, World } from "./types";
+import { kesu } from "./yotei";
 
 const B = CONFIG.bokujo;
 export const RANCH_AGES = [2, 2, 2, 1, 1, 1] as const;
@@ -97,7 +98,7 @@ export function release(world: World, o: Owner, id: string): void {
   const h = world.horses[id];
   need(h && h.ownerId === o.id && !h.retired && !h.records.length, "その馬は手放せません");
   delete h!.ownerId; // 手を離れるだけ。今週の出走表と賭けはそのまま
-  delete h!.nextRace;
+  delete h!.nextRace; kesu(h!);
   h!.retired = true;
   delete o.keep[id];
 }

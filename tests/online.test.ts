@@ -1,4 +1,6 @@
 // 端末の通信（src/ui/tsushin.ts）を、代わりの部屋につなぐ。切れて戻る、留守、別の端末への引き継ぎ
+import { choices } from "../src/game/next";
+import { omakase } from "../src/game/yotei";
 import { expect, test } from "vitest";
 import "../tools/files";
 import { buy, cheap, Heya, keyOf, reach, savedOf, silk, type Tel } from "../tools/heya";
@@ -240,3 +242,20 @@ test("投票の途中で端末を開き直しても、レース名だけで選�
     again.net.done(); b?.net.done(); await again.wait(); await b?.wait(); await heya.until(() => !heya.at.startsWith(week));
   }
 });
+
+test("つないだ端末から、先の予定と自分の路線を伝えられる", async () => {
+  const heya = await room(), a = await new Phone(heya, "アリス").on(), id = a.net.parts.stable![0]!.id, saved = heya.room.peek();
+  const h = saved.world.horses[id]!, race = choices(saved.world, h)[0]!.race;
+  h.records.push({ raceId: race.id, name: "新馬", grade: "maiden", year: saved.world.year, week: saved.world.week - 4, surface: "turf", distance: 1600, place: 1, status: "ok", margin: 0, corners: [], last3f: 35, last3fRank: 1 }); // 1勝しないと重賞に出られない
+  const p = omakase(saved.world, id)!;
+  expect(p.list.length).toBeGreaterThan(0);
+  a.net.act({ type: "answer", horseId: id, next: p.next, yotei: p.list, rest: p.rest, mato: p.list.at(-1)!.id });
+  await a.wait(1);
+  const got = a.net.parts.stable!.find(x => x.id === id)!.yotei!;
+  expect(got.map(y => y.id)).toEqual([p.next, ...p.list.map(k => k.id)]);
+  expect(got.at(-1)!.mato).toBe(true);
+  a.net.act({ type: "rosen", name: "大きな夢への道", ids: ["r001", "r002"] });
+  await a.wait(1);
+  expect(a.net.parts.me!.rosen).toEqual([{ name: "大きな夢への道", ids: ["r001", "r002"] }]);
+  expect(heya.errors).toEqual([]);
+}, 60000);

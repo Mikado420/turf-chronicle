@@ -38,12 +38,16 @@ function bet(v: unknown): Bet {
   return { type, horses: v.horses.map(h => int(h, 0, 17)), amount: int(v.amount, 1, 1e8) };
 }
 
+/** 組んだ予定の1走ずつと、路線のレースの並び */
+export const kumi = (v: unknown): { id: string; rest?: number }[] => (Array.isArray(v) && v.length <= CONFIG.yotei.max ? v.map(k => (isObj(k) ? { id: str(k.id), ...(k.rest !== undefined && { rest: int(k.rest, 0, 26) }) } : bad())) : bad());
+const ids = (v: unknown): string[] => (Array.isArray(v) && v.length <= CONFIG.yotei.max ? v.map(x => str(x)) : bad());
 const horse = (a: Raw) => ({ horseId: str(a.horseId) });
 const make: { [K in Move]: (a: Raw) => Extract<Action, { type: K }> } = {
   buy: a => ({ type: "buy", offer: int(a.offer, 0, 99), name: str(a.name, 9) }),
   mark: a => ({ type: "mark", raceId: str(a.raceId), n: int(a.n, 0, 17), mark: one(a.mark, MARKS) }),
   bet: a => (Array.isArray(a.bets) && a.bets.length <= S.bets ? { type: "bet", raceId: str(a.raceId), bets: a.bets.map(bet) } : bad()),
-  answer: a => ({ type: "answer", ...horse(a), next: a.next === null ? null : str(a.next), ...(a.policy !== undefined && { policy: one(a.policy, POLICIES) }) }),
+  answer: a => ({ type: "answer", ...horse(a), next: a.next === null ? null : str(a.next), ...(a.policy !== undefined && { policy: one(a.policy, POLICIES) }), ...(a.yotei !== undefined && { yotei: kumi(a.yotei) }), ...(a.rest !== undefined && { rest: int(a.rest, 0, 26) }), ...(a.mato !== undefined && { mato: a.mato === null ? null : str(a.mato) }) }),
+  rosen: a => ({ type: "rosen", ...(a.drop !== undefined ? { drop: int(a.drop, 0, 9) } : { name: str(a.name, 20), ids: ids(a.ids) }) }),
   rest: a => ({ type: "rest", ...horse(a), weeks: int(a.weeks, 0, 99) }),
   pause: a => ({ type: "pause", ...horse(a), ...(a.weeks !== undefined && { weeks: int(a.weeks, 1, 999) }) }),
   resume: a => ({ type: "resume", ...horse(a) }),
