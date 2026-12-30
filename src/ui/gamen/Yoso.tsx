@@ -12,6 +12,7 @@ import { useOshi } from "../oshi";
 import { useTakasa } from "../takasa";
 import type { Page } from "./Aiba";
 import { dispatch } from "../store";
+import { Yoko } from "./Yoko";
 import { Ji, YosoHyou } from "./YosoHyou";
 import { YosoKekka } from "./YosoKekka";
 import { YosoKumi } from "./YosoKumi";
@@ -61,9 +62,9 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
   const bar = (
     <div className="y-bar" style={{ paddingLeft: l + 4, paddingRight: r + 12 }}>
       <button type="button" className="y-back" data-oto="modoru" aria-label="戻る" onClick={screen === "kumi" ? () => setScreen("kaime") : run ? () => setRun(null) : wide ? () => setWide(false) : onBack}>‹</button>
-      <div className="y-tabs">
-        {views.map((v, i) => <button type="button" key={v.race.id} ref={e => { if (i === tab) e?.scrollIntoView({ block: "nearest", inline: "nearest" }); }} className={i === tab ? "on" : ""} aria-pressed={i === tab} onClick={() => { setTab(i); setPicked(undefined); setRun(null); }}>{v.race.name}<small>{kakuText(v.race.grade)}</small></button>)}
-      </div>
+      <Yoko className="y-tabs" at={tab}>
+        {views.map((v, i) => <button type="button" key={v.race.id} className={i === tab ? "on" : ""} aria-pressed={i === tab} onClick={() => { setTab(i); setPicked(undefined); setRun(null); }}>{v.race.name}<small>{kakuText(v.race.grade)}</small></button>)}
+      </Yoko>
       {race && <span className="y-joken">{race.course}　<i className={race.surface}>{surfaceLabel(race.surface)}</i>{race.distance}m（{directionLabel(race.direction)}）　{view.entries.length}頭　{GOING[view.going]}</span>}
       {left < Infinity && <span className="y-time"><Nokori left={left} /></span>}
     </div>

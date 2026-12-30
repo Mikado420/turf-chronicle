@@ -18,8 +18,11 @@
   .y-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 4; height: 44px; display: flex; align-items: center; gap: 8px; background: linear-gradient(#59636f 0, #2a323b 6%, #1a2027 48%, #0a0d11 52%, #181d23 92%, #c79a3c 96%, #7a5a1c); box-shadow: 0 3px 8px #000a; }
   .y-back { flex: none; width: 40px; height: 42px; text-align: center; font: 600 34px/38px BC, MP; }
   .y-tabs { flex: 0 1 auto; min-width: 90px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-  .y-tabs button { flex: none; height: 36px; padding: 0 13px; font-size: 14px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; }
+  .y-tabs button { user-select: none; flex: none; height: 36px; padding: 0 13px; font-size: 14px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; }
   .y-tabs button.on { padding-right: 20px; background: linear-gradient(#fff, #e9edf0 46%, #bcc5cd 52%, #eef1f3); color: #14181d; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  .yoko-ya { display: none; flex: none; width: 24px; height: 36px; padding: 0; font-size: 20px; color: #fff; background: linear-gradient(#59636f, #1a2027); }
+  .yoko-ya:disabled { opacity: .3; }
+  @media (hover: hover) and (pointer: fine) { .yoko-ya { display: block; } } /* マウスのときだけ */
   .y-tabs small { margin-left: 5px; font-size: 12px; }
   .y-joken { flex: none; font-size: 13px; white-space: nowrap; }
   .y-joken i.turf { color: #7fd79b; }
