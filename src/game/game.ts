@@ -1,4 +1,5 @@
 // 1手ごとの進行。apply は渡された world を変えず、新しい world を返す
+import { utsusu } from "./utsushi";
 import { CONFIG } from "../config";
 import { conditionRaces } from "../core/calendar";
 import { BET_TYPES, betLimit } from "../core/money";
@@ -56,7 +57,7 @@ function bet(world: World, o: Owner, raceId: string, bets: Bet[]): void {
 }
 
 export function apply(world: World, action: Action): World {
-  const next = structuredClone(world), no = action.owner ?? ME, me = next.owners[no]!;
+  const next = utsusu(world), no = action.owner ?? ME, me = next.owners[no]!;
   need(action.type === "newGame" || me, "その馬主はいません");
   const phase = (p: World["phase"]) => need(next.owners.length && next.phase === p && !next.closing, "今はできません");
   const own = (id: string): Horse => { phase("prep"); const h = next.horses[id]; need(h && h.ownerId === me.id && !h.retired, "その馬はいません"); return h!; };

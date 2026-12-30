@@ -104,7 +104,7 @@ export const CONFIG = {
   kekka: { years: 6 }, // 終わったレースの結果を残す年数
   hitokoto: ["これは来る", "穴で狙う", "応援してる", "楽しみ", "すごい", "悔しい"], // 一言の決まった言葉
   // 端末からサーバーへのつなぎ方（ui/tsushin.ts）。秒。retry=つなぎ直すまで（倍に増える、最大 retryMax）、ping=生きているか確かめる間、dead=何も届かなければ切れたとみなす、quick=画面に戻ったときの返事の期限、touch=さわっている印の間（server.idle より短く）、asks=同時に聞く数
-  tsushin: { retry: 1, retryMax: 30, ping: 20, dead: 45, quick: 5, touch: 20, asks: 8 },
+  tsushin: { retry: 1, retryMax: 30, ping: 20, dead: 45, quick: 5, touch: 20, asks: 8, torikae: 4, sawari: 600 },
   koe: true as boolean, // 実況の声のスイッチ。切ると字幕だけになる（NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

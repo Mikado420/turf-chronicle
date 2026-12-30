@@ -1,4 +1,5 @@
 // 週の進め方。だれが参加中か、いつ次へ進むか。時刻（ミリ秒）は外から渡す
+import { utsusu } from "../src/game/utsushi";
 import { CONFIG } from "../src/config";
 import { apply } from "../src/game/game";
 import { hasYear } from "../src/game/koyomi";
@@ -83,7 +84,7 @@ export const yearsFor = (world: World): number[] => [world.year, world.year + 1,
 /** 重い仕事を1つだけ進めた、新しい競馬界を返す。することが無ければ undefined */
 export function step(saved: Saved, here: Here, on: number[], now: number): World | undefined {
   const { world, meta: { stage } } = saved;
-  if (world.closing) { const next = structuredClone(world); closeStep(next); return next; }
+  if (world.closing) { const next = utsusu(world); closeStep(next); return next; }
   if (ready(saved, on, now)) {
     if (world.phase === "vote") {
       const next = apply(world, { type: "run" });
@@ -92,13 +93,13 @@ export function step(saved: Saved, here: Here, on: number[], now: number): World
     }
     if (world.phase === "race") return apply(world, { type: "shown" });
     if (world.phase === "result") return nextWeek(saved, absent(saved.meta, here, now), w => apply(w, { type: "next" }));
-    const next = structuredClone(world);
+    const next = utsusu(world);
     closeStep(next);
     return next;
   }
   const i = on.length && world.phase === "prep" ? world.races.findIndex(w => !w.odds?.trio && w.entries.length) : -1;
   if (i < 0) return undefined;
-  const next = structuredClone(world);
+  const next = utsusu(world);
   withOdds(next, next.races[i]!);
   return next;
 }

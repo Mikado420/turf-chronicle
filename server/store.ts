@@ -20,11 +20,12 @@ export interface Saved { world: World; meta: Meta }
 const HERDS = 32, PART = 500_000; // PART=1つの組の文字の上限（1行2MBまでなので、日本語でも収まる長さ）
 type Put = Map<string, string>;
 
-function split({ world, meta }: Saved): Put {
-  const out: Put = new Map(), { horses, owners, races, log, foals, news, kekka, ...base } = world, { members, ...rest } = meta;
+/** 組を1つずつ渡す。全部を同時に抱えない */
+function split({ world, meta }: Saved, out: (key: string, text: string) => void): void {
+  const { horses, owners, races, log, foals, news, kekka, ...base } = world, { members, ...rest } = meta;
   const add = (key: string, value: unknown) => {
     const text = JSON.stringify(value);
-    for (let i = 0; i * PART < text.length; i++) out.set(`${key}~${i}`, text.slice(i * PART, (i + 1) * PART));
+    for (let i = 0; i * PART < text.length; i++) out(`${key}~${i}`, text.slice(i * PART, (i + 1) * PART));
   };
   const herds: Record<string, Horse>[] = Array.from({ length: HERDS }, () => ({}));
   for (const [id, h] of Object.entries(horses)) herds[mix(0, id) % HERDS]![id] = h;
@@ -42,7 +43,6 @@ function split({ world, meta }: Saved): Put {
   for (const [k, v] of Object.entries(kekka ?? {})) add(`k/${k}`, v); // レースの結果は週ごと
   add("base", base);
   add("meta", rest);
-  return out;
 }
 
 function join(parts: Put): Saved | null {
@@ -67,16 +67,26 @@ function join(parts: Put): Saved | null {
   };
 }
 
+/** 中身が変わったか見分けるしるし（長さと、2通りの32ビット） */
+function shirushi(v: string): string {
+  let a = 2166136261, b = 0x41c6ce57;
+  for (let i = 0; i < v.length; i++) { const n = v.charCodeAt(i); a = Math.imul(a ^ n, 16777619); b = Math.imul(b ^ n, 1597334677) ^ (b >>> 15); }
+  return `${v.length}.${a >>> 0}.${b >>> 0}`;
+}
+
 export class Store {
-  private old: Put = new Map();
+  private old = new Map<string, string>(); // 書いてある組のしるし。中身は持たない
   constructor(private kv: Kv) {}
   load(): Saved | null {
-    this.old = new Map(this.kv.all());
-    return join(this.old);
+    const parts: Put = new Map(this.kv.all());
+    this.old = new Map([...parts].map(([k, v]) => [k, shirushi(v)]));
+    return join(parts);
   }
   /** 変わった組だけを書く。書いた組の数を返す */
   save(saved: Saved): number {
-    const now = split(saved), put = [...now].filter(([k, v]) => this.old.get(k) !== v), del = [...this.old.keys()].filter(k => !now.has(k));
+    const now = new Map<string, string>(), put: [string, string][] = [];
+    split(saved, (k, v) => { const s = shirushi(v); now.set(k, s); if (this.old.get(k) !== s) put.push([k, v]); });
+    const del = [...this.old.keys()].filter(k => !now.has(k));
     if (put.length || del.length) this.kv.write(put, del);
     this.old = now;
     return put.length + del.length;

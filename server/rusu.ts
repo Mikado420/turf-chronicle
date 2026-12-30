@@ -1,4 +1,5 @@
 // 留守と、途中で入った人の観戦。週を進める所（susumu.ts）と見せる所（mado.ts）から使う
+import { utsusu } from "../src/game/utsushi";
 import { CONFIG } from "../src/config";
 import { leaveOut, rusuView, stayOut } from "../src/game/rusu";
 import type { Rusu, World } from "../src/game/types";
@@ -15,7 +16,7 @@ export const absent = (meta: Meta, here: ReadonlyMap<number, number>, now: numbe
 
 /** 次の週へ進める。いない人の愛馬を先に止める。返すのは新しい競馬界で、留守の記録は meta に入れる */
 export function nextWeek({ world, meta }: Saved, out: number[], go: (world: World) => World): World {
-  const before = structuredClone(world), gone = out.filter(no => before.owners[no]);
+  const before = utsusu(world), gone = out.filter(no => before.owners[no]);
   before.owners.forEach(o => { delete o.away; });
   const away = new Map(gone.map(no => [no, leaveOut(before, no, meta.members[no]!.away)]));
   const next = go(before);

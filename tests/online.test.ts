@@ -16,6 +16,7 @@ class Phone {
   says: string[] = [];
   sent: string[] = []; // 端末が送った文
   code?: string;
+  mieru = true; // 画面が見えているか
   tel?: Tel;
   /** 電波。out=送った物が届く前に切れる、in=届いたが返事が来る前に切れる */
   air: "ok" | "out" | "in" | "off" = "ok";
@@ -26,7 +27,7 @@ class Phone {
   constructor(private heya: Heya, private name: string, key = keyOf(name)) {
     const later: TsushinDeps["later"] = (sec, f) => { const t = { at: heya.now + sec * 1000, f }; this.timers.push(t); return () => { this.timers = this.timers.filter(x => x !== t); }; };
     this.net = new Tsushin({
-      key, keepCode: c => { this.code = c; }, id: () => `${this.name.length}-${this.n++}`, now: () => heya.now, later, changed: () => {}, say: t => { this.says.push(t); },
+      key, keepCode: c => { this.code = c; }, id: () => `${this.name.length}-${this.n++}`, now: () => heya.now, later, changed: () => {}, say: t => { this.says.push(t); }, mieru: () => this.mieru,
       connect: on => {
         if (this.air === "off") { later(0, () => on.close(1006)); return { send: () => {}, close: () => {} }; }
         const tel = (this.tel = heya.tel()), { send, close } = tel.conn;
@@ -259,3 +260,20 @@ test("つないだ端末から、先の予定と自分の路線を伝えられ�
   expect(a.net.parts.me!.rosen).toEqual([{ name: "大きな夢への道", ids: ["r001", "r002"] }]);
   expect(heya.errors).toEqual([]);
 }, 60000);
+
+test("同じ端末に画面が2つ残っていても、さわっている画面が続けられる", async () => {
+  const heya = await room(), a = await new Phone(heya, "ボブ").on();
+  a.net.touch(); await a.wait();
+  // 裏に残った画面は、つなぎに行かない
+  const b = new Phone(heya, "ボブ"); b.mieru = false; await b.on();
+  expect([a.net.line, b.net.line, b.sent.length]).toEqual(["on", "wait", 0]);
+  // 見えていてもさわっていない画面に取られたら、さわっているほうが自動で取り返す
+  b.mieru = true; b.net.wake(); await b.wait();
+  expect([b.net.line, a.net.line]).toEqual(["on", "wait"]);
+  await a.wait(1);
+  expect([a.net.line, b.net.line, a.net.no]).toEqual(["on", "taken", 1]);
+  // 両方をさわっていても、いつまでも取り合わない
+  b.net.touch(); b.net.wake(); await b.wait(); b.net.touch(); await b.wait();
+  for (let i = 0; i < 30; i++) { await a.wait(0.5); await b.wait(0.5); }
+  expect([a.net.line, b.net.line].sort()).toEqual(["on", "taken"]);
+});

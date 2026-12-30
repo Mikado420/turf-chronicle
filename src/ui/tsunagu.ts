@@ -63,7 +63,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
   let soba: Soba = { watch: {}, trifecta: {} }, before: Parts = {}, last: [string, number[][]] | undefined, reading = false, owari = "", oshita: { at: string; on: boolean; t: number } | undefined; // oshita=いま押した準備OK。返事を待たずに見せる
   const line = new Tsushin({
     connect: connect, key: secret(), code: read(CODE) ?? undefined, keepCode: c => write(CODE, c), id: () => word(12), now: () => Date.now(),
-    later: (sec, f) => { const id = setTimeout(f, sec * 1000); return () => clearTimeout(id); }, changed, say,
+    later: (sec, f) => { const id = setTimeout(f, sec * 1000); return () => clearTimeout(id); }, changed, say, mieru: () => !document.hidden,
   });
   function connect(on: LineEvents) {
     const url = new URL("ws/main", new URL(SERVER.replace(/\/?$/, "/"), document.baseURI));

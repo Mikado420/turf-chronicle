@@ -21,6 +21,8 @@ export interface TsushinDeps {
   later(sec: number, f: () => void): () => void;
   changed(): void;
   say(text: string): void;
+  /** この画面が、いま見えているか（無ければ、いつも見えている） */
+  mieru?(): boolean;
 }
 /** wait=つないでいる途中、on=つながっている、taken=別の端末に移った、shut=入れない */
 export type LineState = "wait" | "on" | "taken" | "shut";
@@ -45,6 +47,8 @@ export class Tsushin {
   private fresh = true; // つないでから、まだ1回も届いていない
   private up = false; // 名乗り終えて、送ってよい
   private tries = 0;
+  private sawari = -1e12; // 最後に指でさわった時刻
+  private toridashi: number[] = []; // 席を取られて、自動でつなぎ直した時刻
   private heard = 0;
   private touched = -1e9;
   private stop?: () => void; // つなぎ直しの予約
@@ -58,6 +62,10 @@ export class Tsushin {
   open(): void {
     this.stop?.();
     this.stop = undefined;
+    if (this.deps.mieru?.() === false) { // 裏にある画面は、席を取りに行かない。見えたときに wake がつなぐ
+      this.turn++; this.stop = () => {}; this.line = "wait";
+      return this.deps.changed();
+    }
     const turn = ++this.turn, live = (f: () => void) => { if (turn === this.turn) f(); };
     Object.assign(this, { line: "wait", fresh: true, up: false, heard: this.deps.now() });
     this.wire = this.deps.connect({
@@ -70,7 +78,8 @@ export class Tsushin {
   }
   /** 画面に戻った、電波が戻った。待たずに確かめる */
   wake(): void {
-    if (this.line === "taken" || this.line === "shut") return;
+    if (this.line === "shut" || this.deps.mieru?.() === false) return;
+    if (this.line === "taken") { if (!this.toriai()) this.open(); return; } // 戻ってきたこの画面で続ける
     if (this.stop) { this.tries = 0; return this.open(); }
     if (!this.up) return;
     const turn = this.turn, from = this.deps.now();
@@ -85,6 +94,12 @@ export class Tsushin {
       this.beat(turn);
     });
   }
+  /** 短い間に何度も席を取られているか。2つの画面で取り合わないように、数回でやめる */
+  private toriai(): boolean {
+    const now = this.deps.now();
+    this.toridashi = this.toridashi.filter(t => now - t < 60_000);
+    return this.toridashi.length >= T.torikae || (this.toridashi.push(now), false);
+  }
   /** 返事がないので、こちらから切る */
   private cut(): void { const wire = this.wire; this.lost(1006); wire?.close(); }
   private lost(code: number): void {
@@ -92,7 +107,10 @@ export class Tsushin {
     this.wire = undefined;
     this.up = false;
     this.asks.forEach(a => { a.sent = false; });
-    if (code === 4001 || code === 4003 || code === 4004) { // 別の端末に移った、合言葉が違う。自動でつなぎ直すと、取り合いになる
+    if (code === 4001 && this.deps.mieru?.() !== false && this.deps.now() - this.sawari < T.sawari * 1000 && !this.toriai()) { // 同じ端末の、裏に残った別の画面に取られた。いまさわっているこちらが続ける
+      this.line = "wait";
+      this.stop = this.deps.later(0.4, () => this.open());
+    } else if (code === 4001 || code === 4003 || code === 4004) { // 別の端末に移った、合言葉が違う。自動でつなぎ直すと、取り合いになる
       this.line = code === 4001 ? "taken" : "shut";
       this.drop("別の端末でつながりました");
     } else {
@@ -197,7 +215,7 @@ export class Tsushin {
   seen(): void { if (this.up) this.send({ t: "rusu" }); }
   /** さわった印。待つ人数から外れないように、ときどき送る */
   touch(): void {
-    const now = this.deps.now();
+    const now = this.sawari = this.deps.now();
     if (!this.up || this.no! < 0 || now - this.touched < T.touch * 1000) return;
     this.touched = now;
     this.send({ t: "touch" });
