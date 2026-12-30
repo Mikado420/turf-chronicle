@@ -14,6 +14,7 @@ import { apply } from "../src/game/game";
 import { haigoView } from "../src/game/haigo";
 import { kettoView, koView } from "../src/game/kettohyo";
 import { mares, stallions } from "../src/game/hanshoku";
+import { shutsuba } from "../src/game/shutsuba";
 import { award, dendoList, dendoView, seiha, yosoSeiseki } from "../src/game/kiroku";
 import { scenesOf } from "../src/game/meijikkyo";
 import { ownerAt } from "../src/game/owner";
@@ -63,6 +64,7 @@ function views(world: World): Record<string, unknown> {
   return {
     week: weekView(world), market: marketView(world), stable: stableView(world), others: Object.values(world.horses).slice(0, 200).map(h => horseView(world, h)),
     recommend: each(id => recommend(world, id)), schedule: each(id => schedule(world, id)), next: each(id => [nextRows(world, id), picks(world, id), planned(world, id), outlook(world, id)]),
+    aite: each(id => { const n = world.horses[id]!.nextRace, r = n ? raceById(n) : undefined; return r ? shutsuba(world, r.id, (r.week - world.week + 52) % 52, 0) : null; }),
     riders: each(id => [riders(world, id, world.horses[id]!.nextRace), titlesOf(world, id), trainerCards(world, id)]),
     farm: [coltView(world), mareView(world), ranchMareView(world), seriView(world), offerView(world), waitingView(world), trainerChoice(world), retiredView(world)],
     breed: [studs, dams, studs.slice(0, 6).map(s => haigoView(world, s.id, dams[0]!.id)), studs.slice(0, 6).map(s => [kettoView(world, s.id), koView(world, s.id)]), each(id => kettoView(world, id))],

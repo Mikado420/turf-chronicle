@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { ask, Tapes } from "../server/ask";
 import { readAction } from "../server/check";
 import { eligible, RACES, raceById } from "../src/core/calendar";
+import { CONFIG } from "../src/config";
+import { planOf } from "../src/game/koyomi";
 import { choices } from "../src/game/next";
+import { shutsuba } from "../src/game/shutsuba";
 import { apply } from "../src/game/game";
 import { ownerAt } from "../src/game/owner";
 import { ROSEN } from "../src/game/rosen";
@@ -83,6 +86,20 @@ describe("予定", () => {
     x.races = [{ ...x.races[0]!, race: raceById(a!.id)!, entries: [] }];
     morenaoshi(x, h);
     expect(h.nextRace).toBe(b!.id); expect(h.kuzure).toEqual([{ id: a!.id, why: "waku" }]);
+  });
+  it("出走予定馬は、8週先までの名馬と、馬主の予定。隠している先の予定や、取りやめた馬は出ない", () => {
+    const { w, id } = start(), abs = absWeek(w), near = [...planOf(w.year).races].filter(([, x]) => x.ids.some(i => w.horses[i] && !w.horses[i]!.retired)).map(([r, x]) => ({ race: raceById(r)!, ids: x.ids })).filter(x => x.race.week > w.week && eligible(w.horses[id]!, x.race, w.year)).sort((a, b) => a.race.week - b.race.week);
+    const a = near.find(x => x.race.week - w.week <= CONFIG.yotei.meiba)!, z = near.filter(x => x.race.week - w.week > CONFIG.yotei.meiba).at(-1)!;
+    const x = structuredClone(apply(w, { type: "answer", horseId: id, next: a.race.id, yotei: [{ id: z.race.id }] })), p = shutsuba(x, a.race.id, a.race.week - w.week, 0), q = shutsuba(x, z.race.id, z.race.week - w.week, 0);
+    expect(p.rows.filter(r => r.kind === "meiba").map(r => r.id).sort()).toEqual(a.ids.filter(i => x.horses[i] && !x.horses[i]!.retired).sort());
+    expect(p.rows.find(r => r.id === id)).toMatchObject({ kind: "jibun", ato: z.race.name }); expect([p.kimari, p.tooi]).toEqual([false, false]);
+    expect([q.rows.map(r => r.id), q.tooi]).toEqual([[id], true]);
+    expect(shutsuba(x, a.race.id, a.race.week - w.week, 1).rows.find(r => r.id === id)!.kind).toBe("hito");
+    x.horses[id]!.paused = { from: 0, to: 0 }; expect(shutsuba(x, z.race.id, z.race.week - w.week, 0).rows).toEqual([]);
+    const now = shutsuba(w, w.races[0]!.race.id, 0, 0); expect([now.kimari, now.rows.length]).toEqual([true, w.races[0]!.entries.length]);
+    expect(p.rows.filter(r => r.kind === "meiba" && r.ato).every(r => { const n = RACES.find(y => y.name === r.ato)!; return ((n.week - w.week + 52) % 52) <= CONFIG.yotei.meiba; })).toBe(true);
+    expect(ask({ world: x, no: 0, tapes: new Tapes() }, "shutsuba", [a.race.id, a.race.week - w.week])).toEqual(shutsuba({ ...x }, a.race.id, a.race.week - w.week, 0));
+    expect(abs).toBe(absWeek(x));
   });
   it("路線の名前は、全部日程表にある", () => {
     const names = new Set(RACES.map(r => r.name));

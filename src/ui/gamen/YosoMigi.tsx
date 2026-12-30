@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CONFIG } from "../../config";
 import type { Bet, Note, RunRecord } from "../../core/types";
-import type { Mark } from "../../game/types";
+import type { HorseView, Mark } from "../../game/types";
 import type { EntryView } from "../../game/view";
 import { BET_LABEL, comboText, markBets, sum, ugokasu } from "../bets";
 import { faceOf } from "../bu/keiro";
@@ -31,6 +31,16 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: Sei
         </div>
         <button type="button" className={full ? "" : "hiro"} aria-label={full ? "戻す" : "広げる"} onClick={onFull}>{full ? "戻す" : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6" /></svg>}</button>
       </div>
+      <SeisekiHyo h={h} full={full} wide={wide} near={near} onRun={onRun} />
+    </div>
+  );
+}
+
+/** 成績表の表だけ。新しい順。1行押すと、そのレース */
+export function SeisekiHyo({ h, full, wide, near, onRun }: Pick<SeisekiProps, "full" | "wide" | "near" | "onRun"> & { h: HorseView }) {
+  const runs = runsOf(h).slice().reverse();
+  return (
+    <>
       <div className="y-sh y-sg"><span>着</span><span className="l">レース<small>（押すと結果）</small></span><span className="l">コース</span><span>着差</span><span>人気</span>{full && <><span>頭数</span><span className="l">勝った馬</span></>}<span>通過順</span><span>上がり</span></div>
       <div className="y-srows" key={h.id}>
         {!runs.length && <p className="y-none">まだ走っていません</p>}
@@ -49,7 +59,7 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: Sei
           );
         })}
       </div>
-    </div>
+    </>
   );
 }
 

@@ -37,7 +37,7 @@ export const CONFIG = {
   kega: { mult: [0.5, 1, 1.6, 2.5], stopMax: 3, sign: 0.6, hit: 0.5, recur: 3, leg: 4, fever: { rate: 0.012, rest: [2, 4] }, light: { 筋肉痛: { rate: 0.02, rest: [2, 4] }, ソエ: { rate: 0.03, rest: [4, 8], until: 3.5 }, 裂蹄: { rate: 0.012, rest: [4, 8] } } as Record<string, { rate: number; rest: [number, number]; until?: number }>,
     heavy: { 骨折: { rate: 0.0125, rest: [12, 24], retire: 0.2 }, 屈腱炎: { rate: 0.009, rest: [24, 36], retire: 0.6 }, 繋靭帯炎: { rate: 0.0015, rest: [24, 36], retire: 0.5 } } as Record<string, { rate: number; rest: [number, number]; retire: number }> },
   rest: { big: [22, 27, 47, 52], bigWeeks: [6, 3, 0], tired: [3, 5], summer: [27, 28], summerWeeks: [6, 3, 0], again: 4, max: 26, pauseMax: 104 }, // 休養をたずねる場面。big=春と秋の大きなレースの週、again=断ったあと聞かない週、pauseMax=休止の上限
-  yotei: { max: 8, auto: 4, gap: [5, 10], ahead: 44, rests: [0, 2, 3, 4, 6], keep: 3 }, // 予定。max=次走も入れた数、auto=おまかせで組む数、gap=おまかせの間隔（週）、ahead=おまかせで見る先、rests=自動で入れる休養、keep=残せる自分の路線
+  yotei: { max: 8, auto: 4, gap: [5, 10], ahead: 44, rests: [0, 2, 3, 4, 6], keep: 3, meiba: 8 }, // 予定。meiba=名馬の出走予定を何週先まで見せるか、max=次走も入れた数、auto=おまかせで組む数、gap=おまかせの間隔（週）、ahead=おまかせで見る先、rests=自動で入れる休養、keep=残せる自分の路線
   gear: { calm: 0.3, dull: -0.7, focus: 1, push: 0.8, look: 0.7, slow: -1, stiff: -0.7 }, // 馬具。calm=気性の残る割合、dull・stiff=合わない馬の能力、focus=馬群、push=力み、look=物見癖の集中、slow=スタート
   skill: { train: [0.4, 0.8, 1.6], cure: [0.1, 0.25, 0.5], boost: [1.5, 2, 3], relax: [0.4, 0.6, 0.8], heal: [2, 4, 6], tune: [0.4, 0.8, 1.4], healMax: 0.5, tier: [70, 25, 5], run: [0.2, 0.5, 1], hit: 0.2 }, // 段ごとの効き目。tier=段の出る割合、run=出走で手に入る割合（着外・2〜3着・1着）、hit=的中したレースごと
   retire: { age: 8, breedAge: 4, breedMonth: 4 },

@@ -17,6 +17,7 @@ import { replay, type Replay } from "../src/game/replay";
 import { nextRows, outlook, picks, planned } from "../src/game/stable";
 import type { WeekRace, World } from "../src/game/types";
 import { horseView, recommend, schedule, weekView } from "../src/game/view";
+import { shutsuba } from "../src/game/shutsuba";
 import { omakase, rosenView, yoteiView, type Shitagaki } from "../src/game/yotei";
 import { Bad, int, isObj, kumi, str } from "./check";
 import { kin, ranchKin } from "./kin";
@@ -74,6 +75,8 @@ const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
   /** 組みかけの予定を、間隔と疲れの見込みつきで見る */
   yotei: (w, [id, d]) => yoteiView(w.world, own(w, id), shitagaki(d)),
   rosen: (w, [id]) => rosenView(w.world, own(w, id), w.no),
+  /** 先のレースの出走予定馬。ahead=何週あとか */
+  shutsuba: (w, [id, ahead]) => (me(w), shutsuba(w.world, str(id), int(ahead, 0, 52), w.no)),
   omakase: (w, [id]) => omakase(w.world, own(w, id)),
   outlook: (w, [id]) => outlook(w.world, own(w, id)),
   riders: (w, [id, next]) => riders(w.world, own(w, id), maybe(next)) ?? null,

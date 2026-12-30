@@ -560,3 +560,4 @@
 - 能力の段の文字は `Dan.tsx`、項目の色は `bokujo/Chikara.tsx` の `chikaraIro`。段の区切りは `CONFIG.letters`。馬券の金額の動かし方は `src/ui/bets.ts` の `ugokasu`。
 - 予定の自動の伝達は `aiba-kumi.ts` の `useJido`（`Junbi.tsx` が呼ぶ。0.9秒手が止まったとき、画面が隠れたとき、準備OKの直前）。枠に入れなかった馬は `yotei.ts` の `morenaoshi` が週の始まりに拾う。
 - 世界の写しは `src/game/utsushi.ts` の `utsusu`（文字は共有）。サーバーで `structuredClone(world)` は使わない（メモリが足りなくなり、全員が切れる）。`server/store.ts` は書いてある組の中身でなく、しるしだけを持つ。
+- 出走予定馬は `src/game/shutsuba.ts`（何週先まで名馬を見せるかは `CONFIG.yotei.meiba`）、画面は `AibaAite.tsx`。成績表は `YosoMigi.tsx` の `SeisekiHyo` を予想の画面と共用。

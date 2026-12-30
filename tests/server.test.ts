@@ -276,7 +276,7 @@ test("送る中身に、隠す値も、ほかの人の手持ちの細目もな�
   expect(await b.act({ type: "bet", raceId: race, bets: [{ type: "trifecta", horses: [0, 1, 2], amount: 20 }, { type: "win", horses: [0], amount: 10 }] })).toBe("");
   await heya.rest(5);
   const args: Record<string, unknown[]> = {
-    riders: [mine, race], searchRiders: [mine, race, "", ""], skill: [mine, "x"], haigo: [], seiha: [1], yoso: [heya.world.year], year: [heya.world.year], cm: [race], tv: [race], trifecta: [race, [[0, 1, 2], [2, 1, 0]]], riderGoods: [], stallions: [], mares: [], dendo: [], horse: [theirs],
+    riders: [mine, race], searchRiders: [mine, race, "", ""], skill: [mine, "x"], haigo: [], seiha: [1], yoso: [heya.world.year], year: [heya.world.year], cm: [race], tv: [race], trifecta: [race, [[0, 1, 2], [2, 1, 0]]], riderGoods: [], stallions: [], mares: [], dendo: [], horse: [theirs], shutsuba: [race, 0],
   };
   const look = async () => {
     const at = heya.at, saved = heya.room.peek(), on = [0, 1];
