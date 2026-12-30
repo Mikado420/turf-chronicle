@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { CONFIG } from "../src/config";
-import { UNITS, allLines, unitsOf } from "../src/game/voices";
+import names from "../src/data/names.json";
+import { newName } from "../src/game/namae";
+import { UNITS, allLines, hasVoice, partId, splitName, unitsOf } from "../src/game/voices";
 import { RATE, faster, overlap, trim } from "../src/ui/sound/wave";
 import list from "../voice/list.json";
 
@@ -22,4 +24,14 @@ test("速くしても高さが変わらず、長さだけ縮む", () => {
   expect(Math.abs(hz(b) - 200)).toBeLessThan(6);
   expect(overlap([a, a], 100).length).toBe(a.length * 2 - 100);
   expect(trim(new Float32Array([...new Array(5000).fill(0), ...a, ...new Array(5000).fill(0)])).length).toBeLessThan(a.length + 1500);
+});
+test("架空馬の名前は、先に作った声だけで呼べる（前半と後半に分かれるか、1語で一覧にある）", () => {
+  const ids = new Set(list.lines.map(l => l[0])), used = new Set<string>(); let k = 1; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 3000; i++) {
+    const n = newName(i % 2 === 0, used, r), two = splitName(n);
+    expect(hasVoice(n), n).toBe(true);
+    if (two) { expect(two.join("")).toBe(n); for (const hot of [false, true]) { expect(ids.has(partId("head", two[0], hot))).toBe(true); expect(ids.has(partId("tail", two[1], hot))).toBe(true); } }
+  }
+  expect(hasVoice("ドウロヒョウシキ")).toBe(false); // 人が付けた名前は、名付けのあとに作る
+  expect(names.kata.length).toBeGreaterThan(0);
 });

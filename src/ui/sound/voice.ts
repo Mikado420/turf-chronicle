@@ -1,8 +1,8 @@
 // 実況の声。文と名前の音を並べて、続けて鳴らす
 import type { Cue } from "../../game/captions";
 import { bare } from "../../game/captions";
-import { UNITS, partId, splitName, unitsOf, voiceId } from "../../game/voices";
-import { audio, busOf, sample } from "./audio";
+import { UNITS, hasVoice, partId, splitName, unitsOf, voiceId } from "../../game/voices";
+import { audio, busOf, duck, sample } from "./audio";
 import { ownVoice } from "./names";
 import { RATE, overlap, trim } from "./wave";
 
@@ -35,8 +35,8 @@ async function halves(name: string, hot: boolean): Promise<AudioBuffer | null> {
 
 /** 馬の名前。愛馬は端末に残した声、ほかの馬は先に作った声。架空馬は前半と後半をつなぐ。どれもなければ1音ずつ */
 export async function nameClip(name: string, hot: boolean, mine: boolean): Promise<AudioBuffer | null> {
-  if (!mine) return (splitName(name) ? await keep(`h${hot}${name}`, () => halves(name, hot)) : await line(name, hot)) ?? (await line(name, hot)) ?? keep(`j${hot}${name}`, () => joined(name, hot));
-  const own = await ownVoice(name);
+  if (!mine && hasVoice(name)) { const made = await (splitName(name) ? keep(`h${hot}${name}`, () => halves(name, hot)) : line(name, hot)); if (made) return made; }
+  const own = await ownVoice(name); // 愛馬と、ほかの馬主の愛馬
   if (own) return keep(`o${hot}${name}`, async () => toBuffer(Float32Array.from(hot ? own.hot : own.mid, v => v / 32767), RATE));
   return keep(`j${hot}${name}`, () => joined(name, hot));
 }
@@ -63,10 +63,11 @@ export function caster(cues: Cue[], name: (i: number) => string, mine: (i: numbe
     });
     until = t;
   };
+  const busy = () => { const c = audio(); return !!c && until > c.currentTime; };
   return {
-    at(t) { const due = cues.filter(c => c.t > done && c.t <= t); if (!due.length) return; done = t; const cue = [...due].reverse().find(c => t - c.t < (c.must ? 2 : 1)); if (cue) speak(cue); },
-    stop() { live = false; hush(); },
-    busy: () => { const c = audio(); return !!c && until > c.currentTime; },
+    at(t) { duck(busy()); const due = cues.filter(c => c.t > done && c.t <= t); if (!due.length) return; done = t; const cue = [...due].reverse().find(c => t - c.t < (c.must ? 2 : 1)); if (cue) speak(cue); },
+    stop() { live = false; hush(); duck(false); },
+    busy,
   };
 }
 

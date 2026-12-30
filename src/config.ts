@@ -92,6 +92,7 @@ export const CONFIG = {
     fee: { step: 1000, max: 6000, none: 100, graded: 500, g1: [1500, 3000, 5000] }, oldFoal: 5, // 種付け料。oldFoal=記録のない史実の子が、この年齢で勝ったあととみなす
     breed: { least: 5, male: { age: 25, base: [0.022, 0.03, 0.042, 0.052, 0.076] }, female: { age: 20, base: [0.014, 0.026, 0.03, 0.042, 0.05] }, grow: 0.3 }, // 愛馬の繁殖が終わる割合（とても丈夫〜とても弱い）
   },
+  oto: { voice: 1.5, duck: 0.42 }, // 実況の声の持ち上げと、話している間の歓声・足音の大きさ（直線の歓声は、そのままだと声より大きい）
   jimaku: { hold: 1.5, stay: 8 }, // 実況の字幕：1つの文を出す秒（最短と最長）
   // レースのCM（kimari 8）。秒は曲の拍（0.75秒）に合わせる。star=主役から順の長さ、cuts=その中のカット、lines=1頭の字幕の数、hold=字幕の最短の秒、long=名実況の長さの上限（字）、vol=音楽の大きさ（ふだん・一言の間）
   cm: { fan: 3, star: [6.75, 6, 5.25, 5.25, 5.25], cuts: [[2.25, 1.875, 2.625], [1.875, 1.5, 2.625], [2.25, 3], [2.25, 3], [2.25, 3]], black: 0.5, koto: 4.2, gate: 5.2, lines: [3, 2, 2, 2, 2], hold: 1.5, long: 36, vol: [0.8, 0.3] },
@@ -102,6 +103,6 @@ export const CONFIG = {
   hitokoto: ["これは来る", "穴で狙う", "応援してる", "楽しみ", "すごい", "悔しい"], // 一言の決まった言葉
   // 端末からサーバーへのつなぎ方（ui/tsushin.ts）。秒。retry=つなぎ直すまで（倍に増える、最大 retryMax）、ping=生きているか確かめる間、dead=何も届かなければ切れたとみなす、quick=画面に戻ったときの返事の期限、touch=さわっている印の間（server.idle より短く）、asks=同時に聞く数
   tsushin: { retry: 1, retryMax: 30, ping: 20, dead: 45, quick: 5, touch: 20, asks: 8 },
-  koe: false as boolean, // 実況の声のスイッチ。切っている間は字幕だけ（足す手順は NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
+  koe: true as boolean, // 実況の声のスイッチ。切ると字幕だけになる（NOTES.md「音と実況」）。tools/web.mjs がこの行を読む
 };
 export type Config = typeof CONFIG;

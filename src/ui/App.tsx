@@ -6,7 +6,7 @@ import { ownerAt } from "../game/owner";
 import { Cm, type CmStart } from "./Cm";
 import { RaceView, type RaceStart } from "./RaceView";
 import { Result, type ResultStart } from "./Result";
-import { cmLeft } from "./miru";
+import { cmLeft, weekView } from "./miru";
 import { dispatch, load, online, prepare, preview, reset, tick, useStore } from "./store";
 import { Kiroku } from "./gamen/Kiroku";
 import { Junbi } from "./gamen/Junbi";
@@ -74,7 +74,15 @@ export function App() {
   }, [loaded, screen, turn]);
   // 愛馬の名前の声を、裏で作っておく
   const mine = world?.owners.length ? Object.values(world.horses).filter(h => h.ownerId === ownerAt(world).id && !h.retired).map(h => h.name).join("|") : "", make = useSound().names;
-  useEffect(() => { if (loaded && !sceneName && mine) void wantNames(mine.split("|")); }, [loaded, mine, make]);
+  const week = world?.owners.length || net ? `${world?.year}-${world?.week}-${world?.races.length}` : "";
+  useEffect(() => { // ほかの馬主の愛馬は、今週走る分だけ。先に作った声で呼べる馬は送らない
+    if (!CONFIG.koe || !loaded || sceneName || !world || !week) return; let live = true;
+    void import("../game/voices").then(({ hasVoice }) => {
+      const run = weekView(world).flatMap(v => v.entries.map(e => e.horse.name)).filter(n => !hasVoice(n));
+      if (live) void wantNames([...new Set([...(mine ? mine.split("|") : []), ...run])]);
+    }).catch(() => { if (live && mine) void wantNames(mine.split("|")); });
+    return () => { live = false; };
+  }, [loaded, mine, make, week]);
   useEffect(() => { if (sceneReady && sceneName) document.body.dataset.scene = sceneName; }, [sceneReady]);
 
   if (portrait) return <div className="portrait">横にしてください</div>;

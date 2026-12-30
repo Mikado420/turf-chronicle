@@ -26,6 +26,9 @@ export function splitName(name: string): [string, string] | null {
   for (let k = 1; k < name.length; k++) { const a = name.slice(0, k), b = name.slice(k); if (KATA.some(q => q.b && q.a.includes(a) && (q.b.includes(b) || names.female.includes(b))) && (!best || Math.abs(a.length - b.length) < Math.abs(best[0].length - best[1].length))) best = [a, b]; }
   return best;
 }
+let READY: Set<string> | undefined;
+/** 先に作った声だけで呼べる名前か（名馬・1語の架空馬・前半と後半に分かれる架空馬） */
+export const hasVoice = (name: string): boolean => (READY ??= new Set([...(legends as { name: string }[]).map(l => l.name), ...MEIBA.map(l => l.name), ...WHOLE])).has(name) || !!splitName(name);
 /** 複合語の抑揚：後半の1音目（長ければ終わりから3音目）で下がる。後半が2音以下なら、前半の終わりで下がる */
 function kanaOf(part: "head" | "tail", text: string): { kana: string; moras: number } {
   const u = unitsOf(text).map(x => x || "ッ"), n = u.length;

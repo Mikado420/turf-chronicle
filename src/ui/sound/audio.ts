@@ -16,7 +16,7 @@ const listeners = new Set<() => void>();
 export const soundConfig = (): SoundConfig => config;
 export const useSound = (): SoundConfig => useSyncExternalStore(f => { listeners.add(f); return () => void listeners.delete(f); }, () => config);
 
-let ctx: AudioContext | undefined, master: GainNode;
+let ctx: AudioContext | undefined, master: GainNode, under: GainNode;
 const bus = {} as Record<Bus, GainNode>;
 const apply = () => { if (!ctx) return; const t = ctx.currentTime; for (const b of ["voice", "crowd", "hoof", "music"] as const) bus[b].gain.setTargetAtTime(GAIN[config[b]] ?? 1, t, 0.05); master.gain.setTargetAtTime(config.mute ? 0 : 1, t, 0.03); };
 
@@ -34,11 +34,16 @@ export function audio(): AudioContext | undefined {
   comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
   const last = ctx.createGain(); last.gain.value = 0.6; // 圧縮で持ち上がる分を戻し、最大でも割れない大きさにする
   master.connect(comp).connect(last).connect(ctx.destination);
-  for (const b of ["voice", "crowd", "hoof", "music"] as const) { bus[b] = ctx.createGain(); bus[b].connect(master); }
+  under = ctx.createGain(); under.connect(master); // 歓声と足音は、実況が話している間だけ下げる
+  const front = ctx.createGain(); front.gain.value = CONFIG.oto.voice; front.connect(master);
+  for (const b of ["voice", "crowd", "hoof", "music"] as const) { bus[b] = ctx.createGain(); bus[b].connect(b === "voice" ? front : b === "music" ? master : under); }
   apply();
   return ctx;
 }
 export const busOf = (b: Bus): GainNode => bus[b];
+let low = false;
+/** 実況が話している間だけ、歓声と足音を下げる */
+export function duck(on: boolean): void { if (!ctx || on === low) return; low = on; under.gain.setTargetAtTime(on ? CONFIG.oto.duck : 1, ctx.currentTime, on ? 0.08 : 0.45); }
 
 /** スマホでは、画面を触ったときにしか音を始められない。閉じている間は止める */
 export function wakeOnTouch(): void {
