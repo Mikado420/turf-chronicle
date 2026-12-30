@@ -13,7 +13,7 @@ const CHOICES: [Watch, string][] = [["skip", "飛ばす"], ["digest", "ダイジ
 /** これより多い週は、行を詰める */
 const WIDE = 4;
 
-const mae = (v: RaceView): number => (/^(G|Jpn)1$/.test(v.race.grade) || v.entries.some(e => e.horse.mine) ? CONFIG.kansen.maeSec : 0); // 発走前の映像
+const mae = (v: RaceView): number => (v.nyujo ? CONFIG.kansen.maeSec : 0); // 発走前の映像
 const sec = (v: RaceView): number => (v.watch === "skip" ? 0 : mae(v)) + (
   v.watch === "full" ? v.race.distance / CONFIG.kansen.mPerSec + CONFIG.kansen.fullExtraSec : v.watch === "digest" ? CONFIG.kansen.digestSec : 0);
 

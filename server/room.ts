@@ -16,7 +16,7 @@ import { waits } from "./rusu";
 import { no, Seki, type Conn, type Deps } from "./seki";
 import { hosei } from "./hosei";
 import { Store, type Saved } from "./store";
-import { active, newStage, nextAt, setLimit, stageKey, step, yearsFor } from "./susumu";
+import { active, iru, newStage, nextAt, setLimit, stageKey, step, yearsFor } from "./susumu";
 
 const S = CONFIG.server;
 
@@ -176,7 +176,7 @@ export class Room {
   /** 前に送ったものと変わった部分だけを送る */
   private share(conns: Conn[], onlyState = false): void {
     const { world, meta } = this.now, now = this.clock, seri = this.bidAt && world.phase === "prep" && world.seri ? { seri: this.bidAt + CONFIG.bokujo.seri.stepSec * 1000 } : {};
-    const common = { ...state(world, meta, this.on(now), now), ...seri, ...(world.phase === "race" && { mae: maeOf(meta) }) }, all = !onlyState && open(world);
+    const common = { ...state(world, meta, this.on(now), now), ...seri, ...(world.phase === "race" && { mae: maeOf(meta, iru(this.now, this.seki.here(), now)) }) }, all = !onlyState && open(world);
     let watcher: ReturnType<typeof mado> | undefined;
     for (const c of conns) {
       const seat = c.get(), sent = { ...seat.sent }, parts: string[] = [];

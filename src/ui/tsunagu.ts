@@ -85,7 +85,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     return {
       line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (oshita ? oshita.on : s.done.includes(no) || owari === s.at),
       closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase, year: s.year, week: s.week }),
-      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: Object.fromEntries(Object.entries(s.mae).map(([id, m]) => [id, { ...m, ...(m.at !== undefined && { at: m.at - line.ahead }), ...(m.tobi !== undefined && { tobi: m.tobi - line.ahead }) }])) }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
+      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: Object.fromEntries(Object.entries(s.mae).map(([id, m]) => [id, { ...m, ...(m.at !== undefined && { at: m.at - line.ahead }) }])) }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
       ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
     };
   };

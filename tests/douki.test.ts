@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import "../tools/files";
 import { Heya, reach } from "../tools/heya";
 import type { World } from "../src/game/types";
-import { iti, keika, michi, saisho, sakiHe, tsugi, type Mite } from "../src/ui/douki";
+import { iti, keika, michi, saisho, sakiHe, susumu, tsugi, type Mite } from "../src/ui/douki";
 
 const w = (phase: string, week = 5) => ({ year: 1980, week, phase }) as unknown as World;
 
@@ -15,11 +15,12 @@ test("流した秒と場面が、行って戻っても同じ。ダイジェス�
 });
 
 test("少し遅れて開いた人は、みんなの所から。大きく遅れた人と1人目は、初めから", () => {
-  const road = michi(-126, [[0, 150]], 160), at = 1_000_000;
-  expect(saisho(road, undefined, at, -5.2)).toBe(0);
-  expect(saisho(road, { n: 1, on: 0, at }, at + 6000, -5.2)).toBe(6);
-  expect(saisho(road, { n: 1, on: 0, at }, at + 60_000, -5.2)).toBe(0);
-  expect(iti(road, saisho(road, { n: 2, on: 2, at, tobi: at + 5000 }, at + 8000, -5.2))).toBeCloseTo(-2.2); // みんなが飛ばしたあと
+  const at = 1_000_000;
+  expect(saisho(undefined, at)).toBe(0);
+  expect(saisho({ n: 1, on: 0, at }, at + 6000)).toBe(6);
+  expect(saisho({ n: 1, on: 0, at }, at + 60_000)).toBe(0);
+  expect(saisho({ n: 3, on: 2, at }, at + 8000)).toBe(8); // みんなが飛ばしたあとでも、本馬場入場の中から
+  expect([susumu(1, true), susumu(10, true), susumu(90, true), susumu(90, false)]).toEqual(["mama", "awase", "tsuzuki", "awase"]);
 });
 
 test("見ている間に、結果や次の週へ進んでも、最後まで見て、結果も見られる", () => {
@@ -42,7 +43,7 @@ test("ふつうに見終わったら、届くのを待ってから今の段階�
   expect(tsugi(null, w("race"), true)).toBeNull(); // 見終えた人を、もう一度初めへ戻さない
 });
 
-test("サーバーは、発走前の映像と読み込みの分も待つ。見始めた時刻と、全員が飛ばした時刻を配る", async () => {
+test("サーバーは、発走前の映像と読み込みの分も待つ。見始めた時刻と、飛ばした人数を配る", async () => {
   const heya = new Heya(), a = await heya.enter("アリス"), b = await heya.enter("ボブ"), all = async (m: () => object) => { for (const t of [a, b]) await t.send(m()); };
   for (let i = 0; i < 12; i++) { // 重賞のある週まで
     await all(() => ({ t: "ready", at: heya.at, on: true }));
@@ -62,11 +63,13 @@ test("サーバーは、発走前の映像と読み込みの分も待つ。見�
   const real = heya.world.races.reduce((s, r) => s + r.race.distance / 15.5 + 20 + (r === big ? 126 : 0), 0);
   expect((heya.room.peek().meta.stage.until! - heya.now) / 1000).toBeGreaterThan(real + 20);
   const k = big.race.id, t0 = heya.now;
-  await a.send({ t: "tomo", op: "mae", k, on: false }); await b.send({ t: "tomo", op: "mae", k, on: false });
-  await a.send({ t: "tomo", op: "mae", k, on: true });
+  await b.send({ t: "tomo", op: "mae", k }); // ボブは読み込み中
+  expect(a.parts.state!.mae![k]).toEqual({ n: 1, on: 0 });
+  await a.send({ t: "tomo", op: "mae", k, on: false }); await a.send({ t: "tomo", op: "mae", k, on: true });
+  expect(a.parts.state!.mae![k]).toMatchObject({ n: 2, on: 1 }); // 読み込み中の人がいるので、全員にならない
+  await b.send({ t: "tomo", op: "mae", k, on: false });
   expect(b.parts.state!.mae![k]).toMatchObject({ n: 2, on: 1 });
   expect(b.parts.state!.mae![k]!.at! - t0).toBeLessThan(1000);
-  expect(b.parts.state!.mae![k]!.tobi).toBeUndefined();
   await b.send({ t: "tomo", op: "mae", k, on: true });
-  expect(a.parts.state!.mae![k]!.tobi).toBeGreaterThan(t0);
+  expect(a.parts.state!.mae![k]).toMatchObject({ n: 2, on: 2 });
 }, 60000);

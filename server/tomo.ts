@@ -51,19 +51,19 @@ export function tomoAct({ world, meta }: Saved, at: number, m: TomoMsg, now: num
       meta.tsuho = [...list, { from: at, no: x, at: now, text: (m.text ?? "").slice(0, S.koto) }].slice(-S.tsuho);
       return;
     }
-    case "mae": { // 発走前。見始めたら on=false、飛ばしたら true
+    case "mae": { // 発走前。読み込み中は on なし、見始めたら false、飛ばす・見るのをやめたら true
       if (world.phase !== "race" || !world.races.some(w => w.race.id === m.k)) return;
       const race = ((meta.stage.mae ??= {})[m.k!] ??= {});
-      race[at] = !!m.on; // もう一度押すと取り消し
-      const start = ((meta.stage.hajime ??= {})[m.k!] ??= { at: now }), all = Object.values(race);
-      if (start.tobi === undefined && all.length > 1 && all.every(Boolean)) start.tobi = now;
+      if (m.on === undefined) { race[at] ??= false; return; } // 読み込み中の人も数に入れて、置いて先へ飛ばさない
+      race[at] = m.on; // もう一度押すと取り消し
+      if (!m.on) (meta.stage.hajime ??= {})[m.k!] ??= { at: now };
     }
   }
 }
 
-/** 発走前を見ている人の数と、飛ばすを押した数 */
-export const maeOf = (meta: Meta): Record<string, { n: number; on: number; at?: number; tobi?: number }> =>
-  Object.fromEntries(Object.entries(meta.stage.mae ?? {}).map(([id, v]) => [id, { n: Object.keys(v).length, on: Object.values(v).filter(Boolean).length, ...meta.stage.hajime?.[id] }]));
+/** 発走前を見ている人の数と、飛ばすを押した数。iru=いなくなっていない人（いなくなった人は待たない） */
+export const maeOf = (meta: Meta, iru: number[]): Record<string, { n: number; on: number; at?: number }> =>
+  Object.fromEntries(Object.entries(meta.stage.mae ?? {}).map(([id, all]) => { const v = iru.flatMap(no => (no in all ? [all[no]!] : [])); return [id, { n: v.length, on: v.filter(Boolean).length, ...meta.stage.hajime?.[id] }]; }));
 
 /** 1人に配る友達の部分。友達でない人の一言・◎・馬券は入れない（◎は頭数だけ） */
 export function tomoView(world: World, meta: Meta, at: number) {

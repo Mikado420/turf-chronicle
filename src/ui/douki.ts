@@ -21,16 +21,17 @@ export function keika(road: [number, number][], t: number): number {
   return sum;
 }
 
-/** 発走前の印（at=最初の人が見始めた時刻、tobi=全員が飛ばした時刻。端末の時計、ミリ秒） */
-export interface Mae { n: number; on: number; at?: number; tobi?: number }
+/** 発走前の印（n=見ている人（読み込み中も）、on=飛ばすを押した人、at=最初の人が見始めた時刻。端末の時計、ミリ秒） */
+export interface Mae { n: number; on: number; at?: number }
 /** これより遅れて開いた人は、初めから見せる（ほかの人が、前のレースを飛ばして先に見始めたときなど） */
 const OKURE = 20;
-/** 遅れて開いた人が、流し始めて何秒の所から見るか。near=飛ばしたときに進む場面 */
-export function saisho(road: [number, number][], mae: Mae | undefined, now: number, near: number): number {
+/** 遅れて開いた人が、流し始めて何秒の所から見るか。ほかの人が発走まで飛ばしていても、本馬場入場は飛ばさない */
+export function saisho(mae: Mae | undefined, now: number): number {
   const late = mae?.at === undefined ? 0 : (now - mae.at) / 1000;
-  if (late < 1 || late > OKURE) return 0;
-  return mae!.tobi === undefined ? late : Math.max(late, keika(road, near) + (now - mae!.tobi) / 1000);
+  return late < 1 || late > OKURE ? 0 : late;
 }
+/** 見ている途中で遅れたとき（behind 秒）、みんなの所へ進むか。発走前に大きく遅れたら、続きから見せる */
+export const susumu = (behind: number, mae: boolean): "mama" | "awase" | "tsuzuki" => (behind <= 2 ? "mama" : mae && behind > OKURE ? "tsuzuki" : "awase");
 
 /** 見ている途中の人の控え。end=自分は見終わった、kekka=その週の結果 */
 export interface Mite { key: string; race: World; kekka?: World; end: boolean }

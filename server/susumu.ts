@@ -1,10 +1,10 @@
 // 週の進め方。だれが参加中か、いつ次へ進むか。時刻（ミリ秒）は外から渡す
 import { CONFIG } from "../src/config";
-import { rank } from "../src/core/calendar";
 import { apply } from "../src/game/game";
 import { hasYear } from "../src/game/koyomi";
 import { prepSec } from "../src/game/owner";
 import type { Watch, World } from "../src/game/types";
+import { nyujoAri } from "../src/game/view";
 import { closeStep, withOdds } from "../src/game/week";
 import { phaseOf, told } from "./mado";
 import { absent, nextWeek, waits } from "./rusu";
@@ -23,9 +23,11 @@ function leaves(meta: Meta, here: Here, no: number, racing: boolean): number {
   if (seen === undefined) { const gone = meta.members[no]!.gone; return gone === undefined ? 0 : gone + S.stay * 1000; }
   return racing || meta.stage.done.includes(no) ? Infinity : Math.max(seen, meta.stage.since) + S.idle * 1000; // レースを見ている間と、押し終えてほかの人を待つ間は、さわらなくてよい
 }
+/** いなくなっていない人（次の週を待って、見ているだけの人も） */
+export const iru = ({ world, meta }: Saved, here: Here, now: number): number[] => meta.members.map((_, no) => no).filter(no => now < leaves(meta, here, no, world.phase === "race" && !world.closing));
 /** 参加中の馬主。切れても2分は数え、さわらない人は外す。途中で入った人は次の週から数えるが、ほかにだれもいなければ、その週から数える（止まらないように） */
-export function active({ world, meta }: Saved, here: Here, now: number): number[] {
-  const all = meta.members.map((_, no) => no).filter(no => now < leaves(meta, here, no, world.phase === "race" && !world.closing));
+export function active(saved: Saved, here: Here, now: number): number[] {
+  const { world, meta } = saved, all = iru(saved, here, now);
   const full = all.filter(no => !waits(world, meta, no));
   return full.length ? full : all;
 }
@@ -37,7 +39,7 @@ function limit(world: World, on: number[]): number {
     case "vote": return CONFIG.popup.voteSec;
     case "race": return world.races.reduce((a, w) => {
       if (!w.watch || w.watch === "skip") return a;
-      const mae = rank(w.race.grade) === 1 || w.entries.some(e => world.horses[e.horseId]?.ownerId) ? K.maeSec : 0; // 発走前の映像が付く（RaceView.tsx と同じ条件）
+      const mae = nyujoAri(world, w) ? K.maeSec : 0; // 発走前の映像
       return a + K.loadSec + mae + (w.watch === "full" ? w.race.distance / K.mPerSec + K.fullExtraSec : K.digestSec) + S.slack;
     }, 0);
     default: return S.result;

@@ -10,7 +10,7 @@ import type { Show } from "../race3d/tv";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
-import { iti, keika, michi, saisho } from "./douki";
+import { iti, keika, michi, saisho, susumu } from "./douki";
 import { Atama, InFuda, jirushiOf, ukaberu } from "./Shirushi";
 import { online, useStore } from "./store";
 import { yominaosu } from "./update";
@@ -31,15 +31,19 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
   /** 流す道すじと、流し始めてからの時計（wall=その時刻、e=そのときまでに流した秒） */
   const road = useRef<[number, number][]>([]), clock = useRef({ wall: 0, e: 0 });
   const awase = (t: number) => { clock.current = { wall: performance.now(), e: keika(road.current, t) }; };
-  const shirushi = (on: boolean) => online()?.tomo({ op: "mae", k: view.race.id, on });
-  useEffect(() => { if (shown && at === undefined) shirushi(false); }, [shown]); // 発走前を見ている人として数えてもらう
+  const shirushi = (on?: boolean) => online()?.tomo({ op: "mae", k: view.race.id, ...(on !== undefined && { on }) });
+  // 読み込みの間から人数に入れてもらう（読み終わる前に、ほかの人だけで発走へ進まない）。やめるときは、待たせない印
+  useEffect(() => { if (at !== undefined) return; shirushi(); return () => shirushi(true); }, []);
+  useEffect(() => { if (shown && at === undefined) shirushi(false); }, [shown]);
+  useEffect(() => { if (dame && at === undefined) shirushi(true); }, [dame]);
   useEffect(() => {
     let live = true, id = 0, last = 0, shown = -1e9; document.body.dataset.wait = "1";
     const stop = () => { if (live) { live = false; cancelAnimationFrame(id); air.current?.stop(); air.current = null; setDame(true); } }, tick = (now: number) => {
       const s = show.current; if (!live || !s) return; id = requestAnimationFrame(tick); const ms = last ? now - last : 16; last = now;
       if ((ima.current?.n ?? 0) > 1) { // ほかの人と見ているときは、遅れたらみんなの今の所まで進む（ほかのアプリを見て戻ったときなど）
         const e = clock.current.e + (now - clock.current.wall) / 1000;
-        if (e - keika(road.current, s.t) > 2) s.seek(iti(road.current, e));
+        const dou = susumu(e - keika(road.current, s.t), s.t < s.near);
+        if (dou === "awase") s.seek(iti(road.current, e)); else if (dou === "tsuzuki") awase(s.t);
       } else awase(s.t);
       const k = parts.findIndex(([, b]) => s.t < b); s.step(ms); const b = parts[k + 1];
       if (k >= 0 && b && s.t >= parts[k]![1] && b[0] > s.t + 0.2) s.seek(b[0]);
@@ -54,7 +58,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
       if (!live) return s.close(); // 準備の間に画面を離れた
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);
       const mae = s.M.S.find(q => q.id === at); const from = long ? -s.pre - 1 : s.gate;
-      road.current = michi(from, parts, s.end); s.seek(at === undefined ? iti(road.current, saisho(road.current, ima.current, Date.now(), s.near)) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
+      road.current = michi(from, parts, s.end); s.seek(at === undefined ? iti(road.current, saisho(ima.current, Date.now())) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
       ukaberu(ue.current, s, jirushi, r); setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
       awase(s.t); air.current = tvSound(s); id = requestAnimationFrame(tick);
     }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; stop(); });

@@ -67,6 +67,6 @@ function One({ world, week, view, used, at, next, skip, tape }: OneProps & { tap
     ...(over && week.result!.inquiry ? [week.result!.inquiry.demoted ? "審議　着順が変わりました" : "審議　着順のとおり確定"] : []),
     ...r.alive.filter(i => stoppedAt(r, i, t) !== null).map(i => `中止　${i + 1}番 ${name(i)}`),
   ];
-  // 発走前を全部流すのは、GⅠと愛馬の出るレースだけ
-  return <Tv world={world} view={view} r={r} parts={parts} long={!!top(week.race.grade) || mine >= 0} at={at} notice={notice} jimaku={sub} hear={c => voice.current?.at(c)} next={next} skip={skip} />;
+  // 発走前を全部流すのは、GⅠと、だれかの愛馬が出るレースだけ
+  return <Tv world={world} view={view} r={r} parts={parts} long={view.nyujo} at={at} notice={notice} jimaku={sub} hear={c => voice.current?.at(c)} next={next} skip={skip} />;
 }

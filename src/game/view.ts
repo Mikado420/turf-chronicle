@@ -73,14 +73,16 @@ export const schedule = (world: World, horseId: string): { race: Race; ahead: nu
   choices(world, world.horses[horseId]!).map(c => ({ race: c.race, ahead: c.ahead })).sort((a, b) => a.ahead - b.ahead);
 
 export interface EntryView { n: number; horse: HorseView; weight: number; hint?: Entry["hint"]; jockey?: string; rider?: ReturnType<typeof riderView>; sub?: string; mark: Mark; out: boolean; odds?: { win: number; place: number; pop: number } }
-export interface RaceView { race: Race; going: number; watch: string; table?: OddsTable; entries: EntryView[] }
+export interface RaceView { race: Race; going: number; watch: string; table?: OddsTable; /** 本馬場入場から見せる（だれの端末でも同じ） */ nyujo: boolean; entries: EntryView[] }
+/** 本馬場入場から見せるレース：GⅠと、だれかの愛馬が出るレース */
+export const nyujoAri = (world: World, w: Pick<World["races"][number], "race" | "entries">): boolean => /^(G|Jpn)1$/.test(w.race.grade) || w.entries.some(e => !!world.horses[e.horseId]?.ownerId);
 
 export function weekView(world: World, no = ME): RaceView[] {
   return world.races.map(w => {
     // 取消は締め切りの後で知らせる
     const late = world.phase === "race" || world.phase === "result", od = oddsNow(world, w, late);
     return {
-      race: w.race, going: w.going, watch: w.watch ?? "skip", table: od,
+      race: w.race, going: w.going, watch: w.watch ?? "skip", table: od, nyujo: nyujoAri(world, w),
       entries: w.entries.map((e, i) => ({
         n: i + 1, horse: horseView(world, world.horses[e.horseId]!, false, no), weight: e.weight, hint: e.hint, ...(e.jockey && { jockey: jockeyName(e.jockey), rider: riderView(e.jockey, world.horses[e.horseId]!, w.race) }), ...(e.sub && { sub: e.sub }), mark:world.owners[no]?.marks[w.race.id]?.[i] ?? "",
         out: late && (w.excluded.includes(i) || w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
