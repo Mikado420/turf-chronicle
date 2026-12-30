@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import "../tools/files";
 import { playWeek, start } from "../tools/player";
+import { fillPast } from "../src/game/kako";
+import { makeWorld } from "../src/game/rivals";
 import { absWeek } from "../src/game/seed";
 import { statsNow, total } from "../src/core/horse";
 import type { World } from "../src/game/types";
@@ -28,6 +30,14 @@ describe("架空馬の過去の戦績", () => {
     expect(mean(sorted.slice(-third))).toBeLessThan(mean(sorted.slice(0, third)) - 0.15);
     const graded = Object.values(w.horses).flatMap(h => h.records.filter(r => !r.raceId && h.kind === "fictional" && /^(G|Jpn)/.test(r.grade)).map(r => `${r.year}|${r.week}|${r.name}|${r.place}`)).filter(k => !k.endsWith("|17"));
     expect(graded.length - new Set(graded).size).toBeLessThan(3); // 同じレースの同じ着順は、ほぼ1頭だけ
+  });
+  it("元の記録にデビューのころが無い名馬にも、最初の記録より前の走りを足す。ある記録は変えない", () => {
+    const w = makeWorld(5, 1980), h = Object.values(w.horses).find(x => x.name === "スイートネイティブ")!; // 元の記録は、4番人気だった秋華賞から
+    w.week = 42; fillPast(w, [h]);
+    const at = h.records.map(absWeek), won = h.records.filter(r => r.place === 1).length;
+    expect(at.length).toBe(5); expect(at.every((x, k) => x < absWeek(w) && (!k || x > at[k - 1]!))).toBe(true); expect(won).toBeGreaterThanOrEqual(2); expect(won).toBeLessThanOrEqual(3);
+    const was = structuredClone(h.records); fillPast(w, [h]); expect(h.records).toEqual(was);
+    const late = Object.values(w.horses).find(x => x.name === "ハギノトップレディ")!, had = structuredClone(late.records); fillPast(w, [late]); expect(late.records).toEqual(had); // デビューからある馬はそのまま
   });
   it("同じ種なら、同じ戦績になる", () => {
     const f = () => JSON.stringify(fictional(start(9)).map(h => h.records));

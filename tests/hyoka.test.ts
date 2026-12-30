@@ -21,6 +21,12 @@ test("戦績の良い馬ほど点が高い。強さは見ない", () => {
   expect(hyokaPoint({ ...some, records: [], peak: { speed: 99, stamina: 99, burst: 99, guts: 99, power: 99 } } as Horse, { surface: "turf", distance: 2000 }, 1980)).toBe(none);
 });
 
+test("見るのは直近5走だけ。昔の大きな勝ちより、最近の成績", () => {
+  const five = Array.from({ length: 5 }, () => run({ grade: "G3", place: 8, margin: 1.2 })), fresh = Array.from({ length: 5 }, () => run({ grade: "G3", place: 2, margin: .1 }));
+  expect(point([run({ grade: "G1", beat: 1 }), run({ grade: "G1" }), ...five])).toBe(point(five));
+  expect(point(fresh)).toBeGreaterThan(point([run({ grade: "G1", beat: 1 }), run({ grade: "G1" }), ...five]));
+});
+
 test("走っていない馬・未勝利の馬は、史実の人気が分かるときのほかは、1番人気にほとんどならない", () => {
   let races = 0, bad = 0;
   for (let i = 0; i < 40; i++) {

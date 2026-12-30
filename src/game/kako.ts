@@ -17,14 +17,14 @@ const between = ([lo, hi]: readonly number[], r: R) => lo! + Math.floor(r() * (h
 const COURSES = [...new Map(RACES.filter(r => +r.age[0]! < 5).map(r => [`${r.course}${r.surface}${r.distance}`, { course: r.course, surface: r.surface, distance: r.distance }])).values()];
 const placeKey = (x: { year: number; week: number; name: string; place: number | null }) => `${x.year}|${x.week}|${x.name}|${x.place}`;
 
-/** 1走分。強さと相手の強さから、着順・着差・上がり・位置取り・人気を決める */
-function run(h: Horse, abs: number, won: number, taken: Set<string>, r: R): { record: RunRecord; prize1: number } {
-  const { year, week } = split(abs), power = total(statsNow(h, year, week)), surface = h.aptitude.dirt > h.aptitude.turf ? "dirt" as const : "turf" as const;
+/** 1走分。強さと相手の強さから、着順・着差・上がり・位置取り・人気を決める。near=相手の平均よりここまでしか強くないことにする */
+function run(h: Horse, abs: number, won: number, taken: Set<string>, r: R, near = Infinity): { record: RunRecord; prize1: number } {
+  const { year, week } = split(abs), real = total(statsNow(h, year, week)), surface = h.aptitude.dirt > h.aptitude.turf ? "dirt" as const : "turf" as const;
   const cls = CLASSES[won], suits = (x: { surface: string; distance: number }) => x.surface === surface && x.distance >= h.aptitude.minDistance && x.distance <= h.aptitude.maxDistance;
   // 世界が始まる前の年だけは、重賞も走っている（始まったあとの重賞は、出走馬が決まっているため）
   const big = !cls && year < CONFIG.koyomi.first && r() < P.graded ? racesOfWeek(week).filter(x => suits(x) && eligible(h, x, year)) : [], race = big[Math.floor(r() * big.length)];
   const places = COURSES.filter(suits), at = race ?? places[Math.floor(r() * places.length)] ?? { course: surface === "dirt" ? "中山" : "東京", surface, distance: Math.round((h.aptitude.minDistance + h.aptitude.maxDistance) / 400) * 200 };
-  const level = race ? P.level[`g${rank(race.grade)}`]! : P.level[cls ?? "op"]!, field = between(P.field, r);
+  const level = race ? P.level[`g${rank(race.grade)}`]! : P.level[cls ?? "op"]!, field = between(P.field, r), power = Math.min(real, level + near);
   const mine = power + normal(r) * P.noise, rivals = Array.from({ length: field - 1 }, () => { const real = level + normal(r) * P.spread; return { real, day: real + normal(r) * P.noise }; });
   const best = Math.max(...rivals.map(x => x.day)), sec = P.sec * (at.distance / 1800);
   let place = 1 + rivals.filter(x => x.day > mine).length;
@@ -42,10 +42,30 @@ function run(h: Horse, abs: number, won: number, taken: Set<string>, r: R): { re
   return { record, prize1: race?.prize1 ?? (cls ? CONFIG.conditionPrize[cls]! : P.openPrize) };
 }
 
+const DEBUT = /新馬|未勝利|未出走|メイクデビュー/;
+/** 名馬で、元の記録にデビューのころが無いもの（約1,230頭のうち95頭）に、最初の記録より前の走りを足して5走にする。強さと、ある記録は変えない */
+function fillLegend(world: World, h: Horse, now: number): void {
+  const old = h.records, first = old[0], miss = P.enough - old.length;
+  if (miss <= 0 || old.some(r => DEBUT.test(r.name))) return;
+  const r = seeded(world.seed, h.id, "past"), from = absWeek({ year: h.birthYear + 2, week: P.debut }), weeks: number[] = [];
+  for (let at = (first ? absWeek(first) : now) - between(P.gap, r); at >= from && weeks.length < miss; at -= between(P.gap, r)) weeks.unshift(at);
+  if (!weeks.length) return;
+  const need = Math.min(weeks.length, ageOf(h, world.year) <= 2 ? 1 : 2); // 重賞に出るまでに勝っている
+  let made: RunRecord[] = [], money = 0;
+  for (let k = 0; k < 30; k++) {
+    made = []; money = 0; let won = 0;
+    for (const at of weeks) { const x = run({ ...h, records: made }, at, won, new Set(), r, P.near); made.push(x.record); won += +(x.record.place === 1); if (x.record.place! <= 5) money += prize(x.prize1, x.record.place!, 0).gross; }
+    if (won >= need && won <= need + 1) break; // 勝ちすぎの戦績にもしない
+  }
+  h.records = [...made, ...old]; h.earnings += money;
+  if (!first) h.lastRun = Math.max(h.lastRun, weeks.at(-1)!);
+}
+
 /** 出走する架空馬に、足りない過去の戦績を書き足す。強さ・ケガ・出られるレースは変えない */
 export function fillPast(world: World, field: Horse[]): void {
   const now = absWeek(world); let taken: Set<string> | undefined;
   for (const h of field) {
+    if (h.kind === "legend") fillLegend(world, h, now);
     if (h.kind !== "fictional") continue;
     const last = h.records.at(-1), age = ageOf(h, world.year), r = seeded(world.seed, now, h.id, "past"), from = absWeek({ year: h.birthYear + 2, week: P.debut });
     if (last && h.records.length >= P.enough && now - absWeek(last) < P.long) continue;

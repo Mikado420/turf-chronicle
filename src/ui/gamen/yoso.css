@@ -20,9 +20,6 @@
   .y-tabs { flex: 0 1 auto; min-width: 90px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .y-tabs button { user-select: none; flex: none; height: 36px; padding: 0 13px; font-size: 14px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; }
   .y-tabs button.on { padding-right: 20px; background: linear-gradient(#fff, #e9edf0 46%, #bcc5cd 52%, #eef1f3); color: #14181d; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-  .yoko-ya { display: none; flex: none; width: 24px; height: 36px; padding: 0; font-size: 20px; color: #fff; background: linear-gradient(#59636f, #1a2027); }
-  .yoko-ya:disabled { opacity: .3; }
-  @media (hover: hover) and (pointer: fine) { .yoko-ya { display: block; } } /* マウスのときだけ */
   .y-tabs small { margin-left: 5px; font-size: 12px; }
   .y-joken { flex: none; font-size: 13px; white-space: nowrap; }
   .y-joken i.turf { color: #7fd79b; }

@@ -59,18 +59,18 @@ export const CONFIG = {
     pref: [0.25, 0.35, 0.32, 0.08], prefJitter: 0.3, offSurface: [0.7, 0.92], // pref=追込・差し・先行・逃げ
     fit: 0.95, maxFatigue: 45, minField: 8, fieldFill: 0.8,
     past: { runs: { 2: [1, 2], 3: [2, 5], 4: [5, 8], 5: [6, 9] } as Record<number, [number, number]>, debut: 25, gap: [3, 8], break: [12, 22], breakRate: 0.15, enough: 5, long: 16,
-      level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, g3: 64, g2: 65, g1: 67 } as Record<string, number>, spread: 2.5, noise: 2.5, guess: 1.5, sec: 0.11, field: [10, 17], graded: 0.35, openPrize: 2300,
+      level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, g3: 64, g2: 65, g1: 67 } as Record<string, number>, spread: 2.5, noise: 2.5, guess: 1.5, near: 5, sec: 0.11, field: [10, 17], graded: 0.35, openPrize: 2300,
       last3f: { turf: 35.4, dirt: 37.4 }, going: [0.68, 0.17, 0.09, 0.06] } },
-  // 人気と倍率のもとになる、世間の評価（game/hyoka.ts）。k.base=強さ（試し走りで勝つ割合）を混ぜる重さ、ほかの k は戦績の重さ。recent=近走の点、big=重賞の勝ち、rate=勝率、zero=未勝利の引き。sharp=人気の集まり方
+  // 人気と倍率のもとになる、世間の評価（game/hyoka.ts、直近5走だけを見る）。mix=史実の人気が分かるレースで、この評価を混ぜる重さ。k.base=強さ（試し走りで勝つ割合）を混ぜる重さ、ほかの k は戦績の重さ。recent=近走の点、rate=勝率、zero=未勝利の引き。sharp=人気の集まり方
   // level=相手の強さ、win・beat=勝ったときの上乗せ（beat は2着との1秒あたり）、top・sec・far=負けたときの点（1秒あたり sec を引き、far 秒で止める）、stop=中止の引き、runs=見る走りの数、old=1走古くなるごとの重さ、other=芝とダートが違うとき、none=走っていない馬の見立て
-  hyoka: { k: { base: 0.3, recent: 0.19, big: 0.15, rate: 0.5, zero: 0.3 }, sharp: 1.15, level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, G3: 64, Jpn3: 63, G2: 65.5, Jpn2: 64.5, G1: 68, Jpn1: 66 } as Record<string, number>,
-    win: 2.6, beat: 2.5, top: 2.2, sec: 4.5, far: 2.4, stop: 4, runs: 6, old: 0.82, other: 0.35, distance: 1200, big: { "1": 2, "2": 1.2, "3": 0.8 } as Record<string, number>, none: { weight: 0.8, point: 52.5, age: 1.5 } },
+  hyoka: { mix: 0.4, k: { base: 0.3, recent: 0.2, rate: 0.67, zero: 0.13 }, sharp: 1.15, level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, G3: 64, Jpn3: 63, G2: 65.5, Jpn2: 64.5, G1: 68, Jpn1: 66 } as Record<string, number>,
+    win: 2.6, beat: 2.5, top: 2.2, sec: 4.5, far: 2.4, stop: 4, runs: 5, old: 0.75, other: 0.7, distance: 2500, none: { weight: 0.8, point: 52.5, age: 1.5 } },
   koyomi: { first: 1976, lap: 48, last: 2026, shiftWeeks: 5, trip: { before: 3, after: 1, stay: 12 } }, // 始まりの年、1周の年数、史実の日程がある最後の年。shiftWeeks=これより時期のずれた出走は順番に使わない、trip=海外にいる週（前、後、次の海外戦まで続けているとみなす間隔）
   hint: { count: [4, 6], tired: 50, wave: 1 }, scratchNotice: [20, 120], scratchRest: 3, biasSd: 1.3,
   margins: [[0.02, "ハナ"], [0.05, "アタマ"], [0.08, "クビ"], [0.13, "1/2"], [0.18, "3/4"], [0.22, "1"]] as [number, string][], marginStep: 0.17, marginMax: 10,
   goingRate: { base: [0.70, 0.18, 0.08, 0.04], wet: [0.55, 0.27, 0.12, 0.06], wetMonths: [6, 7, 9] },
   conditionRaces: [["中山", "turf", "outer", 1200], ["東京", "turf", "single", 1600], ["中山", "turf", "inner", 2000], ["東京", "turf", "single", 2400], ["中山", "dirt", "single", 1200], ["東京", "dirt", "single", 1400], ["中山", "dirt", "single", 1800]] as [string, "turf" | "dirt", string, number][],
-  // 架空馬の過去の戦績（src/game/kako.ts）。runs=年齢ごとの走った回数、gap・break=間隔の週、enough・long=これだけ走っていて間隔が短ければ足さない、level=相手の強さの平均、spread・noise・guess=相手・その日・人気の散らばり、sec=1点の差の秒（1800m）、graded=始まる前の年に重賞を走る割合
+  // 架空馬の過去の戦績（src/game/kako.ts）。runs=年齢ごとの走った回数、gap・break=間隔の週、enough・long=これだけ走っていて間隔が短ければ足さない、level=相手の強さの平均、spread・noise・guess=相手・その日・人気の散らばり、near=記録の欠けた名馬に足す走りで、相手の平均より強く見る上限、sec=1点の差の秒（1800m）、graded=始まる前の年に重賞を走る割合
   // （架空馬の平均は rivals.level の63。オープンで真ん中くらいの着順になる）
   conditionPrize: { maiden: 600, c1: 800, c2: 1200, c3: 1800 } as Record<string, number>,
   handicap: { perPoint: 1 / 3, max: 4 }, allowanceG1: { per: 1, max: 3 },
