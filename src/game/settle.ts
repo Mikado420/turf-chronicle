@@ -3,9 +3,12 @@
 // 2. 1頭ずつの差：残り1200mから少しずつ時刻をずらすので、急に速くなったりしない
 type Frame = { t: number; s: number[]; d: number[] };
 export interface Fate { goal: (number | null)[]; t6: (number | null)[]; /** 史実の勝ち時計（秒）。距離の違う年などは無い */ win?: number } // goal は勝ち馬のゴールを0とした秒、t6 は残り600mを通った時刻（win があれば発走からの秒、なければ馬どうしの差だけを使う）。null は決めない（愛馬・途中でやめた馬）
-const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
 const RATE = [0.92, 1.09] as const, BLEND = 8, MOVE = 1.4; // 全体を伸び縮みさせる幅、流れが変わる所をなめらかにする秒、1頭だけでずらす最大の秒
 
+const TURN = 6; // 1頭のずらし方が変わる所をなめらかにする秒
+/** 0 から先を、一定の割合で増やす（曲がり目だけなめらか） */
+const hinge = (x: number) => (x <= -TURN / 2 ? 0 : x >= TURN / 2 ? x : (x + TURN / 2) ** 2 / (2 * TURN));
 /** 時刻の対応。x6 までは r1 倍、そこからは r2 倍で進み、境目は BLEND 秒かけて変わる */
 function warp(x6: number, r1: number, r2: number): (x: number) => number {
   const a = x6 - BLEND / 2;
@@ -37,9 +40,10 @@ export function settle(raw: Frame[], D: number, time: number[], fate: Fate): { f
   const tail = (i: number, x: number) => (x > raw[last]!.t ? raw[last]!.s[i]! + (raw[last]!.s[i]! - raw[last - 1]!.s[i]!) * ((x - raw[last]!.t) / step) : pos(i, x));
   const side = (i: number, x: number) => { const u = clamp((x - t0) / step, 0, last), k = Math.min(last - 1, Math.floor(u)), a = raw[k]!.d[i]!, b = raw[k + 1]!.d[i]!; return a + (b - a) * (u - k); };
   for (let i = 0; i < n; i++) {
-    const p = plan.get(i), shift = !p ? () => 0 : (y: number) => (y < p.mid ? p.m * ease((y - p.from) / (p.mid - p.from)) : p.m + (p.e - p.m) * ease((y - p.mid) / (p.end - p.mid)));
+    const p = plan.get(i), k1 = p ? p.m / Math.max(TURN, p.mid - p.from) : 0, k2 = p ? (p.e - p.m) / Math.max(TURN, p.end - p.mid) : 0;
+    const shift = !p ? () => 0 : (y: number) => k1 * hinge(y - p.from) + (k2 - k1) * hinge(y - p.mid); // 終わりぎわに元の速さへ戻すと、失速してから伸び直したように見える
     let y = t0;
-    frames.forEach((f, k) => { while (y + shift(y) < f.t) y += .02; const x = p ? inv(y) : back[k]!; f.s[i] = tail(i, x); f.d[i] = side(i, x); });
+    frames.forEach((f, k) => { while (y + shift(y) < f.t) y += .1; const w = y - .1, u = w + shift(w), z = p && y > t0 ? w + .1 * clamp((f.t - u) / Math.max(1e-6, y + shift(y) - u), 0, 1) : y, x = p ? inv(z) : back[k]!; f.s[i] = tail(i, x); f.d[i] = side(i, x); });
   }
   // ずらしたことで同じ場所に重なる馬は、外へよける。どちらが外かは、並んでいる間は変えない
   const all = [...Array(n).keys()].filter(i => time[i]! > 0), add = new Array(n).fill(0), first = Math.min(...K.map(i => T[i]!)), starts = Math.min(...[...plan.values()].map(p => p.from));

@@ -1,5 +1,7 @@
 // 終わったレースを同じ種で走らせ直し、観戦で使う位置を取り出す。着順やタイムは計算のまま、見せる走りだけを flow.ts でなめらかに直す
 import { course, prepare, simulate, type SimEvent } from "../core/sim";
+// @ts-ignore 型のない部品
+import { CFG } from "../core/sim/race-sim.js";
 import { flow } from "./flow";
 import { settle, type Fate } from "./settle";
 import type { WeekRace } from "./types";
@@ -16,7 +18,7 @@ export function replay(w: WeekRace, plain = false, fate: Fate | undefined = w.in
   if (!w.input || !w.result) return null;
   const n = w.entries.length, alive = w.entries.map((_, i) => i).filter(i => !w.scratched.includes(i) && !w.excluded.includes(i));
   const race = { ...w.race, going: w.going }, { runners, risk } = structuredClone(w.input);
-  const res = simulate(prepare(runners, race), w.seed, true, undefined, { risk });
+  const res = simulate(prepare(runners, race), w.seed, true, w.input.v ? undefined : { ...CFG, ease: 0 }, { risk });
   const spread = <T>(v: ArrayLike<T>, empty: T): T[] => { const a = Array<T>(n).fill(empty); alive.forEach((i, k) => (a[i] = v[k]!)); return a; };
   const c = course(race), back = (k: number) => alive[k]!;
   // 直線の長さは、向こう正面がある長い距離の形から取る

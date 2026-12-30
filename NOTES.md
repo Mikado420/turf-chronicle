@@ -561,3 +561,8 @@
 - 予定の自動の伝達は `aiba-kumi.ts` の `useJido`（`Junbi.tsx` が呼ぶ。0.9秒手が止まったとき、画面が隠れたとき、準備OKの直前）。枠に入れなかった馬は `yotei.ts` の `morenaoshi` が週の始まりに拾う。
 - 世界の写しは `src/game/utsushi.ts` の `utsusu`（文字は共有）。サーバーで `structuredClone(world)` は使わない（メモリが足りなくなり、全員が切れる）。`server/store.ts` は書いてある組の中身でなく、しるしだけを持つ。
 - 出走予定馬は `src/game/shutsuba.ts`（何週先まで名馬を見せるかは `CONFIG.yotei.meiba`）、画面は `AibaAite.tsx`。成績表は `YosoMigi.tsx` の `SeisekiHyo` を予想の画面と共用。
+
+## 直線の失速と大きすぎる着差（2026-12-31）
+- 測り方：種5・11・23・37で1年ずつ（704レース）。勝ち馬の「失速→再加速」（100mごとの速さで0.3m/s以上）は、再現の回 23→7%。残りは東京・中山の坂と、前が詰まった場面。
+- `race-sim.js` の `ease*` が流す動き。`w.input.v` が無い（前の版で終わった）レースは、`ease: 0` で走らせ直す。走りの計算を変えるときは、この版を上げて前の計算を残すこと。
+- 試験は `tests/chokusen.test.ts`。

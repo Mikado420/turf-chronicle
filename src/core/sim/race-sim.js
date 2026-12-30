@@ -72,6 +72,7 @@ export const CFG = {
   gateT: 2.9, // 発走の加速
   pull: 2.101, // かかったときに使う力
   runup: 0.7, // 計時が始まるまでの秒
+  ease: 0.11, easeFrom: 3, easeMax: 2.8, easeAt: 480, // 大きく離した先頭の馬が流す：1m多く離すごとに落とす速さ、流し始める差m、落とす速さの上限m/s、流し始める所（ゴールまでm）
 };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const normal = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283185307 * r());
@@ -95,7 +96,7 @@ export function prepare(hs, race, C = CFG) {
     let v = 16.5; for (let k = 0; k < 7; k++) { const T = c.D / v + 1, P = (o.sig[i] * Math.max(1, T - C.ramp * .62) + o.e0[i] * .97 - 210) / T; v = 17 * Math.pow(P / (o.need[i] * 1.035), 1 / C.k); }
     o.ve[i] = v;
   }
-  o.sc = hs.map(h => h.script || null); o.scripted = o.sc.some(Boolean);
+  o.real = hs.some(h => h.real); o.sc = hs.map(h => h.script || null); o.scripted = o.sc.some(Boolean);
   o.solo = C.solo * clamp((c.D - 600) / 1400, .3, 1); o.slackMean = o.slack0 = interp(dirt ? C.slackD : C.slackT, c.D); o.dash = interp(C.dashT, c.D); o.hard = 1 + .25 * (race.going || 0) * (dirt ? 0 : 1); // 重い馬場ほど、粘りの勝負になる
   return o;
 }
@@ -191,6 +192,7 @@ export function simulate(p, seed, trace = false, C = CFG, ev = false) { // ev: t
         const fade = C.fade * Math.max(.1, 1 - wG[i] * p.grit[i]) * Math.pow(tk[i] / 30, 1.6 + C.fpow), top = vm[i] * (1 - .003 * p.lean[i] * (X < 400 ? 1 : 0)) * (1 + wB[i] * p.vb[i]) * (1 - fade) * bendV * (1 - .016 * Math.max(0, g) + .004 * Math.max(0, -g));
         tgt = Math.min(top, u * (1 + C.kick * clamp((X - 150) / 400, -.4, 1)));
       }
+      if (C.ease && !p.real && X < C.easeAt && a === 0 && n > 1) { let j = -1; for (let b = 1; b < n; b++) if (!out[ord[b]] && !gone[ord[b]]) { j = ord[b]; break; } if (j >= 0) { const far = s0[i] - s0[j] - C.easeFrom - X * .012; if (far > 0) tgt = Math.max(tgt - Math.min(C.easeMax, far * C.ease) * clamp((C.easeAt - X) / 120, 0, 1), Math.min(tgt, v0[j] - 1.2)); } }
       if (e[i] <= 0) tgt = Math.min(tgt, 17 * Math.pow(sig[i] * .93 / nd, 1 / C.k));
       // 前が詰まったとき
       let mv = 0; const spread = (X < Xk[i] + C.look || p.sc[i] && p.sc[i].M && X <= p.sc[i].M[0] + 60) && i !== L; // 追い出しの少し前から、抜け出せる進路を探す

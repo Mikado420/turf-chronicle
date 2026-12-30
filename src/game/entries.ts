@@ -67,7 +67,10 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   const usual = rank(race.grade) === G1 ? race.max : Math.round(race.max * (C.fieldFill + (1 - C.fieldFill) * r()));
   const size = Math.min(race.max, Math.max(least, history?.n ?? usual));
   const others = all.filter(h => h.kind === "fictional" && ready(h, abs) && fits(h, race) && eligible(h, race, year)), right = (h: Horse) => +h.rights.includes(race.id);
-  for (const h of shuffle(others, r).sort((a, b) => right(b) - right(a) || (right(a) && entryOrder(race)(a, b)))) if (field.length < size) add(h);
+  // 優先出走権のある馬のあとは、格に見合う強さの馬から埋める（GⅠは強い順、GⅡ・GⅢは少し下から）。強い馬が下の格へ回ることも、その逆もある
+  const free = others.filter(h => !right(h)).map(h => ({ h, v: total(statsNow(h, year, week)) + normal(r) * C.pickNoise })).sort((a, b) => b.v - a.v).map(x => x.h), need = size - field.length;
+  const skip = Math.max(0, Math.min(free.length - need, Math.round(free.length * (C.pickFrom[rank(race.grade)] ?? 0)))), order = [...free.slice(skip), ...free.slice(0, skip).reverse()];
+  for (const h of [...shuffle(others.filter(right), r).sort(entryOrder(race)), ...order]) if (field.length < size) add(h);
 
   if (field.length < least) {
     const used = new Set([...Object.values(world.horses), ...MEIBA].map(h => h.name));

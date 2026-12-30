@@ -58,6 +58,7 @@ export const CONFIG = {
     dirt: 0.35, lastAge: 8,
     centers: [1200, 1600, 2000, 2400, 3000], centerTurf: [0.2, 0.27, 0.3, 0.15, 0.08], centerDirt: [0.3, 0.4, 0.3, 0, 0], reach: 400,
     pref: [0.25, 0.35, 0.32, 0.08], prefJitter: 0.3, offSurface: [0.7, 0.92], // pref=追込・差し・先行・逃げ
+    pickFrom: { 1: 0.05, 2: 0.15, 3: 0.3 } as Record<number, number>, pickNoise: 2.5, // 重賞に出る架空馬：格ごとに、出られる馬を強い順に並べた上からどれだけ飛ばすか、並べるときのぶれ（点）
     fit: 0.95, maxFatigue: 45, minField: 8, fieldFill: 0.8,
     past: { runs: { 2: [1, 2], 3: [2, 5], 4: [5, 8], 5: [6, 9] } as Record<number, [number, number]>, debut: 25, gap: [3, 8], break: [12, 22], breakRate: 0.15, enough: 5, long: 16,
       level: { maiden: 53, c1: 56.5, c2: 59, c3: 61, op: 62.5, g3: 64, g2: 65, g1: 67 } as Record<string, number>, spread: 2.5, noise: 2.5, guess: 1.5, near: 5, sec: 0.11, field: [10, 17], graded: 0.35, openPrize: 2300,

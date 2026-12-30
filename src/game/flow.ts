@@ -5,6 +5,7 @@ import type { SimEvent } from "../core/sim";
 type Frame = { t: number; s: number[]; d: number[] };
 export interface Fixed { D: number; alive: number[]; time: number[]; status: ("ok" | "stop" | "fall")[]; events: SimEvent[] }
 
+const LAST = 620, STRAIGHT = 18; // 直線（ゴールまでm）では、前が詰まって一瞬だけ落ちた速さを、この秒数の幅でならす
 const LEN = 2.4, REACH = 3.5, WIDE = 1.0; // 馬の長さ、よけ始める前後の間、並ぶときの横の間（m）
 /** 細かい揺れを消す強さ。およそ period 秒より短い揺れが消える */
 const stiff = (period: number, dt: number, order: number) => (period / (2 * Math.PI * dt)) ** (2 * order);
@@ -32,8 +33,8 @@ export function flow(raw: Frame[], r: Fixed): Frame[] {
 
   // 前後：速さの細かい上げ下げを消す。ゴールの時刻は1頭ずつ守り、真後ろの馬は前の馬に重ならないようにする
   const long = H.map(i => {
-    const y = column("s", i), off = stop(i), w = new Float64Array(n), lam = new Float64Array(n), soft = stiff(9, dt, 3), u = (r.time[i]! - T(0)) / dt, a = Math.min(n - 2, Math.max(0, Math.floor(u)));
-    for (let k = 0; k < n; k++) { w[k] = T(k) < 0.6 || T(k) >= off ? 400 : 1; lam[k] = T(k) < 5 ? soft * 0.004 : T(k) < 12 ? soft * 0.1 : T(k) > off - 2 ? 0.05 : soft; }
+    const y = column("s", i), off = stop(i), w = new Float64Array(n), lam = new Float64Array(n), soft = stiff(9, dt, 3), tame = stiff(STRAIGHT, dt, 3), u = (r.time[i]! - T(0)) / dt, a = Math.min(n - 2, Math.max(0, Math.floor(u)));
+    for (let k = 0; k < n; k++) { w[k] = T(k) < 0.6 || T(k) >= off ? 400 : 1; lam[k] = T(k) < 5 ? soft * 0.004 : T(k) < 12 ? soft * 0.1 : T(k) > off - 2 ? 0.05 : y[k]! > r.D - LAST ? tame : soft; }
     return { i, y, w, lam, side: column("d", i), goal: r.status[i] === "ok" ? { i: a, k: u - a, v: r.D, w: 1e7 } : undefined };
   });
   for (const h of long) S.set(h.i, fit(h.y, h.w, h.lam, 3, h.goal));

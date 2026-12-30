@@ -10,7 +10,7 @@ export function rng(seed: number): () => number;
 export function normal(r: () => number): number;
 export function prepare(runners: Runner[], race: SimRace): Prepared;
 /** trace=true で全馬の位置（0.5秒ごと）。acc に risk を渡すとアクシデントあり */
-export function simulate(p: Prepared, seed: number, trace?: boolean, cfg?: undefined, acc?: false | { risk: number[] }): SimResult;
+export function simulate(p: Prepared, seed: number, trace?: boolean, cfg?: Record<string, unknown>, acc?: false | { risk: number[] }): SimResult;
 export function scratches(n: number, seed: number): { i: number; type: "scratch" | "exclude" }[];
 export interface Odds { places: number; prob: number[]; probPlace: number[]; win: number[]; place: number[]; quinella: Record<string, number>; wide: Record<string, number>; trio: Record<string, number>; exacta(i: number, j: number): number; trifecta(i: number, j: number, l: number): number } // quinella の鍵は "2-5"（0から、小さい順）
 /** bias＝世間のずれ（点・標準偏差1.3）。週の中で変えない */

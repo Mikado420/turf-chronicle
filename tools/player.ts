@@ -105,7 +105,7 @@ export function prepare(world: World, play: Play): World {
   if (play === "1番人気に50%" && last) {
     const w = withOdds(world, last), fav = w.odds!.pop.indexOf(1);
     const amount = betLimit(ownerAt(world).medals);
-    if (fav >= 0 && !w.excluded.includes(fav)) world = apply(world, { type: "bet", raceId: w.race.id, bets: [{ type: "win", horses: [fav], amount }] });
+    if (fav >= 0 && amount >= CONFIG.medal.minBet && !w.excluded.includes(fav)) world = apply(world, { type: "bet", raceId: w.race.id, bets: [{ type: "win", horses: [fav], amount }] });
   }
   return world;
 }

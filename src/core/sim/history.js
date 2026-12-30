@@ -1,7 +1,7 @@
 // 史実に寄せる補正。記録（着順 o・着差 mg・残り600mの通過 t6・台本 script）に近づくよう、同じ種で何度か走らせて力と位置を調整する
 import { prepare, simulate, rng, CFG } from "./race-sim.js";
 import { course } from "./courses.js";
-export const HIS = { iter: 12, full: .75, half: .5, limit: 30, shift: 4 }; // 4回に3回はしっかり、残りは半分だけ寄せる。shift＝愛馬が不利にも有利にもならないための底上げ（kg）
+export const HIS = { iter: 12, full: .75, half: .5, limit: 90, near: .35, shift: 4 }; // 4回に3回はしっかり、残りは半分だけ寄せる。shift＝愛馬が不利にも有利にもならないための底上げ（kg）
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 // 人気ごとの1着・2着・3着の出やすさ（%の目安）。勝ち馬役の架空馬の人気を決めるのに使う
 const POP = [[33, 19, 13.5, 9.5, 7, 5.5, 4, 3, 2, 1.5, 1, .6, .4, .3, .2, .15, .1, .1], [19, 17.5, 14, 11, 9, 7.5, 6, 4.5, 3.5, 2.5, 2, 1.3, 1, .6, .4, .2, .15, .1], [13.5, 14, 13, 11.5, 10, 8.5, 7, 6, 4.5, 3.5, 2.7, 2, 1.5, 1, .7, .4, .3, .2]];
@@ -25,10 +25,11 @@ export function toHistory(runners, race, rec, place, seed, part = 1, C = CFG, ev
   let pref = runners.map(h => h.pref), flex = runners.map(h => h.flex || 0); const K = live.filter(i => rec[i] && rec[i].t6 != null && !moved(i));
   rec.forEach((h, i) => { const c = h && h.sc; if (!c) return; if (c.S) { pref[i] = 4; flex[i] = 0; } else if (c.M) { pref[i] = cl(3 - 3 * c.M[2], 0, 3); flex[i] = 0; } });
   if (K.length >= 3) { const mn = Math.min(...K.map(i => rec[i].t6)), top = Math.max(...K.filter(i => rec[i].t6 === mn).map(i => cl(pref[i], 1.5, 3))); for (const i of K) if (pref[i] < 3.5) { pref[i] = cl(top - (rec[i].t6 - mn) / .6, 0, 3); flex[i] = 0; } }
-  const dress = (kg, pf) => runners.map((h, i) => ({ ...h, weightDiff: (h.weightDiff || 0) - kg[i], pref: pf[i], flex: flex[i], ...(rec[i] && rec[i].sc && { script: rec[i].sc }) }));
+  const dress = (kg, pf) => runners.map((h, i) => ({ ...h, real: 1, weightDiff: (h.weightDiff || 0) - kg[i], pref: pf[i], flex: flex[i], ...(rec[i] && rec[i].sc && { script: rec[i].sc }) }));
   let kg = new Array(n).fill(0), best = kg, bp = pref.slice(), bs = 1e9; const tt = live.reduce((a, i) => a + T[place[i]], 0) / live.length;
   for (let it = 0; it <= HIS.iter; it++) { const s = simulate(prepare(dress(kg, pref), race, C), seed, false, C, ev); let sc = 0, z = 0;
     for (const i of s.order) if (place[i]) { z++; if (rec[i] || place[i] <= 3) sc += Math.abs(z - place[i]) * (place[i] <= 3 ? 3 : 1) + (place[i] === 1 && z > 1 ? 6 : 0); }
+    { const ok = live.filter(i => s.status[i] === "ok"), mid = ok.reduce((a, i) => a + s.time[i] - T[place[i]], 0) / Math.max(1, ok.length); for (const i of ok) if (rec[i] || place[i] <= 3) sc += .5 * Math.max(0, Math.abs(s.time[i] - mid - T[place[i]]) - HIS.near); } // 着順が合っていても、大差なら寄せ続ける
     if (sc < bs) { bs = sc; best = kg.slice(); bp = pref.slice(); if (!sc) break; }
     const tw = live.reduce((a, i) => a + s.time[i], 0) / live.length; kg = kg.map((k, i) => place[i] ? cl(k + .85 * ((s.time[i] - tw) - (T[place[i]] - tt)) / (3.8e-5 * L), -HIS.limit, HIS.limit) : 0);
     if (K.length >= 3) { const t6 = K.map(i => s.time[i] - s.last3f[i]), a = t6.reduce((x, y) => x + y) / K.length, b = K.reduce((x, i) => x + rec[i].t6, 0) / K.length; pref = pref.slice(); K.forEach((i, z) => { if (pref[i] < 3.5) pref[i] = cl(pref[i] + .6 * ((t6[z] - a) - (rec[i].t6 - b)), -.5, 3.2); }); } }

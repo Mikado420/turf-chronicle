@@ -35,7 +35,7 @@ export function runRace(w: WeekRace, world: World): RaceResult {
   const runners = horses.map((_, k) => runnerOf(world, w, alive[k]!));
   const risk = horses.map(stopRisk);
   const again = isRelive(w, world), input = again ? fated(w, world, alive, runners, risk) : { runners, risk };
-  w.input = structuredClone(input);
+  w.input = { ...structuredClone(input), v: 2 };
   const watch = horses.some(h => h.kind === "player"); // 途中の位置が要るのは愛馬の条件だけ
   const raw = simulate(prepare(input.runners, { ...w.race, going: w.going }), w.seed, watch, undefined, { risk: input.risk });
   const res = again ? settled({ ...w, entries: alive.map(i => w.entries[i]!), scratched: [], excluded: [] }, raw) : raw;
