@@ -35,7 +35,7 @@ export class Gait2 extends Gait {
     // （歩きと駆け足の境目で姿勢が1コマで変わると頭が飛ぶので、0.35秒ほどかけて移す。場所が変わったときは待たない）
     const tw = walk ? 1 : 0, far = st._jx === undefined || Math.hypot(st.x - st._jx, st.z - st._jz) > 3, dtj = st.time - (st._jt ?? -9); st._jw = far ? tw : st._jw + (tw - st._jw) * cl(dtj * 5, 0, 1); st._jx = st.x; st._jz = st.z; st._jt = st.time; const jw = st._jw;
     // kamae：愛馬の結果などで、騎手の体を起こす動きを弱める（0〜1。ふだんは0）
-    const ka = 1 - (this.kamae || 0), up = mix2(.30 * (1 - k), .78, jw) * ka; rz[ix.jt] = -pit * 1.1 + g * .045 * S(1, .40) + up; rz[ix.jh] = g * -.02 - pit * .2 - mix2(.26 * (1 - k), .66, jw) * ka;
+    const ka = 1 - (this.kamae || 0), up = mix2(.30 * (1 - k), .66, jw) * ka; rz[ix.jt] = -pit * 1.1 + g * .045 * S(1, .40) + up; rz[ix.jh] = g * -.02 - pit * .2 - mix2(.26 * (1 - k), .57, jw) * ka;
     const cr = Math.cos(w.roll || 0), sr = Math.sin(w.roll || 0), cy = Math.cos(w.yaw), sy = Math.sin(w.yaw), D = this.D, B = this.b;
     const place = (i, dy, az) => { const [, p, h] = B[i], a = az === undefined ? rz[i] : az, c = Math.cos(a), s = Math.sin(a), cb = Math.cos(ry[i]), sb = Math.sin(ry[i]), ca = Math.cos(rx[i]), sa = Math.sin(rx[i]);
       const r = [c * cb, c * sb * sa - s * ca, c * sb * ca + s * sa, s * cb, s * sb * sa + c * ca, s * sb * ca - c * sa, -sb, cb * sa, cb * ca], t = [h[0] - r[0] * h[0] - r[1] * h[1] - r[2] * h[2], h[1] + dy - r[3] * h[0] - r[4] * h[1] - r[5] * h[2], h[2] - r[6] * h[0] - r[7] * h[1] - r[8] * h[2]], z = i * 12;

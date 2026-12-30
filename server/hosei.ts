@@ -3,6 +3,7 @@ import type { Saved } from "./store";
 
 const HOSEI: { id: string; names: string[]; medals: number }[] = [
   { id: "20261230-medal", names: ["みかど", "sakachan"], medals: 20000 }, // 2026-12-30 0時22分、ユーザーの指示
+  { id: "20261230-sakachan", names: ["sakachan"], medals: 60000 }, // 2026-12-30 17時3分、ユーザーの指示
 ];
 
 /** 当てたら true */
