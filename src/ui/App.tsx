@@ -39,7 +39,7 @@ export function App() {
   const [cmStart, setCmStart] = useState<CmStart>();
   const [settings, setSettings] = useState<boolean | "hikitsugi">(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const { portrait, scale, tall, pad } = useTakasa();
+  const { turn: yoko, scale, tall, pad, cx, cy } = useTakasa();
 
   useEffect(() => {
     if (import.meta.env.DEV && auto) {
@@ -92,7 +92,6 @@ export function App() {
   }, [loaded, mine, make, week]);
   useEffect(() => { if (sceneReady && sceneName) document.body.dataset.scene = sceneName; }, [sceneReady]);
 
-  if (portrait) return <div className="portrait">横にしてください</div>;
   if (!loaded) return null;
 
   const last = world?.log[world.log.length - 1], miru = !!net?.kansen; // miru=見るだけの週。押した物を残せないので、CMと表彰は次の週に出す
@@ -117,7 +116,7 @@ export function App() {
   else if (world.phase === "race") body = <RaceView world={world} start={raceStart} />;
   else body = <Result world={world} start={resultStart} />;
   return (
-    <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})`, height: tall }}>
+    <div className="stage" style={{ left: cx, top: cy, transform: `translate(-50%, -50%)${yoko ? " rotate(90deg)" : ""} scale(${scale})`, height: tall }}>
       <div className="naka" style={{ top: pad }}>{body}</div>
       {net && screen === "game" && net.line !== "taken" && net.line !== "shut" && <Obi net={net} />}
       {saki && <div className="saki" role="status">ほかの人は先に進みました。このまま最後まで見られます</div>}

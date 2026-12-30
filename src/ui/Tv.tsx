@@ -10,6 +10,7 @@ import type { Show } from "../race3d/tv";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
+import { haba } from "./takasa";
 import { iti, keika, michi, saisho, susumu } from "./douki";
 import { Atama, InFuda, jirushiOf, ukaberu } from "./Shirushi";
 import { online, useStore } from "./store";
@@ -53,7 +54,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
     };
     void tv().then(async m => {
       if (!live) return; const rep = tvRace(world, view, r), size = view.entries.length, me = ownerAt(world);
-      const s = await m.open({ rep, race: view.race, month: monthOf(view.race), going: view.going, quality: soundConfig().quality, onLost: stop, width: film.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1),
+      const s = await m.open({ rep, race: view.race, month: monthOf(view.race), going: view.going, quality: soundConfig().quality, onLost: stop, width: haba(film.current!) * Math.min(2, devicePixelRatio || 1),
         horses: r.alive.map(i => stageHorse(view.entries[i]!, size, me)), info: { en: EN[view.race.course] ?? "", no: NO, mark: rep.H.reduce((a, b) => (b.pop < a.pop ? b : a)).no } });
       if (!live) return s.close(); // 準備の間に画面を離れた
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);

@@ -13,6 +13,7 @@ import { setSound, soundConfig, useSound } from "./sound/audio";
 import { cmMusic, type CmMusic } from "./sound/cm";
 import { venue } from "../race3d/venues";
 import { stageHorse, tv } from "./stage3d";
+import { haba } from "./takasa";
 
 const E = { fan: "bg_kansen", black: "bg", koto: "bg", gate: "bg_kansen" } as const, SLOW = .45 + .235; // ゲートの場面が始まってから、スローに入るまで
 const cl = (x: number) => Math.min(1, Math.max(0, x)), out3 = (x: number) => 1 - (1 - cl(x)) ** 3;
@@ -46,7 +47,7 @@ function Nagasu({ world, w, start, onEnd, cm }: CmProps & { cm: Film }) {
     document.body.dataset.wait = "1"; const slow = () => { if (live) setLight(true); };
     void tv().then(async m => {
       if (!live) return; const view = weekView(world).find(v => v.race.id === w.race.id)!, me = ownerAt(world), size = view.entries.length;
-      const s = await m.openCm({ race: w.race, month: monthOf(w.race), horses: view.entries.map(e => stageHorse(e, size, me)), stars: cm.stars.map(x => x.i), ba: cm.stars.map(x => (x.ba ?? []).map(b => { const race = RACES.find(r => r.id === b.raceId) ?? w.race; return { race, month: monthOf(race), going: b.going ?? 0, ...(b.mate !== undefined && { mate: b.mate }) }; })), cuts: cm.cuts, info: {}, quality: soundConfig().quality, onSlow: slow, width: film.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1) });
+      const s = await m.openCm({ race: w.race, month: monthOf(w.race), horses: view.entries.map(e => stageHorse(e, size, me)), stars: cm.stars.map(x => x.i), ba: cm.stars.map(x => (x.ba ?? []).map(b => { const race = RACES.find(r => r.id === b.raceId) ?? w.race; return { race, month: monthOf(race), going: b.going ?? 0, ...(b.mate !== undefined && { mate: b.mate }) }; })), cuts: cm.cuts, info: {}, quality: soundConfig().quality, onSlow: slow, width: haba(film.current!) * Math.min(2, devicePixelRatio || 1) });
       if (!live) return s.close(); // 準備の間に飛ばした
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas); s.seek(clock.current); go(s.t); ready();
       if (at === undefined) run(ms => { s.step(ms); return s.t; });

@@ -3,7 +3,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { BaCtx, NagareCtx, still, type Ba } from "./ba";
 import { Ita } from "./Bu";
 import { Nokori, useFuda } from "./Nokori";
-import { useTakasa } from "../takasa";
+import { kawattara, takasa, uchi, useTakasa } from "../takasa";
 import { H, W, canvas, pen, type Src } from "./kit";
 import { Fude, loadImage } from "./paint";
 import "../bu.css";
@@ -17,14 +17,14 @@ const loadFonts = () => (fonts ??= Promise.all(([["MP", "m-plus-1p-japanese-700"
 })));
 
 /** 1pxを何点で描くか。端末の細かさに合わせる（1.6〜3） */
-const fine = () => Math.min(3, Math.max(1.6, Math.min(innerWidth / W, innerHeight / H) * Math.min(3, devicePixelRatio || 1)));
+const fine = () => Math.min(3, Math.max(1.6, takasa().scale * Math.min(3, devicePixelRatio || 1)));
 function useFine(): number {
   const [K, set] = useState(fine);
   useEffect(() => {
     let id = 0;
     const f = () => { clearTimeout(id); id = window.setTimeout(() => set(fine()), 200); };
-    addEventListener("resize", f);
-    return () => { clearTimeout(id); removeEventListener("resize", f); };
+    const off = kawattara(f);
+    return () => { clearTimeout(id); off(); };
   }, []);
   return K;
 }
@@ -33,7 +33,7 @@ function useFine(): number {
 function enterMove(s: HTMLElement, dir: number, same: boolean) {
   const [back, ...rest] = [...s.children] as HTMLElement[];
   if (!same) back!.animate({ opacity: [0, 1], scale: [1.07, 1] }, { duration: 620, easing: "cubic-bezier(.16,.8,.3,1)" });
-  const R = s.getBoundingClientRect(), at = rest.map(e => [e, e.getBoundingClientRect()] as const).map(([e, q]) => [e, (q.x + q.width / 2 - R.x) / R.width, (q.y - R.y) / R.height] as const);
+  const at = rest.map(e => [e, uchi(e, s)] as const).map(([e, q]) => [e, (q.x + q.w / 2) / s.offsetWidth, q.y / s.offsetHeight] as const);
   for (const [e, x, y] of at) {
     const ring = e.classList.contains("b-ring"), img = e.tagName === "IMG";
     const frames = ring ? { opacity: [0, 1], scale: [.4, 1.12, 1] } : img ? { opacity: [0, 1], scale: [1.35, .98, 1], filter: ["brightness(3)", "brightness(1.6)", getComputedStyle(e).filter] } : { opacity: [0, 1], translate: [`${(x < .42 ? -46 : 46) * dir}px 0`, "0 0"] };

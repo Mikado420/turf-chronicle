@@ -3,18 +3,19 @@ import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode
 import { BaCtx, still } from "./ba";
 import type { EName } from "./e";
 import { useOshi } from "../oshi";
+import { uchi } from "../takasa";
 import type { Oto } from "../sound/oto";
 import { faceOf } from "./keiro";
-import { W, type Src } from "./kit";
+import type { Src } from "./kit";
 import { loadImage, imageOf, type Box, type Kind, type Kinzoku, type Mitame } from "./paint";
 
 export interface Oku { x?: number; y?: number; w?: number; h?: number; className?: string; style?: CSSProperties; children?: ReactNode; onClick?: () => void; disabled?: boolean; label?: string; /** 押せる所を左へ広げる（左の輪の分） */ hidari?: number; /** 沈む動きを待たず、離したらすぐ効かせる（続けて速く押す所） */ soku?: boolean; /** 押したときの音を名指しする（sound/oto.ts）。"none" は鳴らさない */ oto?: Oto | "none" }
 
 /** 画面（844×390）の中での場所。動いている途中の大きさは使わない（見本の paint1 と同じ） */
 function measure(e: HTMLElement, root: HTMLElement): Box {
-  const R = root.getBoundingClientRect(), Z = R.width / W, q = e.getBoundingClientRect(), moving = Math.abs(q.width / Z / e.offsetWidth - 1) > .012;
-  const w = moving ? e.offsetWidth : q.width / Z, h = moving ? e.offsetHeight : q.height / Z;
-  return { x: (q.x + q.width / 2 - R.x) / Z - w / 2, y: (q.y + q.height / 2 - R.y) / Z - h / 2, w, h };
+  const q = uchi(e, root), moving = Math.abs(q.w / e.offsetWidth - 1) > .012;
+  const w = moving ? e.offsetWidth : q.w, h = moving ? e.offsetHeight : q.h;
+  return { x: q.x + q.w / 2 - w / 2, y: q.y + q.h / 2 - h / 2, w, h };
 }
 
 /** すべての部品のもと */
