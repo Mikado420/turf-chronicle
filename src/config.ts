@@ -5,7 +5,7 @@ export const CONFIG = {
   popup: { prepOwnSec: 300, prepSec: 150, voteSec: 10 }, // prepOwnSec=愛馬が出る週の準備の上限
   kansen: { mPerSec: 16.5, fullExtraSec: 10, digestSec: 40, maeSec: 130, loadSec: 40 }, // 見る時間の目安。maeSec=発走前の映像（GⅠと愛馬の出るレース）。サーバーが待つ時間には、読み込みの loadSec も足す
   pace: { yearHours: 5 }, // 1年の目安
-  stable: { slotAt: [1000, 5000, 15000, 35000, 70000], mares: 6, skills: 20, facilityMax: 2 }, // slotAt=受け取った賞金の合計がここに届くと、走らせる馬が2頭→6頭に増える
+  stable: { slotMin: 3, slotAt: [15000, 35000, 70000], mares: 6, skills: 20, facilityMax: 2 }, // 走らせる馬は最初から slotMin 頭。受け取った賞金の合計が slotAt に届くたびに1頭ずつ増える（6頭まで）
   odds: { samples: 300, still: 10000, full: 100000, move: 0.1 }, // 同じ組への全員の合計が still 枚までは倍率は動かず、超えた分に比例して下がり、full 枚以上で move（割合）下がって止まる
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均

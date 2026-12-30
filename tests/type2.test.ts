@@ -4,7 +4,7 @@ import { BAD_TRAITS, GOOD_TRAITS, type Kin, type Pedigree } from "../src/core/ty
 import { pedigree } from "../src/game/blood";
 import { HINBA, kinOf, MEIBA, toHorse } from "../src/game/data";
 import { apply } from "../src/game/game";
-import { slotsOf } from "../src/game/owner";
+import { slotNext, slotsOf } from "../src/game/owner";
 import { pack, sound, unpack } from "../src/ui/backup";
 import { years } from "../tools/files";
 import { start } from "../tools/player";
@@ -88,6 +88,10 @@ test("馬主は何人でも。印、賭け、メダルは人ごとに分かれ�
   expect(w.owners[0]).toEqual(before);
   expect(w.owners[1]!.market.length).toBeGreaterThan(0);
   expect(() => apply(w, { type: "close", owner: 5 })).toThrow("馬主");
-  expect(slotsOf({ ...before, earned: 0 })).toBe(1);
+  expect(slotsOf({ ...before, earned: 0 })).toBe(3);
+  expect(slotsOf({ ...before, earned: 14999 })).toBe(3);
+  expect(slotsOf({ ...before, earned: 15000 })).toBe(4);
+  expect(slotNext({ ...before, earned: 1137 })).toBe(13863);
+  expect(slotNext({ ...before, earned: 70000 })).toBeUndefined();
   expect(slotsOf({ ...before, earned: 70000 })).toBe(6);
 }, 60000);

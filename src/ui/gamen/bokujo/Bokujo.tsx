@@ -15,7 +15,7 @@ import type { BokuView, BP } from "./parts";
 import { Seri, Shitami } from "./Seri";
 import { Waka } from "./Waka";
 
-export function Bokujo({ world, left, page, onBack, aiba }: { world: World; left: number; page?: BokuView; onBack: () => void; aiba: (horseId: string) => void }) {
+export function Bokujo({ world, left, page, onBack, aiba }: { world: World; left: number; page?: BokuView; onBack: () => void; aiba: BP["aiba"] }) {
   const [view, setView] = useState<BokuView>(() => page ?? (waitingView(world).some(c => !c.name && world.year >= c.year && monthAt(world.week) >= 6) ? "nyukyu" : "top"));
   const [dam, setDam] = useState<string>();
   const p: BP = { world, left, go: (v, id) => { setDam(id); setView(v); }, aiba };

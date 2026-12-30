@@ -54,7 +54,7 @@ test("つないだ端末の画面は、サーバーの競馬界と同じ中身�
   await same("準備", Junbi, { start: undefined });
   for (const view of ["yoso", "kaime", "kumi"]) await same(view, Junbi, { start: { left, view } });
   await same("ニュース", Junbi, { start: { left, news: true } });
-  for (const view of ["home", "next", "nittei", "kishu", "sagasu", "shiji", "bagu", "skill", "imyo", "seiseki", "kyuyo"]) await same(`愛馬 ${view}`, Junbi, { start: { left, page: { view, horseId: id } } });
+  for (const view of ["home", "next", "nittei", "kishu", "sagasu", "shiji", "bagu", "skill", "imyo", "seiseki", "kyuyo", "intai"]) await same(`愛馬 ${view}`, Junbi, { start: { left, page: { view, horseId: id } } });
   for (const boku of ["top", "kau", "waka", "nyukyu", "hinba", "ranch", "meihin", "haigo", "shitami", "shisetsu", "intai"]) await same(`牧場 ${boku}`, Junbi, { start: { left, page: { view: "ranch", boku } } });
   for (const tab of ["dendo", "seiha", "seiseki"]) await same(`記録 ${tab}`, Kiroku, { tab });
 

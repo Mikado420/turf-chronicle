@@ -1,15 +1,17 @@
 // 異名（全面）、成績、休養
 import { useState } from "react";
-import type { RunRecord } from "../../core/types";
+import type { Road, RunRecord } from "../../core/types";
 import { isOverseas } from "../../game/aiba-view";
-import { outlook, titlesOf } from "../miru";
+import { monthAt } from "../../game/koyomi";
+import { ownerAt } from "../../game/owner";
+import { kyusha, outlook, titlesOf, waitingView } from "../miru";
 import { CONFIG } from "../../config";
 import { Fuda, Gamen, Ita, Kami, Tile, Wa } from "../bu";
 import { useNameState } from "../sound/names";
 import { tryName } from "../sound/voice";
 import { dispatch } from "../store";
 import type { Ctx } from "./Aiba";
-import { Head, Note, Red, Row, Sub } from "./aiba-bu";
+import { Chk, Head, Note, Red, Row, Sub } from "./aiba-bu";
 
 const PER = 7;
 const Pager = ({ x, y, w, at, pages, set }: { x: number; y: number; w: number; at: number; pages: number; set: (n: number) => void }) => (
@@ -103,6 +105,29 @@ export function Kyuyo({ world, horse, go }: Ctx) {
       <Sub x={678} y={198} w={166} onClick={() => rest(weeks)} disabled={paused}><span className="f13 t">休養させる</span></Sub>
       <Note y={250} h={50}><span className="f12">休止は長く離れるときの扱いです（{CONFIG.rest.pauseMax}週まで）。出走せず、戻すまで次走は決まりません。</span></Note>
       <Red y={320} onClick={() => { dispatch(paused ? { type: "resume", horseId: horse.id } : { type: "pause", horseId: horse.id }); go("home"); }}>{paused ? "休止から戻す" : "休止させる"}</Red>
+    </>
+  );
+}
+
+const MICHI: Record<Road, string> = { mare: "繁殖牝馬にする", stud: "種牡馬にする", merit: "功労馬にする" };
+
+/** 引退。行き先を選んで、もう一度確かめる。決まると、入厩を待つ馬がいれば入厩の画面へ移る */
+export function Intai({ world, horse, go }: Ctx) {
+  const C = CONFIG.retire, roads: Road[] = horse.roads ?? ["merit"], [road, setRoad] = useState<Road>(roads[0]!), [sure, setSure] = useState(false);
+  const { now, max } = kyusha(world), month = monthAt(world.week), wait = waitingView(world).filter(c => !c.name && world.year >= c.year && month >= 6).length;
+  const run = !horse.resting && world.races.find(w => w.entries.some(e => e.horseId === horse.id));
+  const from = Math.max(month <= C.breedMonth ? world.year : world.year + 1, world.year - horse.age + C.breedAge);
+  const say: Record<Road, string> = { mare: `${from}年5月から種付け（いま ${ownerAt(world).mares.length}／${CONFIG.stable.mares}頭）`, stud: `${from}年5月から種付け。友達の牝馬にも使える`, merit: "牧場でのんびり暮らす。子は残さない" };
+  return (
+    <>
+      <Head t="引退" s="現役には戻せません" onClose={() => go("home")} />
+      <Note y={92} h={50}><span className="f12"><span className="g">これまで　</span>{horse.starts}戦{horse.wins}勝　賞金 {horse.earnings.toLocaleString()}枚</span><span className="f12"><span className="g">厩舎　</span>{now}／{max}頭 → {now - 1}／{max}頭{wait ? `　入厩を待つ馬 ${wait}頭` : ""}</span></Note>
+      <Ita x={456} y={150} w={388} h={22} line={0} className="kline f12">引退したあとの道</Ita>
+      {roads.map((r, i) => <Row key={r} on={r === road} x={470} y={180 + i * 54} w={374} h={46} className="arow" onClick={() => { setRoad(r); setSure(false); }}><span className="acol"><b className="f16">{MICHI[r]}</b><span className="f12">{say[r]}</span></span></Row>)}
+      {roads.map((r, i) => <Chk key={r} on={r === road} x={454} y={187 + i * 54} />)}
+      {run && <Note y={292} h={28}><span className="f12">今週は {run.race.name} に出ます。引退は来週から選べます</span></Note>}
+      {sure && !run ? <><Sub x={470} y={332} w={110} onClick={() => setSure(false)}><span className="f13 t">やめる</span></Sub><Red x={592} w={252} onClick={() => dispatch({ type: "retire", horseId: horse.id, road })}>本当に引退させる</Red></>
+        : <Red onClick={() => setSure(true)} disabled={!!run}>引退させる</Red>}
     </>
   );
 }

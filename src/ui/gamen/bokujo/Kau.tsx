@@ -19,7 +19,7 @@ export function Kau({ world, left, go, aiba }: BP) {
   const [sel, setSel] = useState(0), [naming, setNaming] = useState(false), [ask, setAsk] = useState<Ask | null>(null);
   const x = offers[sel] ?? offers[0];
   const ready = monthAt(world.week) >= 6;
-  const why = !x ? "" : x.age === 2 && full ? "厩舎に空きがありません" : x.age === 1 && crowded ? "これ以上は待たせられません" : free(me) < x.price ? "メダルが足りません" : "";
+  const why = !x ? "" : x.age === 2 && full ? "厩舎がいっぱいです。1頭引退させると買えます" : x.age === 1 && crowded ? "これ以上は待たせられません" : free(me) < x.price ? "メダルが足りません" : "";
   const buy = () => {
     if (!x) return;
     if (x.age === 2) return setNaming(true);

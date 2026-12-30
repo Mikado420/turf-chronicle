@@ -113,7 +113,7 @@ describe("馬具・スキル・引退", () => {
     const stud = act(edit({ sex: "male", records: [win] }), { type: "retire" });
     expect(horse(stud).road).toBe("stud");
     expect(horse(stud).breed!.from - horse(stud).birthYear).toBeGreaterThanOrEqual(4);
-    expect(stableView(stud)).toHaveLength(0);
+    expect(stableView(stud).some(h => h.id === ID)).toBe(false);
     expect(() => act(edit({ sex: "male", records: [] }), { type: "retire", road: "stud" })).toThrow();
     const mare = act(edit({ sex: "female", records: [] }), { type: "retire" });
     expect(horse(mare).road).toBe("mare");

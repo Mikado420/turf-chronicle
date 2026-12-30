@@ -137,3 +137,9 @@ export const seiha = (w: World, id: string, level: 1 | 2 | 3) => (motoOf(w) ? ki
 export const yosoSeiseki = (w: World, id: string, year: number): kiroku.YosoSeiseki => (motoOf(w) ? kiku<kiroku.YosoSeiseki>("yoso", [year]) ?? { returnRate: null, hitRate: null, races: 0, friends: [], top: [] } : kiroku.yosoSeiseki(w, id, year));
 /** その年の的中率 */
 export const hitRate = (w: World, year: number): number | null => (motoOf(w) ? kiku<ReturnType<typeof record>>("year", [year])?.hitRate ?? null : record(w, year).hitRate);
+
+/** 厩舎の頭数。名前の付いた入厩前の馬も枠を使う。ato=次の1頭が増えるまでの賞金（もう増えないなら undefined） */
+export function kyusha(w: World): { now: number; max: number; full: boolean; ato?: number } {
+  const me = owner.ownerAt(w), now = stableView(w).length + coltView(w).filter(c => c.name).length, max = owner.slotsOf(me);
+  return { now, max, full: now >= max, ato: owner.slotNext(me) };
+}

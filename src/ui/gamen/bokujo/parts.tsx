@@ -11,7 +11,7 @@ import { Sub } from "../aiba-bu";
 import "./bokujo.css";
 
 export type BokuView = "top" | "kau" | "waka" | "nyukyu" | "hinba" | "ranch" | "meihin" | "haigo" | "shitami" | "seri" | "shisetsu" | "intai";
-export interface BP { world: World; left: number; go: (v: BokuView, dam?: string) => void; aiba: (horseId: string) => void }
+export interface BP { world: World; left: number; go: (v: BokuView, dam?: string) => void; aiba: (horseId: string, view?: "intai") => void }
 
 export const num = (n: number): string => n.toLocaleString("ja-JP");
 export const owner = (world: World) => world.owners[0]!;

@@ -25,7 +25,7 @@ export const canClose = (world: World, o: Owner): boolean =>
   !!o.colts?.length || Object.values(world.horses).some(h => h.ownerId === o.id) || !o.market.some(x => x.price <= free(o));
 
 /** 走らせられる頭数（1〜6）。受け取った賞金の合計で増え、減らない */
-export const slotsOf = (owner: Owner): number => 1 + CONFIG.stable.slotAt.filter(x => owner.earned >= x).length;
+export const slotsOf = (owner: Owner): number => CONFIG.stable.slotMin + CONFIG.stable.slotAt.filter(x => owner.earned >= x).length;
 
 /** 準備の時間の上限（秒）。愛馬が出る週は長い */
 export function prepSec(world: World, no = ME): number {
@@ -33,3 +33,6 @@ export function prepSec(world: World, no = ME): number {
   const runs = own.some(h => world.races.some(w => w.entries.some(e => e.horseId === h.id)) || (!world.answered.includes(h.id) && conditions.some(c => c.id === h.nextRace)));
   return runs ? CONFIG.popup.prepOwnSec : CONFIG.popup.prepSec;
 }
+
+/** 次の1頭が増えるまでの、あと何枚。もう増えないなら undefined */
+export const slotNext = (owner: Owner): number | undefined => { const t = CONFIG.stable.slotAt.find(x => owner.earned < x); return t === undefined ? undefined : t - owner.earned; };

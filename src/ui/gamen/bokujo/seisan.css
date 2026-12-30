@@ -50,6 +50,12 @@
   .k-mikata { display: flex; flex-direction: column; }
   .k-mikata h4 { font-size: 14px; }
   .k-shirase { display: flex; flex-direction: column; gap: 9px; line-height: 19px; }
+  .k-ippai { margin: 0; padding: 5px 10px; color: #fff; background: linear-gradient(#8f1c17, #6d1210); white-space: normal; line-height: 17px; }
+  .k-ippai > b { display: block; font-size: 15px; }
+  .k-ippai u { font-size: 21px; text-decoration: none; }
+  .k-ippai small { display: block; margin-top: 1px; font-size: 12px; color: #ffe3dc; }
+  .k-ippai small b { font-size: 16px; color: #ffe08a; }
+  .hikui .k-ippai + q { display: none; } /* 低い画面では入りきらない。「見立て」で読める */
   .k-shirase q { quotes: none; padding: 7px 10px; background: #fff; border: 1.5px solid var(--y-kin); white-space: normal; }
   .k-shirase q small { display: block; font-size: 12px; color: #3c4652; }
   .k-mikata p { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; }

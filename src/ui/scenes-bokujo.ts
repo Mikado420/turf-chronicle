@@ -1,5 +1,6 @@
 // 撮影と確認に使う、牧場の12画面
 import { ranchMareView } from "../game/bokujo-view";
+import { coatOf } from "../game/bokujo-gamen";
 import { apply, newWorld } from "../game/game";
 import { makeFoal } from "../game/haigo";
 import { weekOf } from "../game/koyomi";
@@ -14,7 +15,7 @@ export const BOKUJO: Record<string, BokuView> = { "牧場": "top", "牧場-買�
   "牧場-配合": "haigo", "牧場-下見": "shitami", "牧場-セリ": "seri", "牧場-施設": "shisetsu", "牧場-引退": "intai" };
 
 /** 牝馬・若駒・施設・引退した愛馬がそろった牧場 */
-export function bokujoWorld(view: BokuView, silk: { pattern: number; base: number; accent: number }): World {
+export function bokujoWorld(view: BokuView, silk: { pattern: number; base: number; accent: number }, ippai = false): World {
   const first = newWorld(1);
   for (let i = 0; i < 52; i++) autoWeek(first);
   let world = apply(first, { type: "newGame", name: "みかど", silk });
@@ -40,6 +41,13 @@ export function bokujoWorld(view: BokuView, silk: { pattern: number; base: numbe
   if (view === "seri" || view === "shitami") {
     world.seri = makeSeri(world);
     for (const lot of [0, 2]) world = apply(world, { type: "limit", lot, max: world.seri!.lots[lot]!.start + 2000 });
+  }
+  if (ippai) { // 厩舎がいっぱいで、入厩できない2歳がいる
+    world.week = weekOf(6, 1);
+    me.earned = 1137;
+    me.colts = me.colts.filter(c => !c.horse.name);
+    const seen = new Set<string>(), go = Object.values(world.horses).filter(h => h.kind === "fictional" && !h.retired && !h.ownerId && h.records.length > 5 && h.records.length < 16 && !seen.has(coatOf(world, h.id)) && seen.add(coatOf(world, h.id))).slice(0, 3);
+    for (const h of go) h.ownerId = me.id;
   }
   return world;
 }

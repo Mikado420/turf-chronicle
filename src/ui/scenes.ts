@@ -77,7 +77,7 @@ function threeHorses(): World {
   return world;
 }
 
-const STABLE: Record<string, View> = { "愛馬": "home", "愛馬-次走": "next", "愛馬-日程": "nittei", "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-成績": "seiseki", "愛馬-休養": "kyuyo", "愛馬-騎手を探す": "sagasu" };
+const STABLE: Record<string, View> = { "愛馬": "home", "愛馬-次走": "next", "愛馬-日程": "nittei", "愛馬-騎手": "kishu", "愛馬-指示": "shiji", "愛馬-馬具": "bagu", "愛馬-スキル": "skill", "愛馬-異名": "imyo", "愛馬-成績": "seiseki", "愛馬-休養": "kyuyo", "愛馬-引退": "intai", "愛馬-騎手を探す": "sagasu" };
 
 const KIROKU: Record<string, KirokuTab> = { "記録": "seiha", "記録-殿堂": "dendo", "記録-表彰": "hyosho", "記録-予想": "seiseki" };
 
@@ -131,8 +131,8 @@ export function openScene(name: string): Scene | null {
     return { screen: "game", world, start: { left: 130, page: { view, horseId } } };
   }
   if (name === "準備") return { screen: "game", world: threeHorses() };
-  const boku = BOKUJO[name];
-  if (boku) return { screen: "game", world: bokujoWorld(boku, SILK), start: { left: 130, page: { view: "ranch", boku } } };
+  const boku = BOKUJO[name.replace("-いっぱい", "")];
+  if (boku) return { screen: "game", world: bokujoWorld(boku, SILK, name.endsWith("-いっぱい")), start: { left: 130, page: { view: "ranch", boku } } };
   if (name === "準備-馬なし") {
     const world = apply(newWorld(1), { type: "newGame", name: "みかど", silk: SILK });
     planWeek(world);

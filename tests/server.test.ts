@@ -20,7 +20,7 @@ async function pair(): Promise<{ heya: Heya; a: Tel; b: Tel }> {
   await heya.rest(5);
   return { heya, a, b };
 }
-/** 6月から。2人とも、厩舎に1頭いる */
+/** 6月から。アリスの厩舎は3頭でいっぱい、ボブは1頭 */
 let june: World | undefined;
 async function summer(): Promise<{ heya: Heya; a: Tel; b: Tel }> {
   if (!june) for (june = start(5); june.week < 24;) june = playWeek(june, "何もしない");
@@ -28,7 +28,7 @@ async function summer(): Promise<{ heya: Heya; a: Tel; b: Tel }> {
   const a = await heya.enter("アリス"), b = await heya.enter("ボブ");
   expect(await b.act(buy(cheap(b), "テストベータ"))).toBe("");
   await heya.rest(5);
-  expect([a.parts.stable!.length, b.parts.stable!.length]).toEqual([1, 1]);
+  expect([a.parts.stable!.length, b.parts.stable!.length]).toEqual([3, 1]);
   return { heya, a, b };
 }
 test("2人が同じ週を過ごし、同じ結果と同じ中継になる。眠って起きても続きから", async () => {

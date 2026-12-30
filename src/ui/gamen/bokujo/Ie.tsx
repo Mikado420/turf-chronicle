@@ -1,9 +1,8 @@
 // 牧場の入口：母ごとに、今年の種付け・当歳・1歳・2歳を横に並べた表
 import type { ReactNode } from "react";
 import { CONFIG } from "../../../config";
-import { coatOf, foalBook, kettoView, mareView, retiredView, waitingView } from "../../miru";
+import { coatOf, foalBook, kettoView, kyusha, mareView, retiredView, waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
-import { mareCount } from "../../../game/seisan";
 import { useStore } from "../../store";
 import { tanetsuke } from "./Haha";
 import { owner, type BP } from "./parts";
@@ -18,6 +17,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
   useStore();
   const damOf = (c: Colt) => me.colts?.find(a => a.horse.id === c.id)?.horse.damId, mine = new Set(mares.map(m => m.id));
   const plans = me.plans ?? [], rent = plans.filter(p => !mine.has(p.dam)), others = colts.filter(c => !mine.has(damOf(c) ?? ""));
+  const waku = kyusha(world);
   const young = (list: Colt[], none = "なし") => {
     if (!list.length) return <div className="k-ta nashi">{none}</div>;
     return (
@@ -26,7 +26,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
         return (
           <button type="button" key={c.id} className={hot ? "hot" : ""} onClick={() => go("waka", c.id)}>
             <Kao keiro={c.coatName} w={list.length > 1 ? 34 : 44} h={list.length > 1 ? 36 : 56} />
-            <div><b className={c.sex === "牡" ? "osu_" : "mesu"}>{c.name || `${c.age ? `${c.age}歳` : "当歳"}　${c.sex}`}</b>{list.length < 3 && <small>父 {c.sire}</small>}<small className={hot ? "hot" : ""}>{yotei(c, world.year, month)}</small></div>
+            <div><b className={c.sex === "牡" ? "osu_" : "mesu"}>{c.name || `${c.age ? `${c.age}歳` : "当歳"}　${c.sex}`}</b>{list.length < 3 && <small>父 {c.sire}</small>}<small className={hot ? "hot" : ""}>{waku.full && !c.name && canEnter(c, world.year, month) ? "厩舎の空き待ち" : yotei(c, world.year, month)}</small></div>
           </button>
         );
       })}</div>
@@ -48,9 +48,8 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
       </div>
     );
   };
-  const full = mareCount(me);
   return (
-    <Waku title="牧場" tabs={TABS} tab={0} onTab={i => (i === 1 ? go("kau") : i === 2 ? go("shitami") : i === 3 && go("shisetsu"))} onBack={onBack} left={left} medals={me.medals} narabi why={`繁殖牝馬 ${mares.length}頭／${full}頭まで`}
+    <Waku title="牧場" tabs={TABS} tab={0} onTab={i => (i === 1 ? go("kau") : i === 2 ? go("shitami") : i === 3 && go("shisetsu"))} onBack={onBack} left={left} medals={me.medals} narabi why={`厩舎 ${waku.now}／${waku.max}頭　繁殖牝馬 ${mares.length}／${CONFIG.stable.mares}頭`}
       foot={<><button type="button" onClick={() => go("ranch")}>牝馬を買う</button><button type="button" onClick={() => go("meihin")}>名牝を借りる</button><button type="button" disabled={!retiredView(world).length} onClick={() => go("intai")}>引退した愛馬</button></>}>
       <div className="k-kami">
         <div className="k-ie th">

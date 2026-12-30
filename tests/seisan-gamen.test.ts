@@ -5,6 +5,8 @@ import { AISHO, haigoView, makeFoal } from "../src/game/haigo";
 import { foalBook, stallions } from "../src/game/hanshoku";
 import { kettoView, koView } from "../src/game/kettohyo";
 import { katachiOf } from "../src/game/kettou";
+import { apply } from "../src/game/game";
+import { kyusha } from "../src/ui/miru";
 import { bokujoWorld } from "../src/ui/scenes-bokujo";
 
 const w = bokujoWorld("haigo", { pattern: 1, base: 1, accent: 0 }), me = w.owners[0]!, book = foalBook(w), studs = stallions(w, book), dam = me.mares[1]!;
@@ -42,4 +44,15 @@ test("ほかの馬主の若駒の血統は、聞いても断る", () => {
   const two = { ...w, owners: [...w.owners, { ...me, id: "o9", colts: [], mares: [] }] }, colt = me.colts!.at(-1)!.horse.id, who = (no: number) => ({ world: two, no, tapes: undefined as never });
   expect(ask(who(0), "ketto", [colt])).toMatchObject({ s: { name: "リマンド" } });
   expect(() => ask(who(1), "ketto", [colt])).toThrow();
+});
+
+test("厩舎がいっぱいなら入厩できない。1頭引退させると、空いて入厩できる", () => {
+  const f = bokujoWorld("waka", { pattern: 1, base: 1, accent: 0 }, true), o = f.owners[0]!, young = o.colts!.find(c => f.year - c.horse.birthYear === 2)!, before = o.mares.length;
+  expect(kyusha(f)).toEqual({ now: 3, max: 3, full: true, ato: 13863 });
+  expect(() => apply(f, { type: "name", id: young.horse.id, name: "テストウマ" })).toThrow("空き");
+  const mare = Object.values(f.horses).find(h => h.ownerId === o.id && !h.retired && h.sex === "female" && !f.races.some(r => r.entries.some(e => e.horseId === h.id)))!;
+  let g = apply(f, { type: "retire", horseId: mare.id, road: "mare" });
+  expect([kyusha(g).now, g.owners[0]!.mares.length]).toEqual([2, before + 1]);
+  g = apply(g, { type: "name", id: young.horse.id, name: "テストウマ" });
+  expect([kyusha(g).now, g.horses[young.horse.id]?.ownerId]).toEqual([3, o.id]);
 });

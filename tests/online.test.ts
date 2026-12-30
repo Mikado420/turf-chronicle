@@ -141,7 +141,7 @@ test("留守の馬は、年齢も状態も変わらない。戻ると「留守�
   };
   b.net.act(buy(offerOf(b), "テストベータ") as Parameters<Tsushin["act"]>[0]); // 1頭もいないと、締め切れない
   await b.wait();
-  const id = a.net.parts.stable![0]!.id;
+  const id = a.net.parts.stable![0]!.id, umas = a.net.parts.stable!.length;
   await a.cut();
   a.air = "off";
   await a.wait(S.stay + 5);
@@ -155,8 +155,8 @@ test("留守の馬は、年齢も状態も変わらない。戻ると「留守�
   a.air = "ok";
   await a.wait(CONFIG.tsushin.retryMax + 1);
   const rusu = a.net.parts.rusu!;
-  expect([rusu.weeks, rusu.horses.length]).toEqual([31, 1]);
-  const h = rusu.horses[0]!;
+  expect([rusu.weeks, rusu.horses.length]).toEqual([31, umas]);
+  const h = rusu.horses.find(x => x.id === id)!;
   expect([h.id, h.auto, h.age - h.now]).toEqual([id, true, 1]); // 年をまたいだので、いま戻すと1つ年をとる
   expect(h.wait).toBeGreaterThan(0);
   a.net.seen();
@@ -165,7 +165,7 @@ test("留守の馬は、年齢も状態も変わらない。戻ると「留守�
   await reach(heya, "prep");
   a.net.act({ type: "resume", horseId: id }); // 戻す時期は、本人が選ぶ
   await a.wait();
-  expect([heya.world.horses[id]!.paused, a.net.parts.stable![0]!.age, a.says]).toEqual([undefined, h.age, []]);
+  expect([heya.world.horses[id]!.paused, a.net.parts.stable!.find(x => x.id === id)!.age, a.says]).toEqual([undefined, h.age, []]);
   expect(heya.errors).toEqual([]);
 }, 300000);
 

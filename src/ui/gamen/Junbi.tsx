@@ -38,7 +38,7 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
   const owned = Object.values(world.horses).some(h => h.ownerId === world.owners[0]?.id && !h.retired);
   const open = (p: Page | null) => setStart(p ? { page: p } : null);
   if (tomo) return <Kirikae id="tomo"><Tomodachi world={world} onBack={() => setTomo(false)} /></Kirikae>;
-  if (start?.page &&(start.page.view === "ranch" || !owned)) return <Bokujo world={world} left={left} page={start.page.boku} onBack={() => setStart(null)} aiba={horseId => open({ view: "home", horseId })} />;
+  if (start?.page &&(start.page.view === "ranch" || !owned)) return <Bokujo world={world} left={left} page={start.page.boku} onBack={() => setStart(null)} aiba={(horseId, view) => open({ view: view ?? "home", horseId })} />;
   if (start?.page) return <Kirikae id="aiba"><Aiba world={world} page={start.page} left={left} onPage={open} onBack={() => setStart(null)} /></Kirikae>;
   return (
     <Kirikae id={start ? (start.kiroku ? "kiroku" : start.news ? "news" : "yoso") : "home"}>

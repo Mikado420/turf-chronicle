@@ -1,5 +1,5 @@
 // 愛馬。左に馬と能力と顔、右に5行。5行の先は右だけ切り替える（日程と異名は全面）
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Policy } from "../../core/types";
 import { isFirstWeek } from "../../game/game";
 import { ownerAt } from "../../game/owner";
@@ -9,12 +9,12 @@ import { Fuda, Gamen, Ita, Kirikae, Wa, faceOf } from "../bu";
 import { dispatch } from "../store";
 import { Red, Sub, dayLabel, surfaceName } from "./aiba-bu";
 import { Jiso, Nittei } from "./AibaJiso";
-import { Imyo, Kyuyo, Seiseki } from "./AibaKiroku";
+import { Imyo, Intai, Kyuyo, Seiseki } from "./AibaKiroku";
 import { Kishu, Sagasu } from "./AibaKishu";
 import { Bagu, Shiji, Skill } from "./AibaSoubi";
 import type { BokuView } from "./bokujo/parts";
 
-export type View = "home" | "next" | "nittei" | "kishu" | "sagasu" | "shiji" | "bagu" | "skill" | "imyo" | "seiseki" | "kyuyo" | "ranch";
+export type View = "home" | "next" | "nittei" | "kishu" | "sagasu" | "shiji" | "bagu" | "skill" | "imyo" | "seiseki" | "kyuyo" | "intai" | "ranch";
 export interface Page { view: View; horseId?: string; boku?: BokuView }
 /** まだ伝えていない返事 */
 export interface Draft { horseId: string; next?: string; policy?: Policy; told?: boolean }
@@ -38,6 +38,8 @@ export function Aiba({ world, page, left, onPage, onBack }: { world: World; page
   const horse = horses.find(h => h.id === page.horseId) ?? horses.find(h => needsAnswer(world, h.id)) ?? horses[0]!;
   const [kept, setKept] = useState<Draft>({ horseId: horse.id });
   const draft = kept.horseId === horse.id ? kept : { horseId: horse.id };
+  const gone = page.view === "intai" && !!page.horseId && horse.id !== page.horseId; // 引退が決まって、厩舎からいなくなった
+  useEffect(() => { if (gone) onPage({ view: "ranch" }); }, [gone]);
   const go = (view: View) => onPage({ view, horseId: horse.id });
   const ctx: Ctx = { world, horse, draft, go, keep: d => setKept({ ...draft, told: false, ...d }) };
   const top = { title: horse.name, sub: `${horse.sex}${horse.age}　${horse.starts}戦${horse.wins}勝`, titleW: 336, medals: me.medals, left };
@@ -62,8 +64,9 @@ export function Aiba({ world, page, left, onPage, onBack }: { world: World; page
         );
       })}
       {page.view === "home" && <>
-        <Sub x={470} w={66} onClick={() => go("seiseki")}><span className="f13 t">成績</span></Sub>
-        <Sub x={544} w={66} onClick={() => go("kyuyo")}><span className="f13 t">休養</span></Sub>
+        <Sub x={456} w={50} onClick={() => go("seiseki")}><span className="f13 t">成績</span></Sub>
+        <Sub x={510} w={50} onClick={() => go("kyuyo")}><span className="f13 t">休養</span></Sub>
+        <Sub x={564} w={50} onClick={() => go("intai")}><span className="f13 t">引退</span></Sub>
       </>}
       <Kirikae id={`${page.view}-${horse.id}`}>
         {page.view === "next" ? <Jiso {...ctx} />
@@ -74,7 +77,8 @@ export function Aiba({ world, page, left, onPage, onBack }: { world: World; page
                   : page.view === "skill" ? <Skill {...ctx} />
                     : page.view === "seiseki" ? <Seiseki {...ctx} />
                       : page.view === "kyuyo" ? <Kyuyo {...ctx} />
-                        : <Five {...ctx} />}
+                        : page.view === "intai" && !gone ? <Intai {...ctx} />
+                          : <Five {...ctx} />}
       </Kirikae>
     </Gamen>
   );
