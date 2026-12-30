@@ -6,7 +6,7 @@ import { prepSec } from "../miru";
 import { useNokori } from "../otoban";
 import { dispatch, online, useStore } from "../store";
 import { Aiba, matomari, type Page } from "./Aiba";
-import { shuOf, type Drafts } from "./aiba-kumi";
+import { shuOf, useJido, type Drafts } from "./aiba-kumi";
 import { Bokujo } from "./bokujo/Bokujo";
 import { Home, type Yukisaki } from "./Home";
 import { News } from "./News";
@@ -17,6 +17,7 @@ import { Kiroku } from "./Kiroku";
 export function Junbi({ world, start: first }: { world: World; start?: ForecastStart }) {
   const { net } = useStore(), [secs, setLeft] = useState(() => first?.left ?? prepSec(world)), [own] = useState(() => Date.now() + secs * 1000);
   const drafts = useState<Drafts>(() => ({ shu: shuOf(world), d: {} })); // 愛馬への、まだ伝えていない返事
+  const imaTsutaeru = useJido(world, drafts);
   const [tomo, setTomo] = useState(!!first?.tomo);
   const [start, setStart] = useState<ForecastStart | null>(first && !first.tomo ? first : null), deadline = net ? net.until : own; // つないでいるときの時間は、サーバーが決める
   const left = deadline === undefined ? Infinity : secs; // 期限なし（つないでいて1人だけ）は Infinity で、「残り」を出さない
@@ -26,11 +27,11 @@ export function Junbi({ world, start: first }: { world: World; start?: ForecastS
     return () => clearInterval(id);
   }, [deadline]);
   // 時間が来たら締め切る。ほかの画面にいる間は、戻ってから
-  useEffect(() => { if (!net && left === 0 && !start && world.owners[0]) dispatch({ type: "close" }); }, [left, start]);
+  useEffect(() => { if (!net && left === 0 && !start && world.owners[0]) { imaTsutaeru(); dispatch({ type: "close" }); } }, [left, start]);
   useNokori(left, !!net?.done || !!net?.kansen);
   const heads = Object.values(world.horses).filter(h => h.ownerId === world.owners[0]?.id && !h.retired).length, owned = heads > 0;
   const go = (to: Yukisaki, horseId?: string) => {
-    if (to === "junbi") { if (net?.done) online()?.ready(false); else dispatch({ type: "close" }); }
+    if (to === "junbi") { imaTsutaeru(); if (net?.done) online()?.ready(false); else dispatch({ type: "close" }); }
     else if (to === "yoso") setStart({});
     else if (to === "aiba") setStart({ page: horseId ? { view: heads > 1 ? "home" : "uma", horseId } : { view: "ranch" } });
     else if (to === "boku") setStart({ page: { view: "ranch" } });

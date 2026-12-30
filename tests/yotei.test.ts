@@ -11,7 +11,7 @@ import { absWeek } from "../src/game/seed";
 import { needsAnswer } from "../src/game/stable";
 import type { World } from "../src/game/types";
 import { stableView } from "../src/game/view";
-import { isCondition, omakase, rosenView, susumeYotei, yoteiView } from "../src/game/yotei";
+import { isCondition, morenaoshi, omakase, rosenView, susumeYotei, yoteiView } from "../src/game/yotei";
 import { openScene } from "../src/ui/scenes";
 
 const start = (): { w: World; id: string } => {
@@ -66,9 +66,23 @@ describe("予定", () => {
   it("休養を入れても、明けたあとのレースは残る", () => {
     const { w, id } = start(), [a, b] = some(w, id, 5, 8, 2), x = apply(w, { type: "answer", horseId: id, next: a!.id, yotei: [{ id: b!.id }] });
     expect(apply(x, { type: "rest", horseId: id, weeks: 3 }).horses[id]).toMatchObject({ nextRace: a!.id, yotei: [{ id: b!.id }] });
-    expect(apply(x, { type: "rest", horseId: id, weeks: a!.ahead + 1 }).horses[id]!.nextRace).toBeUndefined();
+    const y = apply(x, { type: "rest", horseId: id, weeks: a!.ahead + 1 }); // 次走が休みと重なったら、残りの予定が次走になり、外れた分を知らせる
+    expect(y.horses[id]!.nextRace).toBe(b!.id); expect(yoteiView(y, id).rows.map(r => r.race.id)).toEqual([b!.id]);
+    expect(stableView(y).find(v => v.id === id)!.kuzure).toEqual([{ name: raceById(a!.id)!.name, why: "休養と重なりました" }]);
+    expect(nextWeek(y).horses[id]!.kuzure?.some(k => k.why === "kyuyo") ?? false).toBe(false);
     const p = apply(x, { type: "pause", horseId: id }).horses[id]!;
     expect([p.nextRace, p.yotei]).toEqual([undefined, undefined]);
+  });
+  it("走り終えてから次の週までも、残りの予定は見えている", () => {
+    const { w, id } = start(), [a, b, c] = some(w, id, 3, 6, 3), x = structuredClone(apply(w, { type: "answer", horseId: id, next: a!.id, yotei: [{ id: b!.id }, { id: c!.id }] }));
+    delete x.horses[id]!.nextRace;
+    expect(yoteiView(x, id).rows.map(r => r.race.id)).toEqual([b!.id, c!.id]);
+  });
+  it("出走枠に入れなかった重賞は、黙って消さずに知らせて、次の予定へ移る", () => {
+    const { w, id } = start(), [a, b] = some(w, id, 1, 6, 2), x = structuredClone(apply(w, { type: "answer", horseId: id, next: a!.id, yotei: [{ id: b!.id }] })), h = x.horses[id]!;
+    x.races = [{ ...x.races[0]!, race: raceById(a!.id)!, entries: [] }];
+    morenaoshi(x, h);
+    expect(h.nextRace).toBe(b!.id); expect(h.kuzure).toEqual([{ id: a!.id, why: "waku" }]);
   });
   it("路線の名前は、全部日程表にある", () => {
     const names = new Set(RACES.map(r => r.name));

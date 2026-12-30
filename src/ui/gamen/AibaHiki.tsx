@@ -1,8 +1,8 @@
 // 愛馬の引き出し：騎手、指示、馬具、スキル、休養、引退、異名
+import { canOrder } from "./aiba-kumi";
 import { useState } from "react";
 import { CONFIG } from "../../config";
 import type { Gear, Policy, Road } from "../../core/types";
-import { isFirstWeek } from "../../game/game";
 import { monthAt } from "../../game/koyomi";
 import { ownerAt } from "../../game/owner";
 import { SKILLS } from "../../game/skill";
@@ -46,8 +46,6 @@ export function Sagasu({ world, horse, jiso, go, onClose }: P) {
 }
 
 export const POLICIES: [Policy, string, string][] = [["auto", "おまかせ", "厩舎が決める"], ["speed", "スピード重視", "スピード、瞬発力"], ["stamina", "スタミナ重視", "スタミナ、根性、パワー"], ["slow", "じっくり", "疲れをためない"], ["aim", "次走に仕上げる", "次のレースで調子が上がる"]];
-/** 指示を変えられるのは月の1週目と、まだ走っていない馬 */
-export const canOrder = (world: World, h: HorseView): boolean => isFirstWeek(world) || !h.records.length;
 
 export function Shiji({ world, horse, policy, onPolicy, onClose }: P) {
   const [picked, setPicked] = useState<Policy>(policy ?? horse.policy ?? "auto"), order = canOrder(world, horse);

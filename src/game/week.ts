@@ -27,7 +27,7 @@ import { ageNow, giveRoad } from "./sewa";
 import { winSkills } from "./skill";
 import { learnTokusei } from "./tokusei";
 import type { WeekRace, World } from "./types";
-import { susumeYotei } from "./yotei";
+import { morenaoshi, susumeYotei } from "./yotei";
 
 export const players = (world: World): Horse[] => world.owners.flatMap(o => mine(world, o));
 
@@ -66,6 +66,7 @@ export function startWeek(world: World, allowance = true): void {
   world.notices = world.pending ?? []; world.pending = [];
   for (const h of players(world)) susumeYotei(world, h);
   planWeek(world);
+  for (const h of players(world)) morenaoshi(world, h);
   const own = new Set(players(world).map(h => h.id));
   for (const w of world.races) w.watch = w.race.grade === "G1" || w.race.grade === "Jpn1" ? "full" : w.race.trial || w.entries.some(e => own.has(e.horseId)) ? "digest" : "skip";
 }

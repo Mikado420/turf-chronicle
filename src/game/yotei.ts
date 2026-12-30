@@ -37,9 +37,19 @@ function yasumi(h: Horse, abs: number, weeks: number): void {
   h.restUntil = Math.max(h.restUntil, abs + weeks);
 }
 
+/** 今週の出走馬が決まったあと。枠に入れなかった馬の次走を外して知らせ、次の予定へ移す */
+export function morenaoshi(world: World, h: Horse): void {
+  const id = h.nextRace;
+  if (!id || h.retired || h.paused || isCondition(id) || entered(world, h) || !world.races.some(w => w.race.id === id)) return;
+  delete h.nextRace;
+  (h.kuzure ??= []).push({ id, why: "waku" });
+  susumeYotei(world, h);
+}
+
 /** 週の始まりに、予定を1つ進める */
 export function susumeYotei(world: World, h: Horse): void {
   const abs = absWeek(world);
+  if (h.kuzure) { h.kuzure = h.kuzure.filter(k => k.why !== "kyuyo"); if (!h.kuzure.length) delete h.kuzure; } // 馬主が休ませて外れた分は、その週だけ見せる
   if (h.retired || h.paused || (!h.nextRace && !h.yotei?.length)) return;
   const dame = (id: string, at: number): "kega" | "joken" | null => {
     const race = raceById(id);
@@ -102,6 +112,7 @@ export interface Shitagaki { next?: string | null; rest?: number; list?: Kumi[];
 
 /** 予定の並び。通しの週を付けて返す（出られない物、1年を超える物は落とす） */
 function narabe(world: World, h: Horse, d: Shitagaki): { id: string; at: number; rest: number }[] {
+  if (!h.nextRace && h.yotei?.length && d.next === undefined) h = { ...h, nextRace: h.yotei[0]!.id, yotei: h.yotei.slice(1) }; // 走り終えてから次の週までと、休ませた直後
   const abs = absWeek(world), id = d.next === undefined ? h.nextRace : d.next ?? undefined, first = nextAbs(world, h, id);
   if (!id || first === null) return [];
   const resting = h.resting && !h.hurt ? Math.max(0, h.restUntil - abs) : 0;
@@ -150,8 +161,9 @@ export interface YoteiKun { id: string; name: string; grade: string; course: str
 export function yoteiKun(world: World, h: Horse): YoteiKun[] {
   return narabe(world, h, {}).map(p => { const r = raceById(p.id)!; return { id: r.id, name: r.name, grade: r.grade, course: r.course, surface: r.surface, distance: r.distance, week: weekOf(p.at), ahead: p.at - absWeek(world), rest: p.rest, mato: h.mato === p.id }; });
 }
+const WHY = { kega: "休みが明けていません", joken: "出る条件に合わなくなりました", waku: "登録が多く、出走枠に入れませんでした（優先出走権と獲得賞金の順）", kyuyo: "休養と重なりました" } as const;
 /** 出られなくなったレースの知らせ */
-export const kuzureView = (h: Horse): { name: string; why: string }[] => (h.kuzure ?? []).flatMap(k => { const r = raceById(k.id); return r ? [{ name: r.name, why: k.why === "kega" ? "休みが明けていません" : "出る条件に合わなくなりました" }] : []; });
+export const kuzureView = (h: Horse): { name: string; why: string }[] => (h.kuzure ?? []).flatMap(k => { const r = raceById(k.id); return r ? [{ name: r.name, why: WHY[k.why] }] : []; });
 
 // ---- 路線と、おまかせ
 /** 間に入れる休養。疲れが残りそうなら、残らなくなるいちばん短い週にする */

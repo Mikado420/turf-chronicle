@@ -60,9 +60,12 @@ export function rest(world: World, h: Horse, weeks: number): void {
   withdraw(world, h);
   const at = nextAbs(world, h), until = Math.max(h.restUntil, abs + weeks);
   delete h.leg;
-  if (at === null || isCondition(h.nextRace!) || at < until) delete h.nextRace; // 休みが明けてから走るレースは、予定のまま
+  const kesareta = (h.yotei ?? []).filter(y => y.abs < until).map(y => y.id), next = h.nextRace;
+  if (at === null || isCondition(next!) || at < until) { delete h.nextRace; if (next && !isCondition(next)) kesareta.unshift(next); } // 休みが明けてから走るレースは、予定のまま
   if (h.yotei) h.yotei = h.yotei.filter(y => y.abs >= until);
-  delete h.kuzure;
+  if (!h.nextRace && h.yotei?.length) h.nextRace = h.yotei.shift()!.id;
+  if (!h.yotei?.length) delete h.yotei;
+  if (kesareta.length) h.kuzure = kesareta.map(id => ({ id, why: "kyuyo" as const })); else delete h.kuzure;
   h.resting = true;
   h.restUntil = Math.max(h.restUntil, abs + weeks);
   if (!world.answered.includes(h.id)) world.answered.push(h.id);

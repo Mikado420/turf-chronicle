@@ -1,11 +1,13 @@
 // 愛馬の、まだ伝えていない返事（次走・予定・指示）と、予定の組みかえ
-import { useRef } from "react";
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type { Policy } from "../../core/types";
 import type { HorseView, World } from "../../game/types";
-import { nextRows, yoteiView, type Kumi, type Shitagaki, type YoteiRow, type YoteiView } from "../miru";
+import { isFirstWeek } from "../../game/game";
+import { nextRows, stableView, yoteiView, type Kumi, type Shitagaki, type YoteiRow, type YoteiView } from "../miru";
+import { dispatch } from "../store";
 
-/** まだ伝えていない返事。y=予定（触っていなければ無い）、told=伝え終わった */
-export interface Draft { y?: Shitagaki; policy?: Policy; told?: boolean }
+/** まだ伝えていない返事。y=予定（触っていなければ無い）、mae=この週、組みかえる前の予定（元に戻す用）、told=伝え終わった（y は、伝えた物が届くまで見せておく） */
+export interface Draft { y?: Shitagaki; mae?: Shitagaki; policy?: Policy; told?: boolean }
 
 /** 触っていないときの形。次走が無い馬は、厩舎のすすめの1つめを仮に置く */
 const moto = (world: World, h: HorseView, d: Draft): Shitagaki => {
@@ -18,6 +20,7 @@ const moto = (world: World, h: HorseView, d: Draft): Shitagaki => {
 export interface Yotei { rows: YoteiRow[]; konshu: boolean; /** 届くのを待っている（つないでいるとき） */ machi: boolean; /** 次走が、まだ決めていない厩舎のすすめ */ susume: boolean }
 export function useYotei(world: World, h: HorseView, d: Draft): Yotei {
   const last = useRef<{ id: string; v: YoteiView } | null>(null), v = yoteiView(world, h.id, moto(world, h, d));
+  if (d.told && d.y) yoteiView(world, h.id); // 伝えた予定を、先に聞いておく
   if (v) last.current = { id: h.id, v };
   const now = v ?? (last.current?.id === h.id ? last.current.v : undefined);
   return { rows: now?.rows ?? [], konshu: now?.konshu ?? false, machi: !v, susume: !d.y && !h.yotei?.length };
@@ -46,3 +49,25 @@ export const hashireru = (world: World, h: HorseView): boolean => !!h.yotei?.len
 /** まだ伝えていない返事。画面を行き来しても、その週の間は残す */
 export interface Drafts { shu: string; d: Record<string, Draft> }
 export const shuOf = (w: World): string => `${w.year}-${w.week}`;
+
+/** 指示を変えられるか（月の最初の週か、まだ走っていない馬） */
+export const canOrder = (world: World, h: HorseView): boolean => isFirstWeek(world) || !h.records.length;
+type Set = Dispatch<SetStateAction<Drafts>>;
+export const mada = (d?: Draft): boolean => !!d && !d.told && (!!d.y || !!d.policy);
+/** 次走と予定を伝える。触っていない馬は、いまの予定か厩舎のすすめのまま */
+export function tsutaeru(world: World, h: HorseView, d: Draft, set: Set): void {
+  const shu = shuOf(world), policy = canOrder(world, h) ? d.policy ?? h.policy ?? "auto" : undefined, s = d.y;
+  const next = s?.next !== undefined ? s.next : h.yotei?.[0]?.id ?? nextRows(world, h.id)[0]?.race.id ?? null;
+  dispatch({ type: "answer", horseId: h.id, next, ...(policy && { policy }), ...(s && { yotei: next ? s.list ?? [] : [], mato: s.mato ?? null, ...(next && s.rest && { rest: s.rest }) }) });
+  const mine: Draft = { ...(s && { y: s }), ...(d.mae && { mae: d.mae }), told: true };
+  set(m => ({ shu, d: { ...(m.shu === shu ? m.d : {}), [h.id]: mine } }));
+  if (s) setTimeout(() => set(m => (m.shu === shu && m.d[h.id] === mine ? { shu, d: { ...m.d, [h.id]: { ...(d.mae && { mae: d.mae }), told: true } } } : m)), 2500);
+}
+/** 組みかえた予定は、手が止まったら自動で伝える（伝え忘れたまま週が進んで消えないように）。返す関数は、いますぐ全部伝える */
+export function useJido(world: World, [k, set]: [Drafts, Set]): () => void {
+  const d = k.shu === shuOf(world) ? k.d : {}, now = () => { if (world.phase === "prep") for (const h of stableView(world)) if (mada(d[h.id]) && (d[h.id]!.y || h.yotei?.length)) tsutaeru(world, h, d[h.id]!, set); }, ref = useRef(now);
+  ref.current = now;
+  useEffect(() => { const id = setTimeout(() => ref.current(), 900); return () => clearTimeout(id); }, [k]);
+  useEffect(() => { const f = () => { if (document.hidden) ref.current(); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
+  return () => ref.current();
+}
