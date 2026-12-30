@@ -38,4 +38,6 @@ export function markBets(marks: Record<number, Mark>, total: number, out: number
   const amount = Math.max(CONFIG.medal.minBet, Math.floor(total / (others.length + 1) / 10) * 10);
   return [{ type: "win", horses: [top], amount }, ...others.map((i): Bet => ({ type: "quinella", horses: [top, i].sort((a, b) => a - b), amount }))];
 }
+/** 金額を±100・±1,000動かす。100の倍数にそろえ、いちばん下は minBet（10枚。そこから+100で100枚に戻る） */
+export const ugokasu = (amount: number, d: number): number => Math.max(CONFIG.medal.minBet, (d > 0 ? Math.floor : Math.ceil)((amount + d) / 100) * 100);
 export const sum = (bets: Bet[]): number => bets.reduce((a, b) => a + b.amount, 0);

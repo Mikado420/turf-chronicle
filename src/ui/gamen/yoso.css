@@ -175,8 +175,8 @@
   .y-amt button { height: 36px; text-align: center; font: 600 20px/1 BC, MP; background: var(--y-gin); border: 1px solid #7b858f; }
   .y-amt button.ji { font-size: 14px; }
   .y-amt button.on { background: linear-gradient(#3aa866, #1a7d42 47%, #0e5a2c 53%, #177239); border-color: #0e5a2c; color: #fff; }
-  .y-free { flex: none; display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
-  .y-free button { width: 62px; height: 34px; text-align: center; font: 600 17px/1 BC, MP; border: 1px solid #7b858f; background: var(--y-gin); }
+  .y-free { flex: none; display: grid; grid-template-columns: minmax(56px, .9fr) minmax(48px, .8fr) minmax(78px, 1.2fr) minmax(48px, .8fr) minmax(56px, .9fr); gap: 4px; align-items: center; text-align: center; margin-top: 5px; }
+  .y-free button { height: 34px; text-align: center; font: 600 17px/1 BC, MP; border: 1px solid #7b858f; background: var(--y-gin); }
   .y-free b { font: 600 24px/1 BC, MP; }
   .y-bets { margin-top: 6px; }
   .y-bets > div { display: flex; align-items: center; gap: 6px; min-height: 36px; border-bottom: 1px solid #c3cad1; }

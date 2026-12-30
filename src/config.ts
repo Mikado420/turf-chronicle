@@ -10,7 +10,7 @@ export const CONFIG = {
   legendAccidents: false,
   classLevel: { maiden: 52, c1: 57, c2: 61, c3: 64, G3: 68, Jpn3: 68, G2: 70, Jpn2: 70, G1: 73, Jpn1: 73 } as Record<string, number>, // 出走馬の総合力の平均
   statSd: 3,
-  letters: [[78, "A"], [73, "B"], [68, "C"], [62, "D"], [56, "E"], [50, "F"], [-99, "G"]] as [number, string][],
+  letters: [[78, "S"], [73, "A"], [68, "B"], [62, "C"], [56, "D"], [50, "E"], [-99, "F"]] as [number, string][],
   ratingSteps: [[6, 1], [3, 2], [0, 3]] as [number, number][], // [出走数以上, 評価の幅（段階）]
   growth: { types: { // share=割合、peak=強くなりきる年齢、plain・long=[強い時期の年数, そのあと1年で落ちる点]（long は成長力あり）
       早熟: { share: 0.1, peak: 3.3, plain: [0.3, 3], long: [1.3, 1.7] }, 早め: { share: 0.2, peak: 3.8, plain: [0.6, 2.4], long: [1.8, 1.4] }, 普通: { share: 0.45, peak: 4.3, plain: [0.9, 2], long: [2.2, 1.2] },

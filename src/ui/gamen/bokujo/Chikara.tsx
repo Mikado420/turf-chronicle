@@ -10,6 +10,8 @@ const E: Record<string, [string, string, string]> = {
   根性: ["M12.6 1.4C13 5.6 19.4 8.3 19.4 14.4 19.4 19 16.2 22.5 12 22.5 7.8 22.5 4.6 19.1 4.6 14.8 4.6 11.7 6.2 9.6 7.8 7.9 8 9.9 8.8 11.2 10 11.9 9.6 8 10.4 4.2 12.6 1.4Z", "#e8501c", "#7c1f05"], // 炎
   パワー: ["M1.8 8.6H4.6V5.2H9V10.2H15V5.2H19.4V8.6H22.2V15.4H19.4V18.8H15V13.8H9V18.8H4.6V15.4H1.8Z", "#8a4bc0", "#3f1a63"], // ダンベル
 };
+/** 力の色と縁の色（ゲージもこの色にそろえる） */
+export const chikaraIro = (x: string): [string, string] => [E[x]![1], E[x]![2]];
 export function Chikara({ x, s = 22 }: { x: string; s?: number }) {
   const e = E[x], [d, c, f] = e ?? [OKORI, "#c4141f", "#5c0309"];
   return (

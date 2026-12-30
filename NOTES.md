@@ -557,3 +557,4 @@
 - 画面：`Aiba.tsx`（つなぎ）、`AibaIchiran.tsx`（一覧・予定表）、`AibaUma.tsx`（1頭）、`AibaYotei.tsx`（1走・足す・路線）、`AibaHiki.tsx`（騎手・指示・馬具・スキル・休養・引退・異名の引き出し）、`aiba-wa.tsx`（共通の形）、`aiba-kumi.ts`（組みかえ）、`kyusha.css`。クラス名は `ai-` と `q` で始める（短い名前は、ほかの画面の決まりと重なる）。
 - 伝える前の組みかえは、その週の間、画面を行き来しても残る（`Junbi.tsx` の `drafts`）。一覧に「まだ伝えていません」と出る。
 - 馬の絵 `public/gamen/ai1〜8.jpg`（毛色ごと）：中継の部品 `basho.js` の `shot` で、厩舎の前の馬ありと馬なしを1枚ずつ描き（`where: "kyu"`、`x .15 z 1.6 yaw -.42 ph .62 age 60`、カメラ `[.3, 1.25, 9]` → `[.3, 1, 1.6]`、幅7.6m）、`tools/uma/obi.py` で背景だけぼかした。顔の白い模様と馬具は、絵には出ない。
+- 能力の段の文字は `Dan.tsx`、項目の色は `bokujo/Chikara.tsx` の `chikaraIro`。段の区切りは `CONFIG.letters`。馬券の金額の動かし方は `src/ui/bets.ts` の `ugokasu`。

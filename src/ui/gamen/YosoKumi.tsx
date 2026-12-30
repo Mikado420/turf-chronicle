@@ -76,7 +76,7 @@ export function YosoKumi({ raceId, entries, table, marks, bets, medals, limit, a
               {!list.length && <p>左の欄を押して選びます</p>}
             </div>
             <Amounts amount={amount} onAmount={onAmount} />
-            <p className={`y-total${over ? " over" : ""}`}>1点 <b>{amount}</b>枚　全部で <strong>{total.toLocaleString()}</strong>枚{over && `（上限${limit.toLocaleString()}）`}</p>
+            <p className={`y-total${over ? " over" : ""}`}>1点 <b>{amount.toLocaleString()}</b>枚　全部で <strong>{total.toLocaleString()}</strong>枚{over && `（上限${limit.toLocaleString()}）`}</p>
           </div>
           <div className="y-foot"><Ireru disabled={!list.length || over} press={() => onAdd(next)} /></div>
         </div>

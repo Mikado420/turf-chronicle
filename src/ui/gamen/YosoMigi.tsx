@@ -4,7 +4,7 @@ import { CONFIG } from "../../config";
 import type { Bet, Note, RunRecord } from "../../core/types";
 import type { Mark } from "../../game/types";
 import type { EntryView } from "../../game/view";
-import { BET_LABEL, comboText, markBets, sum } from "../bets";
+import { BET_LABEL, comboText, markBets, sum, ugokasu } from "../bets";
 import { faceOf } from "../bu/keiro";
 import { surfaceLabel } from "../format";
 import { placeText, runsOf } from "../HorseTable";
@@ -63,9 +63,9 @@ export const Amounts = ({ amount, onAmount }: { amount: number; onAmount: (a: nu
       </div>
       {free && (
         <div className="y-free">
-          {[-100, -10].map(d => <button type="button" key={d} disabled={amount <= CONFIG.medal.minBet} onClick={() => onAmount(Math.max(CONFIG.medal.minBet, amount + d))}>{d}</button>)}
-          <b>{amount}</b>
-          {[10, 100].map(d => <button type="button" key={d} onClick={() => onAmount(amount + d)}>+{d}</button>)}
+          {[-1000, -100].map(d => <button type="button" key={d} disabled={amount <= CONFIG.medal.minBet} onClick={() => onAmount(ugokasu(amount, d))}>－{(-d).toLocaleString()}</button>)}
+          <b>{amount.toLocaleString()}</b>
+          {[100, 1000].map(d => <button type="button" key={d} onClick={() => onAmount(ugokasu(amount, d))}>＋{d.toLocaleString()}</button>)}
         </div>
       )}
     </>
@@ -86,15 +86,15 @@ export function Kaime({ entries, marks, bets, medals, limit, amount, onAmount, o
       <div className="y-side">
         <div className="y-kh"><em>買い目</em><span>手持ち <b>{medals.toLocaleString()}</b>　上限 <b>{limit.toLocaleString()}</b></span></div>
         <Amounts amount={amount} onAmount={onAmount} />
-        <button type="button" className="y-tile" disabled={!next.length || over} onClick={() => onBets(next)}>印どおりに買う{next.length > 0 && !over && `（${next.length}点・${sum(next).toLocaleString()}枚）`}</button>
+        <button type="button" className="y-tile" disabled={!next.length || over} onClick={() => onBets(next)}>{over ? `上限 ${limit.toLocaleString()}枚を超えます` : `印どおりに買う${next.length ? `（${next.length}点・${sum(next).toLocaleString()}枚）` : ""}`}</button>
         <div className="y-bets">
           {bets.map(b => (
             <div key={b.type + b.horses.join()}>
-              <span>{BET_LABEL[b.type]}</span><Kumi bet={b} size={entries.length} /><em><b>{b.amount}</b>枚</em>
+              <span>{BET_LABEL[b.type]}</span><Kumi bet={b} size={entries.length} /><em><b>{b.amount.toLocaleString()}</b>枚</em>
               <button type="button" aria-label="取り消す" onClick={() => onBets(bets.filter(x => x !== b))}>×</button>
             </div>
           ))}
-          {!bets.length && <p>{next.length ? (over ? `上限 ${limit.toLocaleString()}枚を超えます` : "まだ買っていません") : "◎を付けると印どおりに買えます"}</p>}
+          {!bets.length && <p>{next.length ? "まだ買っていません" : "◎を付けると印どおりに買えます"}</p>}
         </div>
       </div>
       <div className="y-foot"><button type="button" className="gin" disabled={limit < CONFIG.medal.minBet} onClick={onKumi}>組み合わせを選ぶ</button><button type="button" className="aka" onClick={onDone}><b>{sum(bets).toLocaleString()}</b>枚で決める</button></div>
@@ -105,7 +105,7 @@ export function Kaime({ entries, marks, bets, medals, limit, amount, onAmount, o
 export function Torikeshi({ entries, bets, returned, onClose }: { entries: EntryView[]; bets: Bet[]; returned: Bet[]; onClose: () => void }) {
   const row = (b: Bet, back: boolean) => (
     <div key={b.type + b.horses.join()} className={back ? "back" : ""}>
-      <span>{BET_LABEL[b.type]}</span><s>{comboText(b.type, b.horses)}</s><em>{b.amount}枚{back && "返還"}</em>
+      <span>{BET_LABEL[b.type]}</span><s>{comboText(b.type, b.horses)}</s><em>{b.amount.toLocaleString()}枚{back && "返還"}</em>
     </div>
   );
   return (

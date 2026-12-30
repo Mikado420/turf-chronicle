@@ -5,7 +5,7 @@ import { needsAnswer } from "../src/game/stable";
 import { horseView, marketView, recommend, stableView, weekView } from "../src/game/view";
 import type { World } from "../src/game/types";
 import { mine, monthAt } from "../src/game/week";
-import { markMenu } from "../src/ui/bets";
+import { markMenu, ugokasu } from "../src/ui/bets";
 import { POLICIES, playWeek, start } from "../tools/player";
 
 const base = start(7);
@@ -71,4 +71,7 @@ describe("週の進行", () => {
     expect(stableView(world).length).toBeGreaterThan(0);
     expect(JSON.stringify(views)).not.toMatch(/"(peak|traits|wave|fatigue|growth|trained|drill|hurt|tendon|boost|tune|health|healthYoung|kodashi)"/);
   });
+});
+it("金額の±100・±1,000は、100の倍数にそろい、下は10枚で止まる", () => {
+  expect([ugokasu(300, -100), ugokasu(300, 1000), ugokasu(100, -100), ugokasu(10, 100), ugokasu(10, 1000), ugokasu(500, -1000), ugokasu(1500, -1000)]).toEqual([200, 1300, 10, 100, 1000, 10, 500]);
 });

@@ -11,7 +11,8 @@ import { ASHI, BAR, Bun, Erabu, Hi, Kaku, Kyori, Mato, Shirushi, courseText, kyo
 import type { Yotei } from "./aiba-kumi";
 import { youI } from "./AibaIchiran";
 import type { View } from "./Aiba";
-import { Chikara } from "./bokujo/Chikara";
+import { Chikara, chikaraIro } from "./bokujo/Chikara";
+import { Dan } from "./Dan";
 import { mitateFuda } from "./mitate";
 import { Ashi } from "./YosoHyou";
 import { YosoKekka } from "./YosoKekka";
@@ -110,23 +111,23 @@ function TSeiseki({ h, l, r, onRun }: { h: HorseView; l: number; r: number; onRu
   );
 }
 
-const RYOKU = [["speed", "スピード"], ["stamina", "スタミナ"], ["burst", "瞬発力"], ["guts", "根性"], ["power", "パワー"]] as const, JI = "GFEDCBA";
-/** 評価の文字を、確かな段と、ありえる一番上の段にする（"D〜F" → F, D） */
-const dan = (v = "G"): [number, number] => { const [a, b = a] = v.split("〜"); return [Math.max(0, JI.indexOf(b!)), Math.max(0, JI.indexOf(a!))]; };
+const RYOKU = [["speed", "スピード"], ["stamina", "スタミナ"], ["burst", "瞬発力"], ["guts", "根性"], ["power", "パワー"]] as const, JI = "FEDCBAS";
+/** 評価の文字を、確かな段と、ありえる一番上の段にする（"C〜E" → E, C） */
+const dan = (v = "F"): [number, number] => { const [a, b = a] = v.split("〜"); return [Math.max(0, JI.indexOf(b!)), Math.max(0, JI.indexOf(a!))]; };
 
 function TNoryoku({ h, text, fuda, kyori, high, l, r }: { h: HorseView; text: string; fuda: [string, string][]; kyori: [number, number] | null; high: number; l: number; r: number }) {
   const D = RYOKU.map(([k, t]) => [t, ...dan(h.rating?.[k])] as const), hikui = high < 150;
   return (
     <div className="ai-no" style={{ paddingLeft: l, paddingRight: r }}>
-      <div className="qgo"><Gokaku D={D} R={Math.min(57, (high - 44) / 1.86)} /></div>
+      <div className="qgo"><Gokaku D={D} R={Math.min(57, (high - (hikui ? 52 : 44)) / 1.86)} /></div>
       <div className="qbo">
-        {D.map(([t, a, b]) => (
+        {D.map(([t, a, b]) => { const [iro, fuchi] = chikaraIro(t); return (
           <div key={t} role="img" aria-label={`${t} ${a === b ? JI[a] : `${JI[a]}以上、${JI[b]}まで`}`}>
             <Chikara x={t} s={24} /><b>{t}</b>
-            <span className="ai-bar"><i style={{ width: `${((a + 1) / 7) * 100}%` }} />{b > a ? <i className="qbo" style={{ left: `${((a + 1) / 7) * 100}%`, width: `${((b - a) / 7) * 100 + 6}%` }} /> : <u style={{ left: `${((a + 1) / 7) * 100}%` }} />}</span>
-            <span className="qji"><b>{JI[a]}</b>{[...JI.slice(a + 1, b + 1)].map(c => <i key={c}>{c}</i>)}</span>
+            <span className="ai-bar"><i style={{ width: `${((a + 1) / 7) * 100}%`, background: iro }} />{b > a ? <i style={{ left: `${((a + 1) / 7) * 100}%`, width: `${((b - a) / 7) * 100 + 6}%`, background: `linear-gradient(90deg, ${iro}, ${iro}00)` }} /> : <u style={{ left: `${((a + 1) / 7) * 100}%`, background: fuchi }} />}</span>
+            <span className="qji"><Dan j={JI[a]!} s={hikui ? 24 : 29} />{[...JI.slice(a + 1, b + 1)].map(c => <Dan key={c} j={c} s={hikui ? 24 : 29} kari />)}</span>
           </div>
-        ))}
+        ); })}
       </div>
       <div className="qmi">
         <small>合う距離</small>{kyori ? <Kyori min={kyori[0]} max={kyori[1]} /> : <p>{text}</p>}
@@ -146,9 +147,10 @@ function Gokaku({ D, R }: { D: (readonly [string, number, number])[]; R: number 
       <defs><filter id="ai-boke" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2" /></filter></defs>
       {[1, 0.75, 0.5, 0.25].map(q => <polygon key={q} points={pg(() => q)} fill={q === 1 ? "#fff" : "none"} fillOpacity=".6" stroke="#9aa5af" />)}
       {D.map((_, i) => <line key={i} x1="0" y1="0" x2={P(i, R)[0]} y2={P(i, R)[1]} stroke="#b5bec6" />)}
-      {D.some(x => x[2] > x[1]) && <polygon points={pg(i => (D[i]![2] + 1) / 7)} fill="#f0b840" fillOpacity=".62" filter="url(#ai-boke)" />}
-      <polygon points={pg(i => (D[i]![1] + 1) / 7)} fill="#e09a1c" fillOpacity=".9" stroke="#a86a0c" strokeWidth="1.5" />
-      {D.map(([t], i) => { const [x, y] = P(i, R + 13); return <text key={t} x={x + [0, 14, 4, -4, -10][i]!} y={y + [2, -6, 8, 8, -6][i]!} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#171c26">{t}</text>; })}
+      {D.some(x => x[2] > x[1]) && <polygon points={pg(i => (D[i]![2] + 1) / 7)} fill="#8fa6bd" fillOpacity=".7" filter="url(#ai-boke)" />}
+      <polygon points={pg(i => (D[i]![1] + 1) / 7)} fill="#5d7690" fillOpacity=".78" stroke="#34485c" strokeWidth="1.5" />
+      {D.map(([t, a], i) => { const [x, y] = P(i, (R * (a + 1)) / 7); return <circle key={t} cx={x} cy={y} r="4.2" fill={chikaraIro(t)[0]} stroke="#fff" strokeWidth="1.5" />; })}
+      {D.map(([t], i) => { const [x, y] = P(i, R + 13); return <text key={t} x={x + [0, 10, 4, -4, -10][i]!} y={y + [2, -6, 8, 8, -6][i]!} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#171c26">{t}</text>; })}
     </svg>
   );
 }
