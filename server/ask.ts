@@ -6,6 +6,7 @@ import { captions, type Cue } from "../src/game/captions";
 import { cmOf } from "../src/game/cm";
 import { trifectaOdds } from "../src/game/entries";
 import { haigoView } from "../src/game/haigo";
+import { kettoView, koView } from "../src/game/kettohyo";
 import { coatOf } from "../src/game/keiro";
 import { foalBook, mares, stallions } from "../src/game/hanshoku";
 import { kekkaOf } from "../src/game/kekka";
@@ -89,6 +90,14 @@ const ASKS: Record<string, (who: Who, a: Args) => unknown> = {
     if (!(o.mares.includes(d) || o.ranchMares?.some(h => h.id === d) || mares(w.world, book).some(x => x.id === d))) return none();
     return Object.fromEntries(studs.map(s => [s.id, haigoView(w.world, s.id, d, book, studs)]));
   },
+  /** 血統表と、子の成績。名前と血統は公になっている物。入厩を待つ馬は、自分の馬だけ */
+  ketto: (w, [id]) => {
+    me(w);
+    const key = str(id);
+    if (w.world.owners.some((o, i) => i !== w.no && o.colts?.some(c => c.horse.id === key))) return none();
+    return kettoView(w.world, key) ?? none();
+  },
+  ko: (w, [id]) => { me(w); return koView(w.world, str(id), w.no); },
   seiha: (w, [level]) => seiha(w.world, me(w), int(level, 1, 3) as 1 | 2 | 3),
   dendo: w => { const book = foalBook(w.world); return dendoList(w.world, me(w)).map(h => ({ ...dendoView(w.world, h, book.of(h.id)), coat: coatOf(h), earnings: h.earnings, ...(h.title && { title: h.title }) })); },
   /** 牧場の画面に書く、血統と子の記録 */

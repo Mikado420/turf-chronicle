@@ -12,6 +12,7 @@ import { cmOf } from "../src/game/cm";
 import { computeOdds, planWeek } from "../src/game/entries";
 import { apply } from "../src/game/game";
 import { haigoView } from "../src/game/haigo";
+import { kettoView, koView } from "../src/game/kettohyo";
 import { mares, stallions } from "../src/game/hanshoku";
 import { award, dendoList, dendoView, seiha, yosoSeiseki } from "../src/game/kiroku";
 import { scenesOf } from "../src/game/meijikkyo";
@@ -40,7 +41,7 @@ type Views = [
   Out<typeof horseView>, Out<typeof weekView>, Out<typeof marketView>, Out<typeof stableView>, Out<typeof recommend>, Out<typeof schedule>,
   Out<typeof coltView>, Out<typeof mareView>, Out<typeof ranchMareView>, Out<typeof seriView>, Out<typeof offerView>, Out<typeof waitingView>,
   Out<typeof trainerChoice>, Out<typeof trainerCards>, Out<typeof retiredView>, Out<typeof riders>, Out<typeof searchRiders>, Out<typeof titlesOf>,
-  Out<typeof haigoView>, Out<typeof stallions>, Out<typeof mares>, Out<typeof nextRows>, Out<typeof picks>, Out<typeof planned>,
+  Out<typeof haigoView>, Out<typeof kettoView>, Out<typeof koView>, Out<typeof stallions>, Out<typeof mares>, Out<typeof nextRows>, Out<typeof picks>, Out<typeof planned>,
   Out<typeof seiha>, Out<typeof dendoView>, Out<typeof award>, Out<typeof yosoSeiseki>, Out<typeof yearRecord>, Out<typeof cmOf>, Out<typeof tvRace>, Out<typeof captions>, NewsIssue,
 ];
 type None<T> = [T] extends [never] ? true : { 隠す値がある: T };
@@ -64,7 +65,7 @@ function views(world: World): Record<string, unknown> {
     recommend: each(id => recommend(world, id)), schedule: each(id => schedule(world, id)), next: each(id => [nextRows(world, id), picks(world, id), planned(world, id), outlook(world, id)]),
     riders: each(id => [riders(world, id, world.horses[id]!.nextRace), titlesOf(world, id), trainerCards(world, id)]),
     farm: [coltView(world), mareView(world), ranchMareView(world), seriView(world), offerView(world), waitingView(world), trainerChoice(world), retiredView(world)],
-    breed: [studs, dams, studs.slice(0, 6).map(s => haigoView(world, s.id, dams[0]!.id))],
+    breed: [studs, dams, studs.slice(0, 6).map(s => haigoView(world, s.id, dams[0]!.id)), studs.slice(0, 6).map(s => [kettoView(world, s.id), koView(world, s.id)]), each(id => kettoView(world, id))],
     record: [seiha(world, o.id, 1), hall.map(h => dendoView(world, h, [])), award(world), yosoSeiseki(world, o.id, world.year), yearRecord(world, world.year)],
     news: world.news, notices: world.notices,
   };

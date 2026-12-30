@@ -1,17 +1,15 @@
-// 繁殖牝馬：持っている・牧場で買う・名牝を借りる
+// 繁殖牝馬を増やす：牧場で買う・名牝を借りる（持っている牝馬は Haha.tsx）
 import { useMemo, useState } from "react";
-import { CONFIG } from "../../../config";
 import { nameOfHorse } from "../../../game/bokujo-gamen";
-import { coatOf, foalBook, mareView, mares as famous, ranchMareView, type Mare } from "../../miru";
-import { monthAt } from "../../../game/koyomi";
+import { foalBook, mares as famous, ranchMareView, type Mare } from "../../miru";
 import { lookupOf } from "../../../game/kettou";
 import { free } from "../../../game/owner";
 import { mareCount } from "../../../game/seisan";
 import type { World } from "../../../game/types";
-import { Gin, Ita, Shashin, Tile } from "../../bu";
+import { Gin, Ita, Tile } from "../../bu";
 import { dispatch, useStore } from "../../store";
 import { Red, Row, Sub } from "../aiba-bu";
-import { Confirm, Mai, num, owner, Screen, type Ask, type BP } from "./parts";
+import { Mai, num, owner, Screen, type BP } from "./parts";
 
 const TABS = [["hinba", "持っている"], ["ranch", "牧場で買う"], ["meihin", "名牝を借りる"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -25,7 +23,7 @@ const blood = (world: World, id: string): { sire: string; bms: string } => {
 export function Hinba({ world, left, go, tab }: BP & { tab: Tab }) {
   const me = owner(world);
   useStore();
-  const [sel, setSel] = useState(0), [ask, setAsk] = useState<Ask | null>(null);
+  const [sel, setSel] = useState(0);
   const pick = (v: Tab) => { setSel(0); go(v); };
   const full = mareCount(me) <= me.mares.length;
   return (
@@ -33,48 +31,13 @@ export function Hinba({ world, left, go, tab }: BP & { tab: Tab }) {
       {TABS.map(([v, label], i) => tab === v
         ? <Gin key={v} x={218 + i * 104} y={17} w={98} h={30} className="asub">{label}</Gin>
         : <Ita key={v} x={218 + i * 104} y={17} w={98} h={30} line={0.8} className="asub" onClick={() => pick(v)}>{label}</Ita>)}
-      {tab === "hinba" && <Own world={world} sel={sel} setSel={setSel} setAsk={setAsk} go={go} />}
       {tab === "ranch" && <Ranch world={world} sel={sel} setSel={setSel} full={full} />}
       {tab === "meihin" && <Meihin world={world} sel={sel} setSel={setSel} go={go} />}
-      {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
     </Screen>
   );
 }
 
 interface Body { world: World; sel: number; setSel: (n: number) => void }
-
-function Own({ world, sel, setSel, setAsk, go }: Body & { setAsk: (a: Ask) => void; go: BP["go"] }) {
-  const me = owner(world), list = mareView(world), book = useMemo(() => foalBook(world), [world]);
-  const x = list[sel] ?? list[0], max = mareCount(me);
-  const planned = (id: string) => (me.plans ?? []).find(p => p.dam === id && p.year === world.year);
-  const note = (id: string) => planned(id) ? "今年は配合を決めた" : (me.plans ?? []).some(p => p.dam === id) ? "今年受胎" : monthAt(world.week) <= CONFIG.bokujo.breedMonth ? "配合がまだ" : "今年は空胎";
-  const record = (id: string) => { const h = world.horses[id]!; return h.records.length ? `${h.records.filter(r => r.status !== "scratch" && r.status !== "exclude").length}戦${h.records.filter(r => r.place === 1).length}勝` : "出走なし"; };
-  const kids = x ? book.of(x.id) : [];
-  const shown = list.slice(0, 6);
-  return (
-    <>
-      {Array.from({ length: Math.min(6, Math.max(max, shown.length)) }, (_, i) => {
-        const m = shown[i], px = 44 + (i % 3) * 256, py = 62 + Math.floor(i / 3) * 128;
-        if (!m) return <Ita key={i} x={px} y={py} w={244} h={116} className="asub g">{i < max ? "空き" : ""}</Ita>;
-        return (
-          <Row key={m.id} on={m.id === x?.id} x={px} y={py} w={244} h={116} className="kcard" onClick={() => setSel(i)}>
-            <b>{m.name}</b><span className="f12">{m.age}歳　{record(m.id)}</span>
-            <span className={`f12${note(m.id) === "配合がまだ" ? " hi" : ""}`}>{note(m.id)}</span><span className="f12">父 {blood(world, m.id).sire || "不明"}</span>
-          </Row>
-        );
-      })}
-      {shown.map((m, i) => <Shashin key={m.id} x={51 + (i % 3) * 256} y={69 + Math.floor(i / 3) * 128} w={96} h={102} keiro={coatOf(world, m.id)} />)}
-      {!x && <Ita x={44} y={322} w={512} h={52} line={0} className="kblock">繁殖牝馬はいません</Ita>}
-      {x && <Ita x={44} y={322} w={512} h={52} line={0} className="kblock">
-        <span className="f12">{x.name}　父 {blood(world, x.id).sire || "不明"}　母父 {blood(world, x.id).bms || "不明"}</span>
-        <span className="f12 g">産んだ子　{kids.length}頭　{!kids.length ? "" : kids.some(k => k.g > 0) ? `重賞馬 ${kids.filter(k => k.g > 0).length}頭` : "重賞はまだ"}</span>
-      </Ita>}
-      {x && <Sub x={574} y={328} w={96} h={42} onClick={() => go("haigo", x.id)}>配合</Sub>}
-      {x && <Sub x={678} y={328} w={122} h={42} disabled={!!planned(x.id)} onClick={() => setAsk({ text: <b>{x.name}を{num(x.sell)}枚で売る</b>, ok: "売る",
-        run: () => { dispatch({ type: "sellMare", id: x.id }); setSel(0); } })}>{num(x.sell)}枚で売る</Sub>}
-    </>
-  );
-}
 
 function Ranch({ world, sel, setSel, full }: Body & { full: boolean }) {
   const me = owner(world), list = ranchMareView(world), x = list[sel] ?? list[0];
@@ -83,7 +46,7 @@ function Ranch({ world, sel, setSel, full }: Body & { full: boolean }) {
     <>
       {list.slice(0, 12).map((m, i) => (
         <Row key={m.id} on={m.id === x?.id} x={44 + (i % 2) * 382} y={58 + Math.floor(i / 2) * 43} w={374} h={38} className="kline" onClick={() => setSel(i)}>
-          <b style={{ width: 118 }}>{m.name}</b><span className="f12" style={{ width: 36 }}>{m.age}歳</span>
+          <b style={{ width: 146, fontSize: 14 }}>{m.name}</b><span className="f12" style={{ width: 26 }}>{m.age}歳</span>
           <span className="f12">父 {m.sire || "不明"}</span><span className="sp"><Mai n={m.price} /></span>
         </Row>
       ))}

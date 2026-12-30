@@ -82,10 +82,11 @@ export const CONFIG = {
     sire: [[5000, 65], [3000, 64.5], [1500, 64], [500, 63.5], [0, 62.5]] as [number, number][], // 始まりの種付け料がこの枚数以上の父
     kodashi: [0, -1, -0.5, 0, 1, 2], damKodashi: 0.5, kodashiRandom: [0.05, 0.15, 0.6, 0.15, 0.05], kodashiShift: 0.2, // 子出しの段（1低い〜5とても高い）の点、母の効き目、ランダムの割合、名馬を1段ずらす割合
     famous: 1, dam: { none: -1, few: -0.5, many: 0, graded: 0.7, g1: 1, manyWins: 4 }, // 母の基礎（名馬の牝馬・名牝）と、愛馬の母の成績
-    point: { nicks: 1, bms: 1, line: 1, thin: 1, miracle: 1.5, dense: 0 }, good: 2, lineG1: 2, // 札1つの点、良い配合の札の数、牝系の札に要るGⅠ馬の頭数
+    point: { nicks: 1, bms: 1, line: 1, thin: 1, miracle: 1.5, dense: 0 }, lineG1: 2, // 札1つの点、牝系の札に要るGⅠ馬の頭数
     blood: { miracle: 18.7, dense: 18.8 }, depth: 5, // 血量%の境目
     lean: { thin: 1.5, miracle: 3, dense: 1, bms: 1.5 }, strong: 2, // 伸びる力の寄り、平均よりこの点だけ高い力を「得意」とする
     shape: 0.5, distanceSd: 150, distanceCross: 100, dirtCross: 0.04, offSurface: [0.75, 0.9], neutral: [1400, 2200], // 親の能力の形と適性の伝わり方
+    umi: { surface: [1, 0.82], both: 0.92, good: 3, far: [[1000, 1600], [1600, 2200], [2000, 3000]] }, // 能力の数字がない種牡馬：向く馬場と向かない馬場の適性、両方走れるときのダート、得意な力の強さ、短い・中くらい・長い距離
     health: { keep: 0.5, out: 3, dense: -8 }, temper: { parent: 0.35, rough: 0.3, gentle: 0.25 },
     growth: { same: [0.15, 0.7, 0.15], one: [0.45, 0.5, 0.05], both: [0.75, 0.25, 0], mixed: [0.25, 0.5, 0.25] }, // 早熟・普通・晩成になる割合
     long: [0.15, 0.35, 0.6], longCross: { thin: 0.1, miracle: 0.2, dense: 0.1 }, // 成長力（持つ親が0・1・2頭）

@@ -1,0 +1,200 @@
+/* 生産の画面（牧場の表・配合・若駒・繁殖牝馬）。紙・銀・黒の質感は yoso.css と同じ */
+.sc.sc {
+  .k-dai { flex: none; font-size: 18px; }
+  .k-tabs { margin-left: auto; display: flex; gap: 4px; }
+  .k-tabs button { height: 36px; padding: 0 16px; font-size: 14px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; }
+  .k-tabs button.on { background: var(--y-gin); color: #14181d; }
+  .k-tabs button:disabled { opacity: .5; }
+  .k-head { flex: none; height: 30px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 7px; background: #f4f6f8; color: #171c26; border-radius: 15px; font-size: 13px; }
+  .k-ai { display: block; flex: none; }
+  .k-ch { display: block; flex: none; }
+  .k-tk { display: inline-flex; align-items: center; gap: 3px; margin-right: 5px; vertical-align: middle; font-size: 12.5px; white-space: nowrap; }
+  .k-c .k-tk, .k-r .k-tk { margin-right: 3px; }
+  .k-hoshi .k-tk { margin: 0; font-size: 13px; }
+  .k-ba { display: inline-block; height: 22px; padding: 0 7px; margin-right: 3px; font-size: 13px; line-height: 22px; color: #fff; white-space: nowrap; }
+  .k-ba.t { background: #1f7a3d; }
+  .k-ba.d { background: #8d6414; }
+  .k-kao { display: block; flex: none; background-repeat: no-repeat; box-shadow: 0 0 0 1px #fff9, 0 1px 4px #0007; }
+  .osu_ { color: #0b3f9d; }
+  .mesu { color: #a81450; }
+
+  /* 真ん中：左の札（230）と右の表 */
+  .k-naka { position: absolute; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 6px; color: #171c26; }
+  .k-naka.narabi { grid-template-columns: minmax(0, 1fr); }
+  .k-hidari { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  .k-migi { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .k-migi > * { flex: 1 1 0; min-height: 0; }
+  .k-kami { background: var(--y-kami); box-shadow: 0 2px 8px #0009; white-space: nowrap; overflow: hidden; display: flex; flex-direction: column; }
+  .k-suberu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+  .k-none { padding: 22px 12px; text-align: center; color: #3c4652; }
+  .th { background: var(--y-kuro); color: #fff; font-size: 12.5px; text-shadow: 0 1px 2px #000; }
+
+  /* 馬の札 */
+  .k-uma { min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 8px 10px; box-shadow: 0 2px 6px #0009; background: var(--y-kami); }
+  .k-uma.chichi, .k-uma.ko { background: linear-gradient(#dcebfa, #bcd6ef); }
+  .k-uma.haha { background: linear-gradient(#fbe6ee, #f2cbd9); }
+  .k1 { flex: none; display: flex; align-items: center; gap: 9px; height: 24px; font-size: 13px; white-space: nowrap; }
+  .k1 em { padding: 0 9px; height: 24px; line-height: 24px; color: #fff; background: #1d5fa8; }
+  .haha .k1 em { background: #b23a6c; }
+  .k-fuda .k1 em { background: #2c343d; }
+  .k1 .n { font-size: 18px; }
+  .k2 { flex: none; display: flex; align-items: center; height: 36px; margin: 7px 0; background: var(--y-gin); box-shadow: 0 0 0 1.5px #7e8a95, 0 1px 3px #0006; }
+  .k2 b { flex: 1; text-align: center; font-size: 17px; white-space: nowrap; }
+  .k2 b.nagai { font-size: 14px; letter-spacing: -.04em; }
+  .k2 button { width: 36px; height: 40px; text-align: center; font: 600 28px/34px BC, MP; }
+  .k3 { flex: 1; min-height: 0; display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+  .k3 p { margin: 0 0 6px; }
+  .k3 p:last-child { margin: 0; }
+  .k-m { font-size: 18px; }
+  .k-fuda { min-height: 0; overflow: hidden; padding: 8px 10px; background: var(--y-kami); box-shadow: 0 2px 6px #0009; font-size: 13px; }
+  .k-mikata { display: flex; flex-direction: column; }
+  .k-mikata h4 { font-size: 14px; }
+  .k-shirase { display: flex; flex-direction: column; gap: 9px; line-height: 19px; }
+  .k-shirase q { quotes: none; padding: 7px 10px; background: #fff; border: 1.5px solid var(--y-kin); white-space: normal; }
+  .k-shirase q small { display: block; font-size: 12px; color: #3c4652; }
+  .k-mikata p { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+
+  /* 縦が短い端末 */
+  .hikui .k-uma { padding: 5px 9px; }
+  .hikui .k2 { height: 30px; margin: 5px 0; }
+  .hikui .k2 button { height: 36px; }
+  .hikui .k3 .k-kao { zoom: .78; }
+  .hikui .k3 p { margin-bottom: 3px; }
+  .hikui .k3 .n { font-size: 16px; line-height: 18px; }
+  .hikui .k3 .k-ba { height: 20px; line-height: 20px; }
+  .hikui .k-c.g3 .k-ch { width: 16px; height: 16px; }
+  .hikui .k-hyo.oya .k-c.g2 { flex-direction: row; align-items: center; justify-content: space-between; }
+  .hikui .k-hyo.oya .k-c.g2 .k-ch { width: 18px; height: 18px; }
+  .hikui .k-ue { min-height: 82px; }
+  .hikui .k-ue p { margin-top: 3px; }
+  .hikui .k-hito { font-size: 13px; line-height: 18px; }
+
+  /* 下の帯 */
+  .k-ashi { position: absolute; left: 0; right: 0; bottom: 0; height: 45px; display: flex; align-items: center; gap: 9px; background: linear-gradient(#1a2027, #0a0d11); border-top: 1.5px solid #c79a3c; white-space: nowrap; }
+  .k-kane { font-size: 12px; color: #d3d9df; }
+  .k-kane b { font-size: 21px; color: #fff; }
+  .k-nokori { display: flex; align-items: center; }
+  .k-why { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; color: #ffe08a; overflow: hidden; text-overflow: ellipsis; }
+  .k-why.ng { color: #ff9a8c; }
+  .k-ashi > button, .k-bt { position: relative; height: 34px; padding: 0 18px; font-size: 14px; color: #fff; text-align: center; background: var(--y-kuro); box-shadow: inset 0 1px 0 #fff5, 0 1px 3px #0008; }
+  .k-ashi > button::after, .k-bt::after { content: ""; position: absolute; inset: -4px 0; }
+  .k-ashi > button.aka, .k-bt.aka { background: linear-gradient(#f0604f, #c8211d 46%, #9c0f12 54%, #c9231f); }
+  .k-ashi .n { font-size: 20px; }
+
+  /* ほしい子 */
+  .k-hoshi { flex: none; padding: 6px 10px 7px; background: #dfe5ea; border-bottom: 2px solid var(--y-kin); display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 5px 8px; }
+  .k-hoshi div:last-child { grid-column: 1 / -1; }
+  .k-hoshi div { display: flex; align-items: center; gap: 3px; }
+  .k-hoshi span { margin-right: 4px; font-size: 12px; }
+  .k-hoshi button { position: relative; height: 30px; padding: 0 8px; font-size: 13px; background: #fff; color: #4c5661; box-shadow: inset 0 0 0 1px #9aa4ae; }
+  .k-hoshi button::after { content: ""; position: absolute; inset: -3px 0; }
+  .k-hoshi button.on { background: var(--y-kuro); color: #ffe08a; }
+  .k-r { width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 262px 62px 72px; align-items: center; height: 40px; text-align: center; border-bottom: 1px solid #a9b2bb; box-shadow: inset 0 1px 0 #ffffffc0; content-visibility: auto; contain-intrinsic-height: 40px; }
+  .k-r.th { flex: none; height: 27px; box-shadow: none; }
+  .k-r.th button { position: relative; height: 27px; text-align: center; color: #ffe08a; }
+  .k-r .k-ai { margin: 0 auto; }
+  .k-r .l { text-align: left; }
+  .k-r > b.l { font-size: 14.5px; overflow: hidden; letter-spacing: -.02em; }
+  .k-r > b.l.nagai { font-size: 12.5px; }
+  .k-r.on { background: linear-gradient(90deg, #ffe07a, #fff0b8 60%, #ffe9a0); box-shadow: inset 0 0 0 1.5px var(--y-kin); }
+  .k-r .k-ba { height: 20px; padding: 0 5px; margin-right: 2px; font-size: 12px; line-height: 20px; }
+  .k-r .n { font-size: 16px; }
+  .k-r .k-mi .n { margin: 0 5px 0 4px; font-size: 15px; }
+  .k-r .k-mi { text-align: left; }
+  .k-r .ryo { padding-right: 9px; text-align: right; font-size: 20px; }
+  .k-su { flex: none; padding: 4px 12px; font-size: 12px; color: #3c4652; }
+
+  /* 配合評価 */
+  .k-ue { flex: none; height: 25%; min-height: 74px; display: grid; grid-template-columns: 92px 118px 1fr; text-align: center; background: linear-gradient(#fff, #e9edf0); border-bottom: 2px solid var(--y-kin); }
+  .k-ue > div { padding-top: 6px; border-right: 1px solid #b6bfc8; }
+  .k-ue > div:last-child { padding-left: 16px; border: 0; text-align: left; }
+  .k-ue small { display: block; font-size: 12px; color: #3c4652; }
+  .k-ue .k-ai { margin: 2px auto 0; }
+  .k-ue b.ki { display: block; margin-top: 11px; font-size: 19px; color: #0d7a3e; }
+  .k-ue b.ki.ng { color: #c01820; }
+  .k-ue p { margin-top: 5px; }
+  .k-ue .n { margin-left: 8px; font-size: 19px; }
+  .k-km { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px 1fr 1.35fr 40px; align-items: center; padding-left: 14px; border-bottom: 1px solid #a9b2bb; color: #66717c; font-size: 13px; }
+  .k-km > * { overflow: hidden; text-overflow: ellipsis; }
+  .k-km b { font-size: 15px; }
+  .k-km i { font-size: 18px; text-align: center; }
+  .k-km.on { background: #fff3c9; color: #171c26; }
+  .k-km.on i { color: #b8161e; }
+  .k-km.ng { background: #f3dcd8; color: #7c1218; }
+  .k-km.th { flex: none; height: 26px; color: #fff; }
+  .k-km.th b { font-size: 12.5px; }
+  .k-hito { flex: 1.5; min-height: 0; display: flex; align-items: center; gap: 14px; padding: 0 14px; white-space: normal; font-size: 14.5px; line-height: 22px; }
+  .k-hito em { flex: none; padding: 4px 10px; background: #2c343d; color: #fff; font-size: 13px; }
+
+  /* 血統表 */
+  .k-hyo { display: flex; min-height: 0; }
+  .k-ko { flex: 1; min-width: 0; display: grid; grid-template-columns: 176fr 190fr 222fr; gap: 1.5px 2px; }
+  .k-hyo.oya .k-ko { grid-template-columns: 128fr 136fr 206fr; margin-left: 2px; }
+  .k-c { min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 0 7px; white-space: nowrap; background: #fbfcfd; }
+  .k-c.ma { background: #d5e6f7; }
+  .k-c.nai { background: #c3cad1; color: #5c6670; }
+  .k-c small { margin-top: 3px; font-size: 12px; }
+  .k-c b { min-width: 0; overflow: hidden; font-size: 12.5px; letter-spacing: -.02em; }
+  .k-c.g1 { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .k-c.g1 b { max-width: 100%; font-size: 16px; }
+  .k-c.g2 b { font-size: 13.5px; }
+  .k-hyo.oya .k-c.g1 b { font-size: 13.5px; }
+  .k-hyo.oya .k-c.g2 { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+  .k-hyo.oya .k-c.g2 b { max-width: 100%; font-size: 12.5px; }
+  .k-c b.aka { color: #d30f1c; }
+  .k-c.k-c b.nagai { font-size: 11.5px; letter-spacing: -.07em; }
+  .k-c b.saki { flex: none; font-size: 12px; }
+  .k-oya { width: 118px; padding: 10px 8px; white-space: nowrap; background: #bcd6ef; }
+  .k-oya.haha { background: #f2cbd9; }
+  .k-oya em { display: inline-block; padding: 2px 9px; background: #1d5fa8; color: #fff; }
+  .k-oya.haha em { background: #b23a6c; }
+  .k-oya b { display: block; margin: 9px 0 7px; font-size: 13.5px; letter-spacing: -.03em; white-space: normal; }
+  .k-oya span { white-space: normal; }
+
+  /* 子の成績 */
+  .k-kos h4 { flex: none; display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 12px; font-size: 14.5px; }
+  .k-kos h4 span { font-size: 12.5px; }
+  .k-kr { display: grid; grid-template-columns: minmax(0, 1.5fr) 40px minmax(0, 1.1fr) 90px 84px; align-items: center; height: 31px; text-align: center; border-bottom: 1px solid #a9b2bb; }
+  .k-kr.th { flex: none; height: 25px; }
+  .k-kr .l { padding-left: 12px; text-align: left; font-size: 14.5px; overflow: hidden; }
+  .k-kr.th .l { font-size: 12.5px; }
+  .k-kr .n { font-size: 16px; }
+  .k-kr i { display: inline-block; min-width: 48px; padding: 0 6px; line-height: 21px; }
+  .k-kr i.g1 { background: #b8860b; color: #fff; }
+  .k-kr i.ju { background: #5b6b7a; color: #fff; }
+
+  /* 牧場の表：母ごとに、種付け・当歳・1歳・2歳 */
+  .k-ie { display: grid; grid-template-columns: 200px 146px repeat(3, minmax(0, 1fr)); }
+  .k-ie.th { flex: none; height: 38px; text-align: center; font-size: 14px; line-height: 17px; }
+  .k-ie.th > * { display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #ffffff30; }
+  .k-ie.th small { font-size: 12px; line-height: 14px; color: #d3d9df; }
+  .k-ie.th .ima { background: linear-gradient(#ffe89a, #e0ab48); color: #1a1405; text-shadow: none; }
+  .k-ie.th .ima small { color: #4b3500; }
+  .k-ie:not(.th) { min-height: 84px; border-bottom: 1px solid #a9b2bb; }
+  .k-ie:not(.th) > * { min-width: 0; overflow: hidden; border-right: 1px solid #b6bfc8; }
+  .k-ha { display: flex; align-items: center; gap: 9px; padding: 0 7px; text-align: left; background: linear-gradient(90deg, #cfd8e0, #e9edf0); }
+  .k-ha div, .k-wa div { min-width: 0; }
+  .k-ha b, .k-wa b { display: block; font-size: 14.5px; line-height: 19px; letter-spacing: -.02em; }
+  .k-ha small, .k-wa small, .k-ta small { display: block; font-size: 12px; line-height: 15px; color: #3c4652; }
+  .k-ha small.ko { color: #7a4b00; }
+  .k-ta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; text-align: center; }
+  .k-ta.ima { background: #ffe9a8; }
+  .k-ta.ima small { color: #a01c22; }
+  .k-ta b.ok { color: #0d7a3e; font-size: 13px; }
+  .k-ta b { font-size: 14px; }
+  .k-ta.nashi { color: #7e8891; background: #8fa0b01c; }
+  .k-wa { display: flex; flex-direction: column; justify-content: center; }
+  .k-wa button { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 8px; padding: 4px 7px; text-align: left; }
+  .k-wa button.hot { background: #ffe3df; }
+  .k-wa small.hot { color: #b1141b; }
+  .k-wa.takusan button { min-height: 44px; }
+
+  /* 若駒の見立て */
+  .k-mt { padding: 10px 16px; white-space: normal; }
+  .k-mt h4 { margin: 0 0 7px; padding-left: 8px; border-left: 4px solid var(--y-kin); font-size: 14px; }
+  .k-mt .big { font-size: 19px; line-height: 29px; }
+  .k-nagare { display: flex; gap: 8px; }
+  .k-nagare span { flex: 1; padding: 6px 4px; text-align: center; font-size: 13px; background: #c3ccd4; color: #4c5661; }
+  .k-nagare span.ima { background: linear-gradient(#ffe89a, #e0ab48); color: #1a1405; }
+  .k-nagare small { display: block; font-size: 12px; }
+}

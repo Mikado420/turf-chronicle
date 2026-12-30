@@ -43,7 +43,7 @@ function breeding(world: World): World {
   if (!o.mares.length && !plans.length) dams.push(...mares(world).filter(m => m.rent <= free(o) / 8).slice(0, 1).map(m => ({ id: m.id, rent: m.rent })));
   for (const dam of dams) {
     const studs = stallions(world).filter(s => s.fee + dam.rent <= free(ownerAt(world)) / 4).sort((a, b) => b.fee - a.fee).slice(0, 5);
-    const best = studs.find(s => haigoView(world, s.id, dam.id).mark === "◎") ?? studs[0];
+    const mark = (id: string) => haigoView(world, id, dam.id).mark, best = studs.find(s => "★◎".includes(mark(s.id))) ?? studs[0];
     if (best) world = attempt(world, { type: "breed", sire: best.id, dam: dam.id });
   }
   return world;

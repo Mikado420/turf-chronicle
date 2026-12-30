@@ -1,37 +1,51 @@
-// 若駒：待っている馬。手放すか、7月のセリに出す（1歳）
+// 若駒：1頭ずつ、血統表と見立て。手放すか、7月のセリに出す（1歳）
 import { useState } from "react";
-import { waitingView } from "../../miru";
+import { kettoView, koView, waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
-import { faceOf } from "../../bu/keiro";
 import { dispatch, useStore } from "../../store";
-import { Red, Row, Sub } from "../aiba-bu";
-import { Confirm, owner, Screen, Telop, useBasho, type Ask, type BP } from "./parts";
+import { Confirm, owner, type Ask, type BP } from "./parts";
+import { Baba, Hyo, Tokui, Uma, Waku } from "./Seisan";
 
-export function Waka({ world, left, go }: BP) {
+type Colt = ReturnType<typeof waitingView>[number];
+const MIRU = ["血統表", "見立て"] as const;
+export const canEnter = (c: Colt, year: number, month: number): boolean => year > c.year || (year === c.year && month >= 6);
+/** 次の予定 */
+export const yotei = (c: Colt, year: number, month: number): string => canEnter(c, year, month) ? "入厩できる" : year >= c.year ? (month === 5 ? "来月 入厩" : "6月 入厩") : c.age === 0 ? "来年 1歳" : "来年6月 入厩";
+
+export function Waka({ world, left, go, uma }: BP & { uma?: string }) {
   const me = owner(world), list = waitingView(world), month = monthAt(world.week);
-  const [sel, setSel] = useState(0), [ask, setAsk] = useState<Ask | null>(null);
+  const [at, setAt] = useState(() => Math.max(0, list.findIndex(c => c.id === uma))), [miru, setMiru] = useState(0), [ask, setAsk] = useState<Ask | null>(null);
   useStore();
-  const x = list[sel] ?? list[0];
-  const canEnter = (c: typeof list[number]) => world.year >= c.year && month >= 6;
-  const when = (c: typeof list[number]) => canEnter(c) ? "入厩できる" : world.year >= c.year ? (month === 5 ? "来月入厩" : "6月に入厩") : c.age === 0 ? "4月に生まれた" : "来年6月に入厩";
-  const lot = world.seri?.lots.find(l => l.consignor === me.id);
-  const onSeri = !!lot && lot.horse.id === x?.id;
-  const sellable = !!x && x.age === 1 && !!world.seri && world.seri.at === 0 && !lot;
-  const face = x && faceOf(x.coatName);
-  const bg = useBasho("./gamen/bg_waka.jpg", world, "waka", x?.coatName ?? "鹿毛");
+  const x = list[at % Math.max(1, list.length)];
+  if (!x) return <Waku title="若駒" onBack={() => go("top")} left={left} medals={me.medals} narabi foot={<button type="button" onClick={() => go("kau")}>馬を買う</button>}><div className="k-kami"><p className="k-none">待っている若駒はいません</p></div></Waku>;
+  const lot = world.seri?.lots.find(l => l.consignor === me.id), onSeri = !!lot && lot.horse.id === x.id, enter = canEnter(x, world.year, month);
+  const sellable = x.age === 1 && !!world.seri && world.seri.at === 0 && !lot, name = x.name || x.label;
+  const ketto = kettoView(world, x.id), dam = me.colts?.find(c => c.horse.id === x.id)?.horse.damId, kin = dam ? koView(world, dam)?.rows.filter(k => k.starts || k.name !== x.name).filter(k => k.best !== "牧場") : [];
+  const steps: [string, string, boolean][] = [["当歳", "4月に誕生", x.age === 0], ["1歳", "7月 セリに出せる", x.age === 1], ["2歳", "6月から入厩", x.age >= 2], ["デビュー", "入厩のあと", false]];
+  const kako = kin?.[0] && `${kin[0].sex === "牡" ? "兄" : "姉"}　${kin[0].name}　${kin[0].starts ? `${kin[0].starts}戦${kin[0].wins}勝` : "未出走"}`;
   return (
-    <Screen bg={bg} title="若駒" titleW={168} onBack={() => go("top")} medals={me.medals} left={left}>
-      {list.slice(0, 5).map((c, i) => (
-        <Row key={c.id} on={c.id === x?.id} x={470} y={58 + i * 53} w={330} h={45} className="kline" onClick={() => setSel(i)}>
-          <b>{c.name || c.label}</b><span className="f12">{c.sex}　父 {c.sire}</span><span className="sp f12">{when(c)}</span>
-        </Row>
-      ))}
-      {!x && <Row on={false} x={470} y={58} w={330} h={45} className="kline">待っている若駒はいません</Row>}
-      {x && <Telop name={x.name || x.label} right={`${x.sex}　${x.coatName}`} under={x.opinion} im={face?.im} src={face?.src} />}
-      {x && canEnter(x) && <Red x={470} y={330} w={190} h={44} onClick={() => go("nyukyu")}>入厩へ</Red>}
-      {x && !canEnter(x) && <Sub x={470} w={190} disabled={!sellable} onClick={() => dispatch({ type: "consign", id: x.id })}>{onSeri ? "セリに出した" : "7月のセリに出す"}</Sub>}
-      {x && <Sub x={670} w={130} disabled={onSeri} onClick={() => setAsk({ text: <b>{x.name || x.label}を手放す</b>, ok: "手放す", run: () => { dispatch({ type: "release", id: x.id }); setSel(0); } })}>手放す</Sub>}
+    <Waku title="若駒" tabs={MIRU} tab={miru} onTab={setMiru} onBack={() => go("top")} left={left} medals={me.medals} why={onSeri ? "7月のセリに出しています" : x.age === 1 && !sellable ? "セリは7月2週です" : ""}
+      foot={<>
+        <button type="button" disabled={onSeri} onClick={() => setAsk({ text: <b>{name}を手放す</b>, ok: "手放す", run: () => { dispatch({ type: "release", id: x.id }); setAt(0); } })}>手放す</button>
+        {x.age === 1 && <button type="button" disabled={!sellable} onClick={() => dispatch({ type: "consign", id: x.id })}>{onSeri ? "セリに出した" : "セリに出す"}</button>}
+        {enter ? <button type="button" className="aka" onClick={() => go("nyukyu")}>調教師を選んで入厩</button> : <button type="button" onClick={() => go("top")}>牧場の一覧</button>}
+      </>}>
+      <div className="k-hidari">
+        <Uma iro={x.sex === "牡" ? "chichi" : "haha"} role={`${x.sex}${x.age ? `${x.age}歳` : "当歳"}`} note={`${x.coatName}　${list.length}頭のうち${at % list.length + 1}頭め`} name={name} keiro={x.coatName} ketto={ketto} onMove={list.length > 1 ? d => setAt((at + d + list.length) % list.length) : undefined} />
+        <div className="k-fuda k-shirase">
+          <div className="k1"><em>予定</em><span>{yotei(x, world.year, month)}</span></div>
+          <q><small>牧場長の見立て</small>{x.opinion}</q>
+          {kako && <p>{kako}</p>}
+        </div>
+      </div>
+      <div className="k-migi">
+        {miru === 0 ? <><Hyo top={ketto?.s ?? (ketto && { name: x.sire, fuda: [] })} oya="父" /><Hyo top={ketto?.d ?? (ketto && { name: "", fuda: [] })} oya="母" /></> : <>
+          <div className="k-kami k-mt"><h4>牧場長の見立て</h4><p className="big">「{x.opinion}」</p></div>
+          <div className="k-kami k-mt"><h4>血統から見ると</h4>{ketto?.baba && <p><Tokui list={ketto.fuda} ji s={24} />　<Baba {...ketto.baba} />　{Math.max(1000, ketto.baba.min)}〜{ketto.baba.max}mが合いそうです</p>}</div>
+          <div className="k-kami k-mt"><h4>これからの流れ</h4><div className="k-nagare">{steps.map(([a, b, on]) => <span key={a} className={on ? "ima" : ""}>{a}{on ? "　いま" : ""}<small>{b}</small></span>)}</div></div>
+        </>}
+      </div>
       {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
-    </Screen>
+    </Waku>
   );
 }

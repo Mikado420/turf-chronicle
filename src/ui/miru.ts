@@ -7,6 +7,7 @@ import * as bokujo from "../game/bokujo-view";
 import type { Cue } from "../game/captions";
 import * as cm from "../game/cm";
 import * as haigo from "../game/haigo";
+import * as hyo from "../game/kettohyo";
 import * as hanshoku from "../game/hanshoku";
 import { coatOf as keiro } from "../game/keiro";
 import * as kekka from "../game/kekka";
@@ -22,6 +23,7 @@ import { motoOf, type Soba } from "./kage";
 export type { Rider } from "../game/aiba-view";
 export type { TrainerView, YoungView } from "../game/bokujo-gamen";
 export type { HaigoView } from "../game/haigo";
+export type { KettoNode, KettoView, KoView } from "../game/kettohyo";
 export type { Mare, Stallion } from "../game/hanshoku";
 export type { Pick } from "../game/stable";
 export type { RaceView } from "../game/view";
@@ -118,6 +120,10 @@ export const mares = (w: World, book?: hanshoku.FoalBook) => (motoOf(w) ? kiku<h
 /** 配合の見立て。届いていなければ undefined */
 export const haigoView = (w: World, sire: string, dam: string, book?: hanshoku.FoalBook, studs?: hanshoku.Stallion[]): haigo.HaigoView | undefined =>
   (motoOf(w) ? kiku<Record<string, haigo.HaigoView>>("haigo", [dam])?.[sire] : haigo.haigoView(w, sire, dam, book, studs));
+
+/** 血統表と、子の成績。届いていなければ undefined */
+export const kettoView = (w: World, id: string): hyo.KettoView | undefined => (motoOf(w) ? kiku<hyo.KettoView>("ketto", [id], true) : hyo.kettoView(w, id));
+export const koView = (w: World, id: string): hyo.KoView | undefined => (motoOf(w) ? kiku<hyo.KoView>("ko", [id]) : hyo.koView(w, id));
 
 // ---- 記録
 type Dendo = kiroku.DendoView & { coat: string; earnings: number; title?: string };

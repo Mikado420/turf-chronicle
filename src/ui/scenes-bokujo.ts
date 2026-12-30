@@ -1,6 +1,7 @@
 // 撮影と確認に使う、牧場の12画面
 import { ranchMareView } from "../game/bokujo-view";
 import { apply, newWorld } from "../game/game";
+import { makeFoal } from "../game/haigo";
 import { weekOf } from "../game/koyomi";
 import { ownerAt } from "../game/owner";
 import { planWeek } from "../game/entries";
@@ -17,7 +18,7 @@ export function bokujoWorld(view: BokuView, silk: { pattern: number; base: numbe
   const first = newWorld(1);
   for (let i = 0; i < 52; i++) autoWeek(first);
   let world = apply(first, { type: "newGame", name: "みかど", silk });
-  world.week = view === "seri" || view === "shitami" ? weekOf(7, 2) : view === "haigo" ? weekOf(5, 1) : weekOf(6, 1);
+  world.week = view === "seri" || view === "shitami" ? weekOf(7, 2) : view === "haigo" || view === "top" ? weekOf(5, 1) : weekOf(6, 1);
   planWeek(world);
   ownerAt(world).medals = 60000;
   for (let i = 0; i < 3; i++) { const m = ranchMareView(world)[0]; if (m) world = apply(world, { type: "buyMare", id: m.id }); }
@@ -25,6 +26,12 @@ export function bokujoWorld(view: BokuView, silk: { pattern: number; base: numbe
   me.facilities.診療所 = 1;
   me.facilities.放牧地 = 2;
   me.colts = [...me.market.filter(x => world.year - x.horse.birthYear === 2).slice(0, 2), ...me.market.filter(x => world.year - x.horse.birthYear === 1).slice(0, 1)].map((x, i) => ({ horse: { ...x.horse, name: i ? ["アサギリノハナ", "ミナトカゼ"][i - 1]! : "" }, price: x.price, sire: x.sire, year: world.year }));
+  // 母のいる当歳と1歳、決まった配合
+  const foal = (dam: string, sire: string, age: number) => { const horse = makeFoal(world, `s:${sire}`, dam, { id: `foal-${dam}-${age}`, born: world.year - age }); return { horse, price: 0, sire, year: horse.birthYear + 2 }; };
+  if (me.mares[2]) {
+    me.colts.push(foal(me.mares[0]!, "ダンディルート", 0), foal(me.mares[1]!, "テスコボーイ", 1), foal(me.mares[1]!, "リマンド", 0));
+    if (view !== "haigo") me.plans = [{ sire: "s:テスコボーイ", dam: me.mares[2]!, name: "テスコボーイ", fee: 3000, rent: 0, year: world.year, drawn: true }];
+  }
   // 走り終えた馬を3頭、自分の引退馬にする
   const old = Object.values(world.horses).filter(h => !h.ownerId && h.records.length > 5).sort((a, b) => b.records.filter(r => r.place === 1).length - a.records.filter(r => r.place === 1).length);
   old.filter(h => h.sex !== "female").slice(0, 2).forEach((h, i) => Object.assign(h, { ownerId: me.id, kind: "player", retired: true, road: i ? "merit" : "stud", ...(!i && { breed: { from: world.year, to: null } }) }));

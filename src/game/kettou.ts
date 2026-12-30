@@ -1,8 +1,9 @@
 // 血統を読む：親の引き方、クロスと血量、クロスになる馬の個性、相性の良い組（kimari 4）
 import { CONFIG } from "../config";
 import { total } from "../core/horse";
-import type { Horse, Kin, StatKey } from "../core/types";
-import { kinOf, MEIBA, toHorse, type Meiba } from "./data";
+import type { Horse, Kin, StatKey, Stats } from "../core/types";
+import kana from "../data/kana.json";
+import { kinOf, MEIBA, SHUBOBA, toHorse, type Meiba, type Shuboba } from "./data";
 import type { World } from "./types";
 
 const H = CONFIG.haigo;
@@ -18,6 +19,9 @@ export function horseOf(world: World, id: string): Horse | undefined {
   const m = MEIBA_BY_ID.get(id);
   return world.horses[id] ?? (m && toHorse(m));
 }
+
+/** 血統表に出す名前。よく出る英語の名前はカタカナにする */
+export const yomi = (name: string): string => (kana as Record<string, string>)[name] ?? name;
 
 // ---- クロス
 export type Kosa = "薄い" | "奇跡の血量" | "濃い";
@@ -72,13 +76,49 @@ const KOSEI: Record<string, Kosei> = {
   ステイゴールド: { up: ["stamina"], rough: true },
   ロードカナロア: { up: ["power", "speed"], dist: -1 },
 };
+/** 昔からよく出る種牡馬の個性（知られている特徴から置いた）。名前：得意な力、d ダート t 芝、+ 長い距離 - 短い距離、! 気性 */
+const V: Record<string, StatKey> = { ス: "speed", タ: "stamina", 瞬: "burst", 根: "guts", パ: "power" };
+const MUKASHI: Record<string, Kosei> = Object.fromEntries(`
+ニジンスキー タ+t|ニアークティック ス|ヌレイエフ スパt|サドラーズウェルズ タパ+t|プリンスキロ タ+|ナシュア パd|リボー タ+!|ネヴァーベンド ス|ヒンドスタン タ+t|バックパサー パ根d|セクレタリアト スパ|ネヴァーセイダイ タ
+マイバブー ス|シアトルスルー スパd|ダンジグ ス-|ストームキャット スパ-d!|トニービン タ瞬+t|ブラッシンググルーム ス瞬t|フェアトライアル ス-|フレンチデピュティ パd|デインヒル スパ-t|マームード タ|インリアリティ スd|ヴィクトリアパーク タ
+グロースターク タ+|クリムゾンサタン ス!|プリンスジョン タ|キングマンボ パ|ファロス タt|ターントゥ ス|サーゲイロード スt|クリスエス パタ|リヴァーマン スt|デピュティミニスター パd|ドナテッロ タ+|Roman ス-|ヴェイグリーノーブル タ+t
+ネヴァービート タ|ビッグゲーム ス|ガーサント タt|トムフール ス|グレイソヴリン スt!|オーエンテューダー タ+|クレイロン スt|ミルリーフ タt|レリック ス!|ロイヤルチャージャー ス!|スワップス スd|フォルリ タ|ダンシングブレーヴ 瞬タt|ブレニム タ
+レッドゴッド ス!|フォーティナイナー スパ-d|ポリネシアン ス-|ストームバード ス|ジェベル ス|ゴーンウェスト パス-|トムロルフ タ|プリンスリーギフト ス-t|パレスタイン ス|リュティエ スt|アンビオリクス タ|ダマスカス パd|カロ ス瞬|シルバーシャーク ス-
+ヴェンチア ス-t|セントクレスピン タt|ファリス タt|ロイヤルスキー ス-|サーアイヴァー 瞬t|ファピアノ スパd|チャイナロック タ+|テューダーミンストレル ス-|ラストタイクーン スt|フェアリーキング スt|シンザン タ根t|ハイセイコー パス|アローエクスプレス ス-t|タケシバオー スパ|ヤマニンスキー タt|ルーラーシップ タ+t|アリシドン タ+|アルサイド タ+|セフト ス-|クラリオン ス`
+  .trim().split(/[|\n]/).map(x => {
+    const [name, c] = x.split(" ") as [string, string], has = (k: string) => c.includes(k);
+    return [name, { up: [...c].flatMap(k => V[k] ?? []), ...(has("!") && { rough: true }), ...(has("d") ? { surface: "dirt" as const } : has("t") && { surface: "turf" as const }), ...(has("+") ? { dist: 1 as const } : has("-") && { dist: -1 as const }) }];
+  }));
+
+// ---- 海外の種牡馬（shuboba.json）。能力の数字はないので、書いてある特徴から形を作る
+const UMI = new Map<string, Shuboba>(SHUBOBA.kaigai.map(s => [`s:${s.name}`, s]));
+const KYORI: Record<string, [number, number]> = { 短距離: [1000, 1400], マイル: [1400, 1800], 中距離: [1800, 2200], 長距離: [2400, 3200] };
+const goodOf = (s: { good?: string }): StatKey[] => STATS.filter(k => s.good?.includes({ speed: "スピード", stamina: "スタミナ", burst: "瞬発力", guts: "根性", power: "パワー" }[k]));
+/** 適性と、平均からの得意・不得意 */
+export interface Katachi { turf: number; dirt: number; min: number; max: number; form: Stats }
+const formOf = (up: StatKey[]): Stats => Object.fromEntries(STATS.map(k => [k, !up.length ? 0 : up.includes(k) ? H.umi.good : (-H.umi.good * up.length) / (STATS.length - up.length)])) as Stats;
+/** 愛馬・名馬は能力から、海外の種牡馬と昔の種牡馬は書いてある特徴から。どれでもなければ undefined */
+export function katachiOf(world: World, id: string): Katachi | undefined {
+  const h = horseOf(world, id), s = UMI.get(id), [on, off] = H.umi.surface as [number, number];
+  if (h) { const m = total(h.peak), a = h.aptitude; return { turf: a.turf, dirt: a.dirt, min: a.minDistance, max: a.maxDistance, form: Object.fromEntries(STATS.map(k => [k, h.peak[k] - m])) as Stats }; }
+  if (s?.surface) {
+    const d = Object.entries(KYORI).filter(([k]) => s.dist?.includes(k)).map(([, v]) => v), turf = s.surface.includes("芝"), dirt = s.surface.includes("ダート");
+    return { turf: turf ? on : off, dirt: dirt ? on : off, min: d.length ? Math.min(...d.map(x => x[0])) : H.neutral[0]!, max: d.length ? Math.max(...d.map(x => x[1])) : H.neutral[1]!, form: formOf(goodOf(s)) };
+  }
+  const o = id.startsWith("s:") ? MUKASHI[id.slice(2)] : undefined;
+  if (!o) return undefined;
+  const [min, max] = H.umi.far[(o.dist ?? 0) + 1]!;
+  return { turf: o.surface === "dirt" ? off : on, dirt: o.surface === "turf" ? off : o.surface === "dirt" ? on : H.umi.both, min: min!, max: max!, form: formOf(o.up) };
+}
 /** その馬の得意な力（平均より高い力を2つまで） */
 const strong = (h: Horse): StatKey[] => { const m = total(h.peak); return STATS.filter(k => h.peak[k] >= m + H.strong).sort((a, b) => h.peak[b] - h.peak[a]).slice(0, 2); };
 /** クロスになる馬の個性。表にない馬は、その馬の能力から決める。能力も分からなければ undefined */
 export function koseiOf(world: World, id: string): Kosei | undefined {
   const name = lookupOf(world)(id)?.name, fixed = name && !world.horses[id]?.ownerId ? KOSEI[name] : undefined;
   if (fixed) return fixed;
-  const h = horseOf(world, id);
+  const old = name && !id.startsWith("m:") && !world.horses[id] ? MUKASHI[name] : undefined, umi = UMI.get(id), h = horseOf(world, id);
+  if (old) return old;
+  if (umi) { const k = katachiOf(world, id)!, mid = (k.min + k.max) / 2; return { up: goodOf(umi), surface: k.dirt > k.turf ? "dirt" : "turf", ...(mid < 1500 ? { dist: -1 as const } : mid > 2200 ? { dist: 1 as const } : {}) }; }
   if (!h) return undefined;
   const up = strong(h), mid = (h.aptitude.minDistance + h.aptitude.maxDistance) / 2;
   return {
