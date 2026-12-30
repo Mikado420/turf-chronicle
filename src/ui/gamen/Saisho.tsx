@@ -30,7 +30,7 @@ export function Saisho({ world, net, onContinue, onStart, onInvite, settings = f
       /* 馬を持つまでは、人と馬が入らない所だけを切り出す */
       <Gamen bg="./gamen/bg_title.jpg" kiri={owned ? undefined : [434, 190, 1254, 579]}>
         <img className="a" src="./gamen/logo.png" alt="ターフクロニクル" style={{ left: 36, top: 30, width: 430, filter: "brightness(1.35) drop-shadow(0 3px 10px rgba(0,0,0,.7))" }} />
-        <span className="a n" style={{ left: 52, top: 112, fontSize: 17, letterSpacing: ".52em", textShadow: "0 0 6px #2a1500, 0 1px 3px #2a1500" }}>TURF CHRONICLE</span>
+        <span className="a n" style={{ left: 52, top: 112, fontSize: 17, letterSpacing: ".52em", textShadow: "0 0 3px #1c0e00, 0 0 8px #1c0e00, 0 0 16px #1c0e00, 0 1px 2px #000" }}>TURF CHRONICLE</span>
 
         <Ita x={0} y={300} w={330} h={38} cut={16} style={{ paddingLeft: 44 }}>
           {lap && <span className="f12 g" style={{ marginRight: 5 }}>{lap}</span>}

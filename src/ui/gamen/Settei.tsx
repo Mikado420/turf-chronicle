@@ -37,7 +37,7 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
   const rows = [["音楽", sound.music, (n: number) => ({ music: n })], ["効果音", sound.se, (n: number) => ({ se: n })], ["実況", sound.voice, (n: number) => ({ voice: n })], ["歓声と足音", sound.crowd, (n: number) => ({ crowd: n, hoof: n })]] as const;
   const shown = rows.filter(([label]) => CONFIG.koe || label !== "実況");
   const button = (x: number, y: number, w: number, text: string, onClick: () => void, disabled?: boolean) =>
-    <Ita x={x} y={y} w={w} h={34} style={{ ...mid, fontSize: 13, opacity: disabled ? .45 : 1 }} disabled={disabled} onClick={onClick}>{text}</Ita>;
+    <Ita x={x} y={y} w={w} h={34} style={{ ...mid, fontSize: 13 }} disabled={disabled} onClick={onClick}>{text}</Ita>;
   return (
     <Gamen bg="./gamen/bg_yoso.jpg" title={sheet?.kind === "hikitsugi" ? "引き継ぎ" : "設定"} titleW={156} onBack={sheet && !first ? () => setSheet(null) : close}>
       {sheet?.kind === "hikitsugi" ? net && <Hikitsugi net={net} onMoved={close} /> : sheet?.kind === "credit" ? <Ita x={172} y={80} w={500} h={250} style={{ display: "block", padding: "14px 24px" }}>
@@ -65,7 +65,7 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
         <Ita x={44} y={242} w={376} h={28} style={{ padding: "0 16px" }}><b>愛馬の名前の声</b></Ita>
         <Ita x={44} y={276} w={130} h={34} style={{ padding: "0 14px", fontSize: 13 }}>合成の声で呼ぶ</Ita>
         <Seg items={[["0", "しない"], ["1", "する"]]} on={sound.names ? "1" : "0"} x={184} y={276} w={115} h={34} onPick={v => setSound({ names: v === "1" })} />
-        <Ita x={44} y={316} w={376} h={30} style={{ padding: "0 14px", fontSize: 11 }}>名前だけを外部の音声サービス（tts.quest）に送って作る</Ita>
+        <Ita x={44} y={316} w={376} h={30} style={{ padding: "0 14px", fontSize: 13 }}>馬の名前だけを、外の音声サービスに送ります</Ita>
         <Ita x={44} y={352} w={130} h={30} style={{ padding: "0 14px", fontSize: 13 }}>実況の出し方</Ita>
         <Seg items={[["both", "両方"], ["text", "字幕"], ["voice", "声"]]} on={sound.jikkyo} x={184} y={352} w={76} h={30} onPick={v => setSound({ jikkyo: v as typeof sound.jikkyo })} />
         </>}

@@ -8,6 +8,7 @@ import { weekView, type RaceView } from "../miru";
 import { tv } from "../stage3d";
 import { useNokori } from "../otoban";
 import { dispatch, useStore } from "../store";
+import { UMA } from "../bu/atama";
 
 const CHOICES: [Watch, string][] = [["skip", "飛ばす"], ["digest", "ダイジェスト"], ["full", "すべて見る"]];
 /** これより多い週は、行を詰める */
@@ -50,15 +51,15 @@ export function Kansen({ world }: { world: World }) {
         const big = wide ? i === views.length - 1 : /^(G|Jpn)1$/.test(v.race.grade);
         const y = (wide ? 64 : 58) + i * pitch, h = wide ? (big ? 70 : 50) : pitch - 5;
         const course = `${v.race.course} ${surfaceLabel(v.race.surface)}${v.race.distance}m`;
-        const mine = v.entries.some(e => e.horse.mine) && <Tile iro="#1f55c0" style={{ height: 18, padding: wide ? "0 9px" : "0 5px", fontSize: wide ? 12 : 11 }}>愛馬が出る</Tile>;
+        const own = v.entries.some(e => e.horse.mine), mine = own && <Tile iro="#1f55c0" style={{ height: 18, padding: "0 9px", fontSize: 12 }}>愛馬が出る</Tile>;
         const name = <b className={wide ? "f16 t cut" : `${big ? "kin" : "t"} cut`} style={wide ? undefined : { fontSize: 15 }}>{v.race.name}</b>;
         const body = wide ? (
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>{name}<Fuda grade={v.race.grade} />{mine}</div>
             <div className="f12 g" style={{ marginTop: 2 }}>{course}</div>
           </div>
-        ) : <>{name}<Fuda grade={v.race.grade} /><span className="f12 g" style={{ whiteSpace: "nowrap" }}>{course}</span>{mine}</>;
-        const style = wide ? { padding: big ? "0 16px 0 20px" : "0 14px 0 18px" } : { padding: "0 14px 0 16px", gap: 7 };
+        ) : <>{own && <i style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: "#3b82ff" }} />}{own && <svg viewBox="-13 -13 26 26" width="20" height="20" role="img" aria-label="愛馬が出る" style={{ flex: "none" }}><path d={UMA} fill="#7fb2ff" /></svg>}{name}<Fuda grade={v.race.grade} /><span className="f12 g" style={{ whiteSpace: "nowrap" }}>{course}</span></>; // せまいときは、左の青い帯と馬の印
+        const style = wide ? { padding: big ? "0 16px 0 20px" : "0 14px 0 18px" } : { padding: `0 14px 0 ${own ? 12 : 16}px`, gap: 7 };
         return wide && big
           ? <Kin key={v.race.id} x={44} y={y} w={756} h={h} style={style}>{body}</Kin>
           : <Ita key={v.race.id} x={44} y={y} w={756} h={h} line={wide ? undefined : .9} m={big ? "kin" : undefined} style={style}>{body}</Ita>;

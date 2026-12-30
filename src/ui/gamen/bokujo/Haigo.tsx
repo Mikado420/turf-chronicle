@@ -8,6 +8,7 @@ import { dispatch, useStore } from "../../store";
 import { Aisho, AISHO } from "./Aisho";
 import { Confirm, num, owner, type Ask, type BP } from "./parts";
 import { Baba, Hyo, Ko, Tokui, Uma, Waku } from "./Seisan";
+import { Chijimu } from "../../Chijimu";
 
 const TABS = ["おすすめ", "名馬", "海外", "友達の馬"] as const, MIRU = ["配合評価", "血統表", "子の成績"] as const;
 const MARKS = AISHO.map(([m]) => m), MONTH = CONFIG.bokujo.breedMonth, YASUI = 3000;
@@ -89,7 +90,7 @@ export function Haigo({ world, left, go, dam: first }: BP & { dam?: string }) {
         <div className="k-suberu">
           {list.map(a => (
             <button type="button" key={a.s.id} className={`k-r${a === x ? " on" : ""}`} aria-pressed={a === x} onClick={() => (a === x ? setMiru(0) : setSel(a.s.id))}>
-              <Aisho m={a.v.mark} /><b className={`l${a.s.name.length > 8 ? " nagai" : ""}`}>{a.s.name}</b>
+              <Aisho m={a.v.mark} /><b className="l"><Chijimu>{a.s.name}</Chijimu></b>
               <span className="k-mi"><Baba {...a.v.ko} /><i className="n">{a.v.ko.min}〜{a.v.ko.max}</i><Tokui list={a.v.ko.up} /></span>
               <span className="n">{a.v.stakes ? `${a.v.stakes}頭` : "－"}</span><b className="n ryo">{num(a.s.fee)}</b>
             </button>

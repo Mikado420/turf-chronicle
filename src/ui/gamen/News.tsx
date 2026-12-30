@@ -32,7 +32,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
   const row = (a: NewsArticle, i: number) => (
     <button type="button" key={a.title + i} className="nw-row" data-oto="mekuru" onClick={() => setOpen(a)}>
       <Cat a={a} /><b>{a.title}</b>
-      <small>{kazu(a.title) > 0 ? <i>一言{kazu(a.title)}</i> : a.hot ? <><s>注目</s>{a.hot}</> : null}</small>
+      <small>{kazu(a.title) > 0 ? <i>一言{kazu(a.title)}</i> : (a.hot ?? 0) >= 70 ? <s>注目</s> : null}</small>
     </button>
   );
   const at = open ? list.indexOf(open) : -1;

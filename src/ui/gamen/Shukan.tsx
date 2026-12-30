@@ -45,7 +45,7 @@ export function Shukan({ world, onRace, onNext }: { world: World; onRace: (index
               <button type="button" key={v.race.id} className={`kk-row${run ? " on" : ""}`} onClick={() => onRace(i)}>
                 <div className="kk-head"><b style={{ fontSize: 16 }}>{v.race.name}</b><Fuda grade={v.race.grade} />
                   {bets?.some(s => s.pay > 0 && !s.refund) && <Tile iro="#c8262e" style={{ height: 18, padding: "0 6px", fontSize: 12 }}>的中</Tile>}
-                  {run && <Tile iro="#7d5312" style={{ height: 18, padding: "0 6px", fontSize: 12 }}>愛馬 {run.place}{typeof run.place === "number" ? "着" : ""}</Tile>}
+                  {run && <Tile iro="#7d5312" style={{ height: 18, padding: "0 6px", fontSize: 12, color: "#fff" }}>愛馬 {run.place}{typeof run.place === "number" ? "着" : ""}</Tile>}
                   {n !== undefined && <b className="n sp" style={{ fontSize: 19, color: n < 0 ? "#23407f" : "#b8161e" }}>{signed(n)}</b>}
                   <span className={`kk-sum f12${n === undefined ? " sp" : ""}`}>›</span></div>
                 <div className="kk-top3">{top.map(k => <span key={k}>{res.place[k]}着<Waku waku={frame(k + 1, v.entries.length)} n={k + 1} s={18} z={12} />{v.entries[k]!.horse.name}</span>)}</div>

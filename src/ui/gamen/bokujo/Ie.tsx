@@ -8,6 +8,7 @@ import { tanetsuke } from "./Haha";
 import { owner, type BP } from "./parts";
 import { Kao, Waku } from "./Seisan";
 import { canEnter, yotei } from "./Waka";
+import { Chijimu } from "../../Chijimu";
 
 type Colt = ReturnType<typeof waitingView>[number];
 const B = CONFIG.bokujo, TABS = ["生産", "馬を買う", "セリ", "施設"] as const;
@@ -26,7 +27,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
         return (
           <button type="button" key={c.id} className={hot ? "hot" : ""} onClick={() => go("waka", c.id)}>
             <Kao keiro={c.coatName} w={list.length > 1 ? 34 : 44} h={list.length > 1 ? 36 : 56} />
-            <div><b className={c.sex === "牡" ? "osu_" : "mesu"}>{c.name || `${c.age ? `${c.age}歳` : "当歳"}　${c.sex}`}</b>{list.length < 3 && <small>父 {c.sire}</small>}<small className={hot ? "hot" : ""}>{waku.full && !c.name && canEnter(c, world.year, month) ? "厩舎の空き待ち" : yotei(c, world.year, month)}</small></div>
+            <div><b className={c.sex === "牡" ? "osu_" : "mesu"}>{c.name || `${c.age ? `${c.age}歳` : "当歳"}　${c.sex}`}</b>{list.length < 3 && <small><Chijimu>{`父 ${c.sire}`}</Chijimu></small>}<small className={hot ? "hot" : ""}>{waku.full && !c.name && canEnter(c, world.year, month) ? "厩舎の空き待ち" : yotei(c, world.year, month)}</small></div>
           </button>
         );
       })}</div>
@@ -39,7 +40,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
       <div key={id} className="k-ie">
         <button type="button" className="k-ha" onClick={() => go("hinba", id)}>
           <Kao keiro={coatOf(world, id)} w={56} h={70} />
-          <div><b>{m.name}</b><small>父 {kettoView(world, id)?.s?.name ?? "不明"}</small><small className="ko">{m.age}歳　{kids.length + own.length ? `子${kids.length + own.length}頭　${won ? `重賞馬${won}頭` : ""}` : "子はまだ"}</small></div>
+          <div><b>{m.name}</b><small><Chijimu>{`父 ${kettoView(world, id)?.s?.name ?? "不明"}`}</Chijimu></small><small className="ko">{m.age}歳　{kids.length + own.length ? `子${kids.length + own.length}頭　${won ? `重賞馬${won}頭` : ""}` : "子はまだ"}</small></div>
         </button>
         <div className={`k-ta${t.todo ? " ima" : t.sire ? "" : " nashi"}`}>
           {t.todo ? <><button type="button" className="k-bt aka" onClick={() => go("haigo", id)}>相手を選ぶ</button><small>{t.text}</small></> : t.sire ? <><b className="ok">✓ 決まり</b><b>父 {t.sire}</b><small>{t.text}</small></> : t.text}

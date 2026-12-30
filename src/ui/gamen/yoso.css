@@ -21,10 +21,14 @@
   .y-tabs button { user-select: none; flex: none; height: 36px; padding: 0 13px; font-size: 14px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; }
   .y-tabs button.on { padding-right: 20px; background: linear-gradient(#fff, #e9edf0 46%, #bcc5cd 52%, #eef1f3); color: #14181d; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
   .y-tabs small { margin-left: 5px; font-size: 12px; }
-  .y-joken { flex: none; font-size: 13px; white-space: nowrap; }
+  .y-who .hiro { position: relative; width: 36px; }
+  .y-who .hiro::before { content: ""; position: absolute; inset: -6px -8px; }
+  .y-who .hiro svg { display: block; width: 20px; height: 20px; margin: 0 auto; fill: none; stroke: #14181d; stroke-width: 2; }
+  .y-joken { flex: none; font-size: 12.5px; line-height: 16px; white-space: nowrap; }
+  .y-joken small { display: block; font-size: 12.5px; color: #c9d1d8; }
   .y-joken i.turf { color: #7fd79b; }
   .y-joken i.dirt { color: #e8b27a; }
-  .y-time { flex: none; margin-left: auto; display: flex; align-items: center; }
+  .y-time { flex: none; margin-left: auto; padding-left: 12px; border-left: 1px solid #6b7681; display: flex; align-items: center; }
 
   .y-kami { position: absolute; display: flex; flex-direction: column; background: var(--y-kami); color: #171c26; white-space: nowrap; }
   .y-kami.hidari { z-index: 2; box-shadow: 3px 0 8px #000a; }
@@ -90,7 +94,7 @@
   .y-who button { flex: none; width: 58px; height: 36px; text-align: center; font-size: 13px; background: var(--y-gin); color: #14181d; box-shadow: 0 1px 3px #000; text-shadow: none; }
   .y-sg { display: grid; align-items: center; text-align: center; grid-template-columns: 36px 1fr 120px 40px 30px 72px 40px; }
   .semai .y-sg { grid-template-columns: 34px 1fr 78px 38px 28px 68px 38px; }
-  .full .y-sg { grid-template-columns: 46px 1fr 140px 58px 48px 48px 150px 104px 60px; }
+  .full .y-sg { grid-template-columns: 46px 1fr 136px 48px 40px 40px 128px 92px 50px; }
   .y-sg .l { padding-left: 7px; }
   .y-sh { flex: none; height: 21px; background: linear-gradient(#cfd6dc, #b7c0c8); box-shadow: inset 0 1px 0 #fff; font-size: 11.5px; color: #3c4652; }
   .y-sh small { font-size: 10.5px; }
@@ -102,7 +106,7 @@
   .y-sr.near::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #0f7a3c; }
   .y-sr .re { min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; }
   .y-sr .re i { flex: none; padding: 0 4px; font: 700 11px/16px MP; color: #fff; border-radius: 2px; background-image: linear-gradient(#ffffff38, #0000 50%, #0002); box-shadow: inset 0 1px 0 #ffffff70, 0 1px 1px #0005; }
-  .y-sr .re s { min-width: 0; overflow: hidden; text-overflow: clip; }
+  .y-sr .re .maru.maru { width: 15px; height: 15px; border-radius: 50%; background: #c95200; color: #fff; font-size: 12px; line-height: 15px; letter-spacing: 0; text-align: center; }
   .y-sr .re u { flex: none; margin-left: auto; font-size: 11px; letter-spacing: -.04em; color: #b34700; }
   .full .y-sr .re u { margin: 0 0 0 4px; font-size: 12px; letter-spacing: 0; }
   .y-sr i.turf { color: #12803a; }
@@ -147,7 +151,11 @@
   .y-foot .gin u { width: 11px; height: 11px; margin-right: 6px; border: 1px solid #7b858f; background: #fff; }
   .y-foot .gin.kyori u { border-color: #0f7a3c; background: #0f7a3c; }
   .y-foot .aka { flex: none; width: 243px; background: linear-gradient(#ff7468 0, #d92b31 8%, #c11a22 47%, #8b0a12 53%, #ad131b 92%, #f0c96a 96%); box-shadow: inset 0 0 0 1px #ffb9a055; color: #fff; font-size: 19px; letter-spacing: .05em; text-shadow: 0 1px 3px rgba(60, 0, 0, .9); }
+  .y-foot .aka:disabled { opacity: 1; background: linear-gradient(#2a323b, #12171d); box-shadow: inset 0 1px 0 #59636f; color: #9aa5af; text-shadow: none; }
   .y-foot .aka:only-child { flex: 1; }
+  .y-foot .ko.ko:first-child { flex: 78; }
+  .y-foot .ko.ko:nth-child(2) { flex: 106; }
+  .y-foot .ko ~ .aka { width: 224px; }
   .y-foot .aka b { margin-right: 3px; font: 600 27px/1 BC, MP; }
   .y-foot .aka i { width: 9px; height: 15px; margin-left: 12px; background: #fff; clip-path: polygon(0 0, 35% 0, 100% 50%, 35% 100%, 0 100%, 60% 50%); }
   .y-erabu { flex: none; width: 236px; display: flex; background: var(--y-gin); }

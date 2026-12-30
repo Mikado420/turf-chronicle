@@ -6,6 +6,10 @@
   b, i, s, em, u { font-weight: inherit; font-style: normal; text-decoration: none; }
   button { font: inherit; letter-spacing: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
+  /* 押せないボタン：後ろを透かさず、黒い板に灰色の字 */
+  .b-aka:disabled, .b-kuro:disabled { opacity: 1; background: linear-gradient(#2a323b, #12171d); box-shadow: inset 0 1px 0 #59636f; color: #aab4bd; text-shadow: none; }
+  .b-aka:disabled > .bgs, .b-kuro:disabled > .bgs, .b-aka:disabled > .sh { display: none; }
+  .b-kuro:disabled > *:not(.bgs) { opacity: .8; }
   button:focus-visible { outline: 2px solid #f0c957; outline-offset: 2px; }
 
   /* 名前を入れる所（銀の板の中） */

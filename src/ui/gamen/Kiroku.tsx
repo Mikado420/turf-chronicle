@@ -6,6 +6,7 @@ import { faceOf, Gamen, Ita, Kin, Wa } from "../bu";
 import { motoOf } from "../kage";
 import { dendoCoat, dendoList, dendoView, seiha } from "../miru";
 import { Hyosho, Seiseki } from "./KirokuHyo";
+import { Chijimu, mijika } from "../Chijimu";
 
 export type KirokuTab = "seiha" | "dendo" | "hyosho" | "seiseki";
 const TABS: [KirokuTab, string][] = [["seiha", "重賞制覇"], ["dendo", "殿堂"], ["hyosho", "表彰"], ["seiseki", "予想の成績"]];
@@ -32,11 +33,10 @@ function Seiha({ world }: { world: World }) {
     {world.owners.length > 1 && !motoOf(world) && <Seg items={world.owners.map((o, i) => [String(i), i ? o.name : "自分"])} on={String(who)} x={800 - world.owners.length * 78} y={60} w={72} h={26} onPick={v => setWho(Number(v))} />}
     {races.map((r, i) => {
       const x = 44 + (i % cols) * step, y = 95 + Math.floor(i / cols) * tall, w = step - 5, h = tall - 6;
-      const small = r.name.length * 12 > w - 4, two = small && level === 1; // GⅠは長い名前を2行にする。GⅡ・GⅢは高さがないので字を詰める
-      const name = <span style={two ? { fontSize: 12, lineHeight: 1.05, textAlign: "center", wordBreak: "break-all", padding: "0 2px" } : { fontSize: small ? Math.max(8, (w - 4) / r.name.length) : 12, whiteSpace: "nowrap", lineHeight: 1.2 }}>{r.name}</span>;
+      const name = <Chijimu style={{ maxWidth: w - 12, fontSize: 12, lineHeight: 1.2 }}>{mijika(r.name)}</Chijimu>; // 短い言い方があれば使い、それでも入らなければ字を縮める
       const style = { flexDirection: "column" as const, justifyContent: "center", alignItems: "center", padding: 0, overflow: "hidden" };
       return r.horse
-        ? <Kin key={r.name} thin x={x + 1} y={y + 1} w={w - 2} h={h - 2} style={style}>{name}<b style={{ fontSize: Math.min(11.5, (w - 4) / r.horse.length), whiteSpace: "nowrap", lineHeight: 1.2 }}>{r.horse}</b></Kin>
+        ? <Kin key={r.name} thin x={x + 1} y={y + 1} w={w - 2} h={h - 2} style={style}>{name}<Chijimu style={{ maxWidth: w - 12, fontSize: 11.5, lineHeight: 1.2 }}>{r.horse}</Chijimu></Kin>
         : <Ita key={r.name} x={x} y={y} w={w} h={h} cut={6} style={{ ...style, color: "#c3cad1" }}>{name}</Ita>;
     })}
   </>;

@@ -15,6 +15,7 @@
   & .kcard { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 0 8px 0 112px; text-align: left; line-height: 16px; white-space: nowrap; }
   & .kcard b { font-size: 14.5px; }
   & .kblock { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 16px; text-align: left; line-height: 17px; white-space: nowrap; }
+  & .knedan { display: flex; align-items: center; gap: 18px; font-size: 15px; line-height: 50px; }
   & .kmid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; line-height: 16px; white-space: nowrap; }
   & .kfac { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 6px 0; text-align: center; }
   & .kfac b { font-size: 14px; }

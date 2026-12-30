@@ -68,7 +68,7 @@ export function Skill({ world, horse, go }: Ctx) {
       {names.slice(at * PER, at * PER + PER).map((s, i) => (
         <Row key={s.name} on={s.name === picked} x={470 + (i % 2) * 168} y={96 + (i >> 1) * 70} w={162} h={62} className="askill" onClick={() => setPicked(s.name)} disabled={!!s.why}>
           <b className="f13">{s.name}</b><span className="f12">{effectOf(s.name)}</span>
-          <Tile iro={s.name === picked ? "#1d232b" : "#38424e"} className="acount"><span className="f12 t">{s.n}</span></Tile>
+          <b className="acount">×{s.n}</b>
         </Row>
       ))}
       {horse.skillUsed ? <Note y={308} h={20}><span className="f12">{used?.text ? `厩舎から　${used.text}` : "今週はもう使いました"}</span></Note>

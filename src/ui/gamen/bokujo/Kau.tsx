@@ -10,6 +10,7 @@ import { dispatch } from "../../store";
 import { Red, Row } from "../aiba-bu";
 import { Nazuke } from "../Nazuke";
 import { Confirm, Mai, num, owner, Screen, type Ask, type BP } from "./parts";
+import { Chijimu } from "../../Chijimu";
 
 const fullAge = (y: YoungView) => `${y.age}歳　${y.sex}`;
 
@@ -32,7 +33,7 @@ export function Kau({ world, left, go, aiba }: BP) {
     <Screen bg="./gamen/bgb_boku.jpg" kurai title="馬を買う" sub={`次の入れ替えは${marketWeeks(world)}週後`} titleW={316} onBack={() => go("top")} medals={me.medals} left={left}>
       {offers.map((y, i) => (
         <Row key={y.id} on={i === sel} x={44 + (i % 3) * 256} y={62 + Math.floor(i / 3) * 128} w={244} h={116} className="kcard" onClick={() => setSel(i)}>
-          <b>{y.label}</b><span className="f12">{y.sex}　父 {y.sire}</span><span className="f12">{y.age === 2 && ready ? "すぐ走れる" : y.age === 2 ? "6月から" : "来年6月から"}</span><Mai n={y.price} s={25} />
+          <b>{y.label}</b><Chijimu className="f12">{`${y.sex}　父 ${y.sire}`}</Chijimu><span className="f12">{y.age === 2 && ready ? "すぐ走れる" : y.age === 2 ? "6月から" : "来年6月から"}</span><Mai n={y.price} s={25} />
         </Row>
       ))}
       {offers.map((y, i) => <Shashin key={y.id} x={51 + (i % 3) * 256} y={69 + Math.floor(i / 3) * 128} w={96} h={102} keiro={y.coatName} />)}

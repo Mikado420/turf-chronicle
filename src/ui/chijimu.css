@@ -1,0 +1,2 @@
+.chijimu { display: block; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.chijimu > span { display: inline-block; min-width: max-content; transform-origin: 0 50%; }

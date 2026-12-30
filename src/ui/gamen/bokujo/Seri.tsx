@@ -83,7 +83,7 @@ export function Seri({ world, left, go }: BP) {
       {!x && <Ita x={222} y={170} w={400} h={45} className="asub">{seri ? "今年のセリは終わりました" : closed}</Ita>}
       {x && <>
         <Ita x={454} y={62} w={346} h={100} line={0} className="kmid">
-          <span className="f12">{price ? "いまの値段" : "始まりの値段"}</span><Mai n={now} s={50} />
+          <div className="knedan"><span>{price ? "いまの値段" : "始まりの値段"}</span><Mai n={now} s={50} /></div>
           {x.leader && <span className="f12">{x.leader}がいちばん</span>}
         </Ita>
         <Ita x={454} y={172} w={346} h={32} className="kline"><b>{me.name}</b><span className="sp f12">{x.own ? "自分の出した馬" : x.limit ? (now >= x.limit && !mine ? "上限に届きました" : `上限 ${num(x.limit)}枚`) : "降りています"}</span></Ita>

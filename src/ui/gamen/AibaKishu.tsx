@@ -54,7 +54,7 @@ export function Sagasu({ world, horse, draft, go }: Ctx) {
         <Row key={g || "all"} on={g === good} x={470 + (i % 4) * 94} y={140 + Math.floor(i / 4) * 46} w={90} h={40} className="asub" onClick={() => { setGood(g); setChoosing(false); setPage(0); }}><span className="f13">{g || "すべて"}</span></Row>
       )) : rows.map((r, i) => (
         <Row key={r.id} on={r.id === picked} x={470} y={138 + i * 46} w={374} h={40} className="arider" onClick={() => setPicked(r.id)} disabled={!!r.busy}>
-          <span className="acol"><b className="f13">{r.name}</b><span className="f12">{r.busy ? `${r.busy}に乗る` : about(r)}</span></span><Power r={r} />
+          <span className="acol atume"><b className="f13">{r.name}</b><span className="f12">{r.busy ? `${r.busy}に乗る` : about(r)}</span></span><Power r={r} />
         </Row>
       ))}
       {!choosing && !rows.length && <Note y={138}><span className="f12">見つかりません</span></Note>}

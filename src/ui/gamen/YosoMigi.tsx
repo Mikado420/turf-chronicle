@@ -9,8 +9,9 @@ import { faceOf } from "../bu/keiro";
 import { surfaceLabel } from "../format";
 import { placeText, runsOf } from "../HorseTable";
 import { Ban, iroOf, kakuOf } from "./YosoHyou";
+import { Chijimu } from "../Chijimu";
 
-const TAG: Record<Note, string> = { late: "出遅れ", boxed: "前が詰まる", bump: "接触", hampered: "不利", shoe: "落鉄", bleed: "鼻出血", fib: "心房細動", demoted: "降着" }, MIJIKA: Partial<Record<Note, string>> = { late: "出遅", boxed: "詰まり", bleed: "鼻血", fib: "心房" }; // MIJIKA=狭い所での短い言い方
+const TAG: Record<Note, string> = { late: "出遅れ", boxed: "前が詰まる", bump: "接触", hampered: "不利", shoe: "落鉄", bleed: "鼻出血", fib: "心房細動", demoted: "降着" }, MIJIKA: Partial<Record<Note, string>> = { late: "出遅", boxed: "詰まり", bleed: "鼻血", fib: "心房" }; // MIJIKA=表の中での短い言い方。狭いときは丸い「!」だけ
 
 const BABA = ["良", "稍", "重", "不"];
 /** 着差。勝ったときは2着につけた差 */
@@ -25,10 +26,10 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: Sei
       <div className="y-who" style={{ backgroundImage: `linear-gradient(90deg, #0000 66px, #12161bd8 104px, #1b222a), url(${face.im})`, backgroundPosition: `0 0, -318px ${-Math.round(face.src[1] * 0.355) + 6}px` }}>
         <Ban n={e.n} size={size} />
         <div>
-          <p><em>{h.name}</em>{h.sex}{h.age}　{h.style}　<span>{e.jockey ?? "－"}</span></p>
+          <p><em>{h.name}</em>{h.sex}{h.age}　{full && `${h.style}　`}<span>{e.jockey ?? "－"}</span></p>
           <p>{runs.length}戦{runs.filter(r => r.place === 1).length}勝　{h.body}kg({h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff})　<i>{e.hint?.text ? `パドック：${e.hint.text}` : ""}</i>{full && e.rider && <span>　騎手の腕前{e.rider.arm}・{e.rider.item}{e.rider.rank}</span>}{full && h.title && <span>　{h.title}</span>}{full && e.sub && <span>　{e.sub}</span>}</p>
         </div>
-        <button type="button" onClick={onFull}>{full ? "戻す" : "広げる"}</button>
+        <button type="button" className={full ? "" : "hiro"} aria-label={full ? "戻す" : "広げる"} onClick={onFull}>{full ? "戻す" : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6" /></svg>}</button>
       </div>
       <div className="y-sh y-sg"><span>着</span><span className="l">レース<small>（押すと結果）</small></span><span className="l">コース</span><span>着差</span><span>人気</span>{full && <><span>頭数</span><span className="l">勝った馬</span></>}<span>通過順</span><span>上がり</span></div>
       <div className="y-srows" key={h.id}>
@@ -38,7 +39,7 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: Sei
           return (
             <button type="button" key={i} className={`y-sr y-sg ${iroOf(r)}${near?.(r) ? " near" : ""}`} aria-label={`${r.year}年 ${r.name}の結果`} onClick={() => onRun(r)}>
               <b>{placeText(r)}</b>
-              <span className="l re"><i style={{ background: c }}>{t}</i><s>{r.name}</s>{r.note && <u>{(!full && MIJIKA[r.note]) || TAG[r.note]}</u>}</span>
+              <span className="l re"><i style={{ background: c }}>{t}</i><Chijimu>{r.name}</Chijimu>{r.note && (full ? <u>{MIJIKA[r.note] ?? TAG[r.note]}</u> : <u className="maru" title={TAG[r.note]}>!</u>)}</span>
               <span className="l">{(full || wide) && r.course ? `${r.course} ` : ""}<i className={r.surface}>{surfaceLabel(r.surface)}</i>{r.distance}{r.going !== undefined ? ` ${BABA[r.going]}` : ""}</span>
               <span className="n">{sa(r)}</span><span className="n">{r.pop ?? "－"}</span>
               {full && <><span className="n">{r.field ?? "－"}</span><span className="l ka">{r.won ?? "－"}</span></>}

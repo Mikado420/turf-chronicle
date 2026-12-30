@@ -24,7 +24,7 @@ body { font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; }
 .okfuda .ten u { width: 9px; height: 9px; border-radius: 50%; background: #0006; border: 1.5px solid #b9c3cd; }
 .okfuda .ten .y { background: #33c46b; border-color: #c9f5d9; }
 .okfuda .nin { font: 600 17px/1 BC, MP; }
-.modosu.modosu.modosu { flex: none; width: 64px; height: 34px; background: linear-gradient(#e9edf2, #b9c2cc); color: #1a2230; font-weight: 700; }
+.modosu.modosu.modosu { flex: none; width: 64px; height: 34px; display: flex; align-items: center; justify-content: center; background: linear-gradient(#59636f, #2a323b 8%, #12171d); border: 1px solid #7b8794; color: #fff; font-weight: 700; }
 
 /* 見ている間に、ほかの人が先へ進んだときの知らせ */
 .stage .saki { position: absolute; left: 50%; top: 8px; z-index: 6; transform: translateX(-50%); padding: 4px 14px; background: #0a0d11c8; color: #ffe08a; font-size: 12.5px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: saki 7s forwards; }

@@ -9,7 +9,7 @@
   .nw-row:active { background: #fbeab4; }
   .nw-row b { font-size: 13px; line-height: 17px; max-height: 34px; overflow: hidden; }
   .nw-row small { margin-left: auto; flex: none; font: 600 14px BC, MP; color: #7b8591; }
-  .nw-row small s { font: 700 10.5px MP; text-decoration: none; margin-right: 3px; }
+  .nw-row small s { display: block; padding: 0 6px; font: 700 12px/18px MP; text-decoration: none; color: #fff; background: #c8211d; }
   .nw-row small i { font: 700 11.5px MP; color: #1d45ad; }
   .nw-none { padding: 14px; font-size: 13.5px; color: #3c4652; }
   .nw-time { right: 44px; }

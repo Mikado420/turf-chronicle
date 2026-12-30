@@ -85,6 +85,7 @@
   .k-ashi > button, .k-bt { position: relative; height: 34px; padding: 0 18px; font-size: 14px; color: #fff; text-align: center; background: var(--y-kuro); box-shadow: inset 0 1px 0 #fff5, 0 1px 3px #0008; }
   .k-ashi > button::after, .k-bt::after { content: ""; position: absolute; inset: -4px 0; }
   .k-ashi > button.aka, .k-bt.aka { background: linear-gradient(#f0604f, #c8211d 46%, #9c0f12 54%, #c9231f); }
+  .k-ashi > button:disabled, .k-bt:disabled { opacity: 1; background: linear-gradient(#2a323b, #12171d); box-shadow: inset 0 1px 0 #59636f; color: #9aa5af; text-shadow: none; }
   .k-ashi .n { font-size: 20px; }
 
   /* ほしい子 */
@@ -95,15 +96,14 @@
   .k-hoshi button { position: relative; height: 30px; padding: 0 8px; font-size: 13px; background: #fff; color: #4c5661; box-shadow: inset 0 0 0 1px #9aa4ae; }
   .k-hoshi button::after { content: ""; position: absolute; inset: -3px 0; }
   .k-hoshi button.on { background: var(--y-kuro); color: #ffe08a; }
-  .k-r { width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 262px 62px 72px; align-items: center; height: 40px; text-align: center; border-bottom: 1px solid #a9b2bb; box-shadow: inset 0 1px 0 #ffffffc0; content-visibility: auto; contain-intrinsic-height: 40px; }
+  .k-r { width: 100%; display: grid; grid-template-columns: 42px minmax(0, 1fr) 246px 48px 66px; align-items: center; height: 40px; text-align: center; border-bottom: 1px solid #a9b2bb; box-shadow: inset 0 1px 0 #ffffffc0; content-visibility: auto; contain-intrinsic-height: 40px; }
   .k-r.th { flex: none; height: 27px; box-shadow: none; }
   .k-r.th button { position: relative; height: 27px; text-align: center; color: #ffe08a; }
   .k-r .k-ai { margin: 0 auto; }
   .k-r .l { text-align: left; }
   .k-r > b.l { font-size: 14.5px; overflow: hidden; letter-spacing: -.02em; }
-  .k-r > b.l.nagai { font-size: 12.5px; }
   .k-r.on { background: linear-gradient(90deg, #ffe07a, #fff0b8 60%, #ffe9a0); box-shadow: inset 0 0 0 1.5px var(--y-kin); }
-  .k-r .k-ba { height: 20px; padding: 0 5px; margin-right: 2px; font-size: 12px; line-height: 20px; }
+  .k-r .k-ba { height: 20px; padding: 0 3px; margin-right: 2px; font-size: 12px; line-height: 20px; }
   .k-r .n { font-size: 16px; }
   .k-r .k-mi .n { margin: 0 5px 0 4px; font-size: 15px; }
   .k-r .k-mi { text-align: left; }
@@ -135,7 +135,7 @@
   /* 血統表 */
   .k-hyo { display: flex; min-height: 0; }
   .k-ko { flex: 1; min-width: 0; display: grid; grid-template-columns: 176fr 190fr 222fr; gap: 1.5px 2px; }
-  .k-hyo.oya .k-ko { grid-template-columns: 128fr 136fr 206fr; margin-left: 2px; }
+  .k-hyo.oya .k-ko { grid-template-columns: 116fr 160fr 194fr; margin-left: 2px; }
   .k-c { min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 0 7px; white-space: nowrap; background: #fbfcfd; }
   .k-c.ma { background: #d5e6f7; }
   .k-c.nai { background: #c3cad1; color: #5c6670; }
@@ -148,7 +148,6 @@
   .k-hyo.oya .k-c.g2 { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
   .k-hyo.oya .k-c.g2 b { max-width: 100%; font-size: 12.5px; }
   .k-c b.aka { color: #d30f1c; }
-  .k-c.k-c b.nagai { font-size: 11.5px; letter-spacing: -.07em; }
   .k-c b.saki { flex: none; font-size: 12px; }
   .k-oya { width: 118px; padding: 10px 8px; white-space: nowrap; background: #bcd6ef; }
   .k-oya.haha { background: #f2cbd9; }

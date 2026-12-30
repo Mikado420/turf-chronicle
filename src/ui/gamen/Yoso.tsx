@@ -65,7 +65,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
       <Yoko className="y-tabs" at={tab}>
         {views.map((v, i) => <button type="button" key={v.race.id} className={i === tab ? "on" : ""} aria-pressed={i === tab} onClick={() => { setTab(i); setPicked(undefined); setRun(null); }}>{v.race.name}<small>{kakuText(v.race.grade)}</small></button>)}
       </Yoko>
-      {race && <span className="y-joken">{race.course}　<i className={race.surface}>{surfaceLabel(race.surface)}</i>{race.distance}m（{directionLabel(race.direction)}）　{view.entries.length}頭　{GOING[view.going]}</span>}
+      {race && <span className="y-joken">{race.course} <i className={race.surface}>{surfaceLabel(race.surface)}</i>{race.distance}m {directionLabel(race.direction)}<small>{view.entries.length}頭　{GOING[view.going]}</small></span>}
       {left < Infinity && <span className="y-time"><Nokori left={left} /></span>}
     </div>
   );
@@ -129,7 +129,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
             <Seiseki entry={shown} size={entries.length} full={big} wide={hiroi} onFull={() => setWide(!wide)} near={kyori ? near : undefined} onRun={r => setRun({ n: shown.n, r })} />
             {big ? <div className="y-foot"><button type="button" className="gin" onClick={() => step(-1)}>‹ 前の馬</button><button type="button" className="gin" onClick={() => step(1)}>次の馬 ›</button>
               <div className="y-erabu" role="group" aria-label={`${shown.n}番の印`}>{markMenu(marks, shown.n - 1).filter(x => x.mark).map(x => <Oshirushi key={x.mark} m={x.mark} on={shown.mark === x.mark} disabled={shown.out || !!x.full} press={() => mark(shown.n - 1, shown.mark === x.mark ? "" : x.mark)} />)}</div>{kaime}</div>
-              : <div className="y-foot"><button type="button" className={`gin ko${only ? " on" : ""}`} disabled={!marked.length} aria-pressed={only} onClick={() => setOnly(!onlyMarked)}>印の馬だけ</button><button type="button" className={`gin ko${kyori ? " kyori" : ""}`} aria-pressed={kyori} onClick={() => setKyori(!kyori)}><u />近い距離</button>{kaime}</div>}
+              : <div className="y-foot"><button type="button" className={`gin ko${only ? " on" : ""}`} disabled={!marked.length} aria-pressed={only} onClick={() => setOnly(!onlyMarked)}>印だけ</button><button type="button" className={`gin ko${kyori ? " kyori" : ""}`} aria-pressed={kyori} onClick={() => setKyori(!kyori)}><u />近い距離</button>{kaime}</div>}
           </>}
       </div>
     </Gamen>

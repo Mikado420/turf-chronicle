@@ -9,6 +9,7 @@ import { Chikara } from "./Chikara";
 import { num } from "./parts";
 import "../yoso.css";
 import "./seisan.css";
+import { Chijimu } from "../../Chijimu";
 
 /** 画面の土台。foot=下の帯のボタン */
 export function Waku({ title, head, tabs, tab, onTab, onBack, left, medals, foot, why, narabi, children }: { title: string; head?: ReactNode; tabs?: readonly string[]; tab?: number; onTab?: (i: number) => void; onBack: () => void; left: number; medals: number; foot: ReactNode; why?: string; /** 左に札を並べない画面 */ narabi?: boolean; children: ReactNode }) {
@@ -62,7 +63,7 @@ export function Hyo({ top, gens = 3, aka = [], oya }: { top?: KettoNode; gens?: 
     const span = rows / 2 ** g, male = i % 2 === 0, saki = g === gens ? [x?.s, x?.d].find(y => y && aka.includes(y.name))?.name : undefined; // saki=この先（5代前）で重なる先祖
     cells.push(
       <div key={`${g}-${i}`} className={`k-c g${g} ${male ? "ma" : "fe"}${x ? "" : " nai"}`} style={{ gridColumn: x ? g : `${g} / -1`, gridRow: `${i * span + 1} / span ${span}` }}>
-        <b className={`${x && aka.includes(x.name) ? "aka" : ""}${x && x.name.length > 7 && x.fuda.length ? " nagai" : ""}`}>{x?.name || "記録なし"}</b>{!x && g === 1 && <small>血統の記録がありません</small>}{saki && <b className="aka saki">←{saki}</b>}{x && !saki && x.fuda.length > 0 && <span><Tokui list={x.fuda.slice(0, 2)} s={g === 1 ? 24 : 20} /></span>}
+        <b className={x && aka.includes(x.name) ? "aka" : ""}><Chijimu>{x?.name || "記録なし"}</Chijimu></b>{!x && g === 1 && <small>血統の記録がありません</small>}{saki && <b className="aka saki">←{saki}</b>}{x && !saki && x.fuda.length > 0 && <span><Tokui list={x.fuda.slice(0, 2)} s={g === 1 ? 24 : 20} /></span>}
       </div>);
     if (x) { put(x.s, g + 1, i * 2); put(x.d, g + 1, i * 2 + 1); }
   };

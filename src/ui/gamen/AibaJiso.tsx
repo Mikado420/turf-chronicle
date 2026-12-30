@@ -5,6 +5,9 @@ import { Fuda, Gamen, Ita, Tile } from "../bu";
 import type { Ctx } from "./Aiba";
 import { nextOf } from "./Aiba";
 import { Chk, Head, Red, Row, Sub, dayLabel, surfaceName } from "./aiba-bu";
+import { Chijimu, mijika } from "../Chijimu";
+
+const Osusume = <Tile iro="#e6b94a" className="aosu"><span className="f12">おすすめ</span></Tile>;
 
 const Grade = ({ g }: { g: string }) => (/^(G|Jpn)/.test(g) ? <Fuda grade={g} /> : null);
 
@@ -23,7 +26,7 @@ export function Jiso({ world, horse, draft, keep, go }: Ctx) {
             <span className="aline"><b className="f16">{r.race.name}</b><Grade g={r.race.grade} /></span>
             <span className="f12">{dayLabel(r.week)}　{r.race.course} {surfaceName(r.race.surface)}{r.race.distance}m</span>
             <span className="f12">{"reason" in r ? r.reason : ""}</span>
-            {on && i === 0 && <Tile iro="#1d232b" className="aosu"><span className="f12 t">おすすめ</span></Tile>}
+            {on && i === 0 && Osusume}
           </Row>
         );
       })}
@@ -56,8 +59,8 @@ export function Nittei({ world, horse, draft, keep, go, medals, left }: Ctx & { 
             {!cards.length && <Ita x={x} y={96} w={104} h={30} line={0} className="asub"><span className="f12 g">なし</span></Ita>}
             {view.map((p, k) => (
               <Row key={p.race.id} on={p.race.id === picked} x={x} y={96 + k * 106} w={104} h={98} className="adate" onClick={() => setPicked(p.race.id)}>
-                <span className="aline"><Grade g={p.race.grade} />{p.recommended && <Tile iro="#1d232b" className="aosu"><span className="f12 t">おすすめ</span></Tile>}</span>
-                <b className="f13">{p.race.name}</b>
+                <span className="aline"><Grade g={p.race.grade} />{p.recommended && Osusume}</span>
+                <Chijimu>{mijika(p.race.name)}</Chijimu>
                 <span className="f12">{p.race.course} {p.race.distance}</span>
               </Row>
             ))}

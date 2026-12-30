@@ -12,6 +12,8 @@ import { tryName } from "../sound/voice";
 import { dispatch } from "../store";
 import type { Ctx } from "./Aiba";
 import { Chk, Head, Note, Red, Row, Sub } from "./aiba-bu";
+import { mitateFuda } from "./mitate";
+import { Chijimu } from "../Chijimu";
 
 const PER = 7;
 const Pager = ({ x, y, w, at, pages, set }: { x: number; y: number; w: number; at: number; pages: number; set: (n: number) => void }) => (
@@ -39,6 +41,7 @@ export function Imyo({ world, horse, go, medals, left }: Ctx & { medals: number;
         </Row>
       ))}
       {t.rows.slice(at * PER, at * PER + PER).map((r, i) => <Wa key={r.name} x={458} y={94 + i * 34} r={26} iro={IRO[r.rare]} m={r.name === picked ? "kin" : undefined} />)}
+      <i className="aboka" />
       <Ita x={44} y={270} w={110} h={24} line={0} className="asub"><span className="f12">いまの異名</span></Ita>
       <div className="abig kin min">{t.now ?? "なし"}</div>
       {pages > 1 && <Pager x={340} y={334} w={56} at={at} pages={pages} set={setPage} />}
@@ -54,20 +57,20 @@ const main = (r: RunRecord): boolean => /^(G|Jpn)/.test(r.grade) && r.status ===
 
 export function Seiseki({ world, horse, go }: Ctx) {
   const rows = [...horse.records].reverse(), pages = Math.max(1, Math.ceil(rows.length / 5));
-  const [page, setPage] = useState(0), at = Math.min(page, pages - 1);
+  const [page, setPage] = useState(0), at = Math.min(page, pages - 1), { kyori, fuda } = mitateFuda(outlook(world, horse.id), horse.known ?? []);
   return (
     <>
       <Head t="成績" s={`${horse.earnings.toLocaleString()}枚`} onClose={() => go("home")} />
       <Note y={90} h={50}>
-        <span className="f12">{horse.sire ? `父 ${horse.sire}　` : ""}{outlook(world, horse.id)}</span>
-        {!!horse.known?.length && <span className="f12 g">走って分かったこと　{horse.known.map(k => k.text).join("　")}</span>}
+        <Chijimu className="f12">{`${horse.sire ? `父 ${horse.sire}` : "走りの見立て"}　${kyori}`}</Chijimu>
+        <span className="afudas">{fuda.map(([t, iro]) => <i key={t} style={{ background: iro }}>{t}</i>)}</span>
       </Note>
       <Kami x={470} y={144} w={374} h={180} className="apaper">
         {!rows.length && <p className="f12">まだ走っていません</p>}
         {rows.slice(at * 5, at * 5 + 5).map(r => (
           <div key={`${r.year}-${r.week}-${r.raceId}`} className="f12 aentry">
             <b className="aplace">{r.status === "ok" ? `${r.place}着` : "－"}</b>
-            <span className="aname">{r.name}{/^(G|Jpn)/.test(r.grade) && <Fuda grade={r.grade} />}{isOverseas(r.course) && <Tile iro="#1d4f8f" className="amark"><span className="f12 t">海外</span></Tile>}{main(r) && <Tile iro="#8a6a12" className="amark"><span className="f12 t">主</span></Tile>}</span>
+            <span className="aname">{r.name}{/^(G|Jpn)/.test(r.grade) && <Fuda grade={r.grade} />}{isOverseas(r.course) && <Tile iro="#1d4f8f" className="amark"><span className="f12 t">海外</span></Tile>}{main(r) && <b className="ahosi" role="img" aria-label="重賞で3着以内">★</b>}</span>
             <span>{r.year}年　{resultText(r)}</span>
           </div>
         ))}

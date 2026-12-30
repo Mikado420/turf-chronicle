@@ -12,7 +12,7 @@ export function Futatsuna({ text, u, out }: { text: string; u: number; out: numb
   const at = cs.map((c, i) => { const w = f[i]! * size, m = x + w / 2; x += w; return { c, w, m }; }), z = 1.12 - .12 * E(u / .4) + .004 * u;
   const row = (fill: string, extra: object = {}) => at.map((g, i) => <text key={i} x={g.m} y={287} fontSize={g.w} textAnchor="middle" fill={fill} {...extra}>{g.c}</text>);
   return (
-    <svg className="daiji" viewBox="0 0 844 390" style={{ opacity: Math.min(1, u / .1) * cl(out / .15) }}>
+    <svg className="daiji fu" viewBox="0 0 844 390" style={{ opacity: Math.min(1, u / .1) * cl(out / .15) }}>
       <defs><Kin id="cmKin2" /></defs>
       <g transform={`translate(0 264) scale(${z}) translate(0 -264)`}><g>{row("#140a04", { stroke: "#140a04", strokeWidth: 4, strokeLinejoin: "round" })}</g><g>{row("url(#cmKin2)", { stroke: "rgb(255,232,176)", strokeWidth: .5 })}</g>{hot > 0 && <g opacity={hot}>{row("#fffdf2")}</g>}</g>
     </svg>
