@@ -3,6 +3,7 @@ import calls from "../data/calls.json";
 import styles from "../data/styles.json";
 import legends from "../data/legends.json";
 import races from "../data/races.json";
+import names from "../data/names.json";
 import { MEIJIKKYO } from "./bond";
 import { MEIBA } from "./data";
 import { bare, clockCall, cut, isHot, placeCall, raceCall, rankCall, lengthCall, type Key } from "./captions";
@@ -14,7 +15,24 @@ export function voiceId(text: string, hot: boolean): string {
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0").slice(0, 4);
 }
 
-export interface Line { id: string; text: string; hot: boolean; kind: "call" | "race" | "name" }
+/** head・tail＝架空馬の名前の前半と後半。kana＝抑揚つきの読み、moras＝つなぎ言葉を付けて読ませ、残す音の数（head は頭から、tail は終わりから） */
+export interface Line { id: string; text: string; hot: boolean; kind: "call" | "race" | "name" | "head" | "tail"; kana?: string; moras?: number }
+const KATA = names.kata as { a: string[]; b?: string[] }[];
+const HEADS = new Set(KATA.filter(k => k.b).flatMap(k => k.a)), TAILS = new Set([...KATA.flatMap(k => k.b ?? []), ...names.female]), WHOLE = KATA.filter(k => !k.b).flatMap(k => k.a);
+export const partId = (part: "head" | "tail", text: string, hot: boolean): string => voiceId(`${part}:${text}`, hot);
+/** 架空馬の名前を、前半と後半に分ける。分け方がいくつもあるときは、長さの近い分け方にする */
+export function splitName(name: string): [string, string] | null {
+  let best: [string, string] | null = null;
+  for (let k = 1; k < name.length; k++) { const a = name.slice(0, k), b = name.slice(k); if (KATA.some(q => q.b && q.a.includes(a) && (q.b.includes(b) || names.female.includes(b))) && (!best || Math.abs(a.length - b.length) < Math.abs(best[0].length - best[1].length))) best = [a, b]; }
+  return best;
+}
+/** 複合語の抑揚：後半の1音目（長ければ終わりから3音目）で下がる。後半が2音以下なら、前半の終わりで下がる */
+function kanaOf(part: "head" | "tail", text: string): { kana: string; moras: number } {
+  const u = unitsOf(text).map(x => x || "ッ"), n = u.length;
+  if (part === "head") return { kana: `${u.join("")}ロ'オド`, moras: n };
+  let at = n <= 2 ? -1 : n <= 4 ? 0 : n - 3; while (at > 0 && (/^[ンッ]$/.test(u[at]!) || (/^[アイウエオ]$/.test(u[at]!) && text.includes("ー")))) at--;
+  return { kana: at < 0 ? `ミナモ'${u.join("")}` : `ミナモ${u.slice(0, at + 1).join("")}'${u.slice(at + 1).join("")}`, moras: n };
+}
 export function allLines(): Line[] {
   const out = new Map<string, Line>(), add = (text: string, hot: boolean, kind: Line["kind"]) => { const id = voiceId(text, hot); out.set(id, { id, text, hot, kind }); };
   for (const [key, forms] of Object.entries(calls)) if (key !== "race") for (const f of forms) for (const x of cut(f)) if (!/^\{/.test(x) && bare(x)) add(bare(x), isHot(key as Key), "call");
@@ -24,9 +42,10 @@ export function allLines(): Line[] {
   for (let n = 1; n <= 18; n++) { add(placeCall(n), false, "call"); add(rankCall(n), false, "call"); }
   for (let n = 550; n < 690; n++) add(clockCall(n / 10 + .001), false, "call");
   for (const r of races as { name: string }[]) add(raceCall(r.name), false, "race");
-  // 架空馬は組み合わせが約3万通りあるので、先には作らない（1音ずつの声をつなぐ）
-  const horses = new Set([...(legends as { name: string }[]), ...MEIBA].map(l => l.name));
+  // 架空馬は組み合わせが約3万通りあるので、前半と後半に分けて作り、つないで言う。分けられない名前は1音ずつ
+  const horses = new Set([...[...(legends as { name: string }[]), ...MEIBA].map(l => l.name), ...WHOLE]);
   for (const n of horses) for (const hot of [false, true]) add(n, hot, "name");
+  for (const [part, set] of [["head", HEADS], ["tail", TAILS]] as const) for (const text of set) for (const hot of [false, true]) { const id = partId(part, text, hot); out.set(id, { id, text, hot, kind: part, ...kanaOf(part, text) }); }
   return [...out.values()];
 }
 

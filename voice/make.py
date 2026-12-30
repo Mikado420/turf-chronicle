@@ -32,22 +32,30 @@ def spoken(kind, text):
             for k, v in reading["expand"].items(): t = t.replace(k, v)
             t = re.sub("S$", "ステークス", t); t = re.sub("C$", "カップ", t); t = re.sub("H$", "ハンデキャップ", t); t = re.sub("F$", "フィリーズ", t); t = re.sub("T$", "トロフィー", t)
         return t + "です"
-    return reading[kind].get(text, text)
+    if kind == "call" and text not in reading["call"]:  # 辞書が読み間違える言葉を、長い物から置き換える
+        for k, v in sorted(reading["words"].items(), key=lambda x: -len(x[0])): text = text.replace(k, v)
+    return reading.get(kind, {}).get(text, text)
 def query(text, hot):  # "kana:" で始まる読みは、抑揚まで指定した書き方
     return synth.create_audio_query_from_kana(text[5:], STYLE[hot][0]) if text.startswith("kana:") else synth.create_audio_query(text, STYLE[hot][0])
 def kana(q): return "/".join("".join(m.text + ("'" if i + 1 == p.accent else "") for i, m in enumerate(p.moras)) + ("、" if p.pause_mora else "") for p in q.accent_phrases)
 
 old = json.loads((out / "made.json").read_text()) if (out / "made.json").exists() else {}  # 前に読ませた書き方。変わった物は作り直す
-say = {id: spoken(kind, text) for id, _, kind, text in data["lines"]}
-want = {l[0] for l in data["lines"]}; made = 0
+def part(q, kind, n):  # 名前の前半・後半：つなぎ言葉ごと抑揚を付けてから、要る音だけを残す
+    p = q.accent_phrases[0]; assert len(q.accent_phrases) == 1 and len(p.moras) == n + 3, (kind, n, len(p.moras)); p.moras = p.moras[:n] if kind == "head" else p.moras[3:]; p.accent = 1; return q
+say = {l[0]: "kana:" + l[4] if len(l) > 4 else spoken(l[2], l[3]) for l in data["lines"]}
+want = {l[0] for l in data["lines"]}; made = 0; miss = []
 for f in out.glob("*.mp3"):
     if not f.stem.startswith("units") and f.stem not in want: f.unlink()
 log = open(out / "kana.txt", "w")  # 今回作った物の読み
 with ThreadPoolExecutor(4) as pool:
     jobs = []
-    for id, hot, kind, text in data["lines"]:
+    for id, hot, kind, text, *more in data["lines"]:
         if (out / f"{id}.mp3").exists() and old.get(id, text) == say[id]: continue
-        q = tune(query(say[id], hot), hot); made += 1
+        try:
+            q = query(say[id], hot); made += 1
+            if more: q = part(q, kind, more[1])
+        except Exception as e: miss.append(f"{kind} {text} {say[id]} {e}"); say.pop(id); continue  # 1つ読めなくても、ほかは作る（画面では1音ずつの声になる）
+        q = tune(q, hot, 0 if more else .03)
         if kind != "name" or hot: log.write(f"{kind}\t{text}\t{kana(q)}\n")
         jobs.append(pool.submit(mp3, id, level(pcm(q, hot))))
     for j in jobs: j.result()
@@ -71,4 +79,4 @@ for hot in (0, 1):
             size.append(round(n / RATE, 3))
     mp3(f"units{hot}", a, "64k"); info.write_text(json.dumps({"units": data["units"], "slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
 (out / "made.json").write_text(json.dumps(say, ensure_ascii=False))
-(out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); print("結果", made, "個を作った。全部で", len(want))
+(out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); (out / "miss.txt").write_text("\n".join(miss)); print("結果", made, "個を作った。全部で", len(want), "作れなかった", len(miss), miss[:20])

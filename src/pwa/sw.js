@@ -1,7 +1,7 @@
 // ホーム画面のアプリ用。ビルドのときに tools/pwa.mjs が VERSION と FILES を入れて dist/sw.js にする。
 // 新しい版は裏で全部そろえてから待ち、画面側（src/ui/update.ts）の合図で切り替わる
 const VERSION = "__VERSION__", FILES = __FILES__; // FILES=最初にそろえる物。assets/ は中身が変わると名前も変わる
-const SHELL = "turf-shell-" + VERSION, ASSETS = "turf-assets", VOICE = "turf-voice-1", here = p => new URL(p, self.registration.scope).href;
+const SHELL = "turf-shell-" + VERSION, ASSETS = "turf-assets", VOICE = "turf-voice-2", here = p => new URL(p, self.registration.scope).href;
 const fixed = p => p.startsWith("assets/"), voice = p => p.startsWith("voice/"), data = p => p.startsWith("data/"); // 実況の声は使った物だけ残す。読みを直して作り直したら、turf-voice の番号を上げる
 
 self.addEventListener("install", e => e.waitUntil((async () => {

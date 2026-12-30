@@ -1,7 +1,7 @@
 // 実況の声。文と名前の音を並べて、続けて鳴らす
 import type { Cue } from "../../game/captions";
 import { bare } from "../../game/captions";
-import { UNITS, unitsOf, voiceId } from "../../game/voices";
+import { UNITS, partId, splitName, unitsOf, voiceId } from "../../game/voices";
 import { audio, busOf, sample } from "./audio";
 import { ownVoice } from "./names";
 import { RATE, overlap, trim } from "./wave";
@@ -26,9 +26,16 @@ async function joined(name: string, hot: boolean): Promise<AudioBuffer | null> {
   return toBuffer(overlap(parts, Math.round(R * 0.012)) as Float32Array<ArrayBuffer>, R);
 }
 
-/** 馬の名前。愛馬は端末に残した声、ほかの馬は先に作った声。どちらもなければ1音ずつ */
+/** 前半と後半をつないだ名前（架空馬） */
+async function halves(name: string, hot: boolean): Promise<AudioBuffer | null> {
+  const two = splitName(name); if (!two) return null;
+  const [a, b] = await Promise.all(([["head", two[0]], ["tail", two[1]]] as const).map(async ([part, text]) => tidy(await sample(`${FILES}${partId(part, text, hot)}.mp3`))));
+  return a && b ? toBuffer(overlap([a.getChannelData(0), b.getChannelData(0)], Math.round(a.sampleRate * 0.03)) as Float32Array<ArrayBuffer>, a.sampleRate) : null;
+}
+
+/** 馬の名前。愛馬は端末に残した声、ほかの馬は先に作った声。架空馬は前半と後半をつなぐ。どれもなければ1音ずつ */
 export async function nameClip(name: string, hot: boolean, mine: boolean): Promise<AudioBuffer | null> {
-  if (!mine) return (await line(name, hot)) ?? keep(`j${hot}${name}`, () => joined(name, hot));
+  if (!mine) return (splitName(name) ? await keep(`h${hot}${name}`, () => halves(name, hot)) : await line(name, hot)) ?? (await line(name, hot)) ?? keep(`j${hot}${name}`, () => joined(name, hot));
   const own = await ownVoice(name);
   if (own) return keep(`o${hot}${name}`, async () => toBuffer(Float32Array.from(hot ? own.hot : own.mid, v => v / 32767), RATE));
   return keep(`j${hot}${name}`, () => joined(name, hot));
