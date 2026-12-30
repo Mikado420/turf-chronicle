@@ -13,7 +13,7 @@ import "./kekka.css";
 export const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
 const minus = "#ffa99c";
 
-export function Shukan({ world, onRace }: { world: World; onRace: (index: number) => void }) {
+export function Shukan({ world, onRace, onNext }: { world: World; onRace: (index: number) => void; onNext?: () => void }) {
   const [mood, setMood] = useState<Mood>();
   const views = weekView(world), me = ownerAt(world), ledger = me.ledger!, own = ownRuns(world), ask = isLastWeek(world);
   const total = ledger.after - ledger.before;
@@ -66,7 +66,7 @@ export function Shukan({ world, onRace }: { world: World; onRace: (index: number
       </> : <Ita x={44} y={334} w={560} h={38} line={0} style={{ padding: "0 16px", gap: 16 }}>
         <span className="f12 g">今週の馬券</span>{tickets.map(t => <span key={t.name}>{t.name}<b className="n" style={{ fontSize: 19, marginLeft: 6, color: t.n < 0 ? minus : undefined }}>{signed(t.n)}</b></span>)}
       </Ita>}
-      <Aka x={640} y={334} w={204} h={44} onClick={() => dispatch({ type: "next", mood })}>次の週へ</Aka>
+      <Aka x={640} y={334} w={204} h={44} onClick={() => (onNext ? onNext() : dispatch({ type: "next", mood }))}>次の週へ</Aka>
     </Gamen>
   );
 }

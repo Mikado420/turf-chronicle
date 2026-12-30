@@ -80,7 +80,7 @@ export class Show {
   seek(t: number) { if (this.closed) return; this.t = t; this.prev = -1; this.show(1 / 60, 2); }
   /** 1コマ進める。ms は前のコマからの時間 */
   step(ms: number) {
-    if (this.closed) return; const dt = Math.min(0.1, ms / 1000); this.t = Math.min(this.end, this.t + dt); this.show(dt);
+    if (this.closed) return; this.t = Math.min(this.end, this.t + Math.min(0.5, ms / 1000)); this.show(Math.min(0.1, ms / 1000)); // 重い端末でも、時計は実際の時間どおりに進める
     if (this.o.quality === "high" || ms > 500) return;
     // 重い端末：絵を粗くする → 毎秒20コマに届かなければ影・陰・もやを切る → それでもだめなら、いちばん粗い絵で続ける
     const low = !this.cut && this.px > 0.75;

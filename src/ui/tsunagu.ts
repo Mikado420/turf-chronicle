@@ -1,4 +1,5 @@
 // サーバーにつないだときの進め方。tsushin.ts に本物の線を渡し、届いた部分から影の World を作る。store.ts だけが使う
+import type { Mae } from "./douki";
 import { CONFIG } from "../config";
 import type { Action, Owner, Rusu, Watch, World } from "../game/types";
 import { kage, type Soba } from "./kage";
@@ -37,7 +38,7 @@ export interface Net {
   names?: string[];
   tomo?: TomoView;
   /** 発走前を見ている人と、飛ばした人の数（レースごと） */
-  mae?: Record<string, { n: number; on: number }>;
+  mae?: Record<string, Mae>;
   /** 競りが次に進む時刻（端末の時計、ミリ秒） */
   seriUntil?: number;
 }
@@ -84,7 +85,7 @@ export function tsunagu(show: (world: World | null, net: Net) => void, say: (tex
     return {
       line: line.line, ...(no !== undefined && { no }), ...(line.code && { code: line.code }), kansen: !!s && no !== undefined && no >= 0 && s.wait.includes(no), done: !!s && no !== undefined && (oshita ? oshita.on : s.done.includes(no) || owari === s.at),
       closing: s?.phase === "close", ...(s?.until !== undefined && { until: s.until - line.ahead }), rusu: line.parts.rusu ?? null, busy: line.acts.length, ...(s && { phase: s.phase, year: s.year, week: s.week }),
-      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: s.mae }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
+      ...(s && { others: others()!, names: s.owners.map(o => o.name) }), ...(tomo && { tomo }), ...(s?.mae && { mae: Object.fromEntries(Object.entries(s.mae).map(([id, m]) => [id, { ...m, ...(m.at !== undefined && { at: m.at - line.ahead }), ...(m.tobi !== undefined && { tobi: m.tobi - line.ahead }) }])) }), ...(s?.races && { races: s.races.map(r => ({ id: r.id, name: r.name, grade: r.grade, watch: soba.watch[r.id] ?? (r.watch as Watch) })) }),
       ...(s?.seri !== undefined && { seriUntil: s.seri - line.ahead }),
     };
   };

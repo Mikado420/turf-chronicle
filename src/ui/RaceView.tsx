@@ -16,7 +16,8 @@ const top = (g: string) => Number(g === "G1" || g === "Jpn1");
 /** 開発中の確認用。at=その所で止める */
 export interface RaceStart { at?: At }
 
-export function RaceView({ world: now, start = {} }: { world: World; start?: RaceStart }) {
+/** onEnd=見終わったとき。無ければ、そのまま次の段階へ進める */
+export function RaceView({ world: now, start = {}, onEnd }: { world: World; start?: RaceStart; onEnd?: () => void }) {
   const [world] = useState(now); // 見ている間は、始めに届いた形のまま使う（ほかの人の変化で、中継を作り直さない）
   const views = useMemo(() => weekView(world), [world]);
   const [queue] = useState(() => world.races.map((_, i) => i)
@@ -24,18 +25,21 @@ export function RaceView({ world: now, start = {} }: { world: World; start?: Rac
     .sort((a, b) => top(world.races[a]!.race.grade) - top(world.races[b]!.race.grade)));
   const [k, setK] = useState(0);
   const used = useRef<Record<string, string>>({}), done = useRef(false);
-  const finish = () => { if (!done.current) { done.current = true; dispatch({ type: "shown" }); } };
+  const finish = () => { if (!done.current) { done.current = true; if (onEnd) onEnd(); else dispatch({ type: "shown" }); } };
   useEffect(() => { if (!queue.length) finish(); }, []);
+  // 次のレースの中継も先にもらっておく。ほかの人が先へ進むと、あとからは聞けなくなる
+  const tapes = useRef<Record<number, Tape | "own">>({});
+  for (const q of queue.slice(k, tapes.current[queue[k]!] ? k + 2 : k + 1)) if (!tapes.current[q]) { const got = tapeOf(world, world.races[q]!); if (got) tapes.current[q] = got; }
   const i = queue[k];
   if (i === undefined) return null;
-  return <Todoku key={i} world={world} week={world.races[i]!} view={views[i]!} used={used.current} at={start.at} skip={finish} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
+  return <Todoku key={i} world={world} week={world.races[i]!} got={tapes.current[i]} view={views[i]!} used={used.current} at={start.at} skip={finish} next={() => (k + 1 < queue.length ? setK(k + 1) : finish())} />;
 }
 
-interface OneProps { world: World; week: WeekRace; view: View; used: Record<string, string>; at?: At; next: () => void; skip: () => void }
+interface OneProps { got?: Tape | "own"; world: World; week: WeekRace; view: View; used: Record<string, string>; at?: At; next: () => void; skip: () => void }
 
 /** 中継の中身がそろってから始める。サーバーにつないでいるときは、届くまで待つ */
 function Todoku(p: OneProps) {
-  const got = tapeOf(p.world, p.week), [tape, setTape] = useState(got);
+  const { got } = p, [tape, setTape] = useState(got);
   useEffect(() => { if (!tape && got) setTape(got); }, [got]);
   const none = !!tape && tape !== "own" && !tape.replay;
   useEffect(() => { if (none) p.next(); }, [none]); // 作れなかったレースは飛ばす

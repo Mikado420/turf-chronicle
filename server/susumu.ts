@@ -1,5 +1,6 @@
 // 週の進め方。だれが参加中か、いつ次へ進むか。時刻（ミリ秒）は外から渡す
 import { CONFIG } from "../src/config";
+import { rank } from "../src/core/calendar";
 import { apply } from "../src/game/game";
 import { hasYear } from "../src/game/koyomi";
 import { prepSec } from "../src/game/owner";
@@ -34,7 +35,11 @@ function limit(world: World, on: number[]): number {
   switch (phaseOf(world)) {
     case "prep": return Math.max(...on.map(no => prepSec(world, no)));
     case "vote": return CONFIG.popup.voteSec;
-    case "race": return world.races.reduce((a, w) => a + (w.watch === "full" ? w.race.distance / K.mPerSec + K.fullExtraSec + S.slack : w.watch === "digest" ? K.digestSec + S.slack : 0), 0);
+    case "race": return world.races.reduce((a, w) => {
+      if (!w.watch || w.watch === "skip") return a;
+      const mae = rank(w.race.grade) === 1 || w.entries.some(e => world.horses[e.horseId]?.ownerId) ? K.maeSec : 0; // 発走前の映像が付く（RaceView.tsx と同じ条件）
+      return a + K.loadSec + mae + (w.watch === "full" ? w.race.distance / K.mPerSec + K.fullExtraSec : K.digestSec) + S.slack;
+    }, 0);
     default: return S.result;
   }
 }

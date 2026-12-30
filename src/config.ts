@@ -3,7 +3,7 @@ export const CONFIG = {
   medal: { start: 3000, weekly: 50, floor: 500, minBet: 10, betRate: 0.5, keepPerMonth: 70, cut: 0.15 },
   prizeShare: [1, 0.4, 0.25, 0.15, 0.1], // 1〜5着
   popup: { prepOwnSec: 300, prepSec: 150, voteSec: 10 }, // prepOwnSec=愛馬が出る週の準備の上限
-  kansen: { mPerSec: 16.5, fullExtraSec: 10, digestSec: 40 }, // 観戦の選択に出す、見る時間の目安
+  kansen: { mPerSec: 16.5, fullExtraSec: 10, digestSec: 40, maeSec: 130, loadSec: 40 }, // 見る時間の目安。maeSec=発走前の映像（GⅠと愛馬の出るレース）。サーバーが待つ時間には、読み込みの loadSec も足す
   pace: { yearHours: 5 }, // 1年の目安
   stable: { slotAt: [1000, 5000, 15000, 35000, 70000], mares: 6, skills: 20, facilityMax: 2 }, // slotAt=受け取った賞金の合計がここに届くと、走らせる馬が2頭→6頭に増える
   odds: { samples: 300, still: 10000, full: 100000, move: 0.1 }, // 同じ組への全員の合計が still 枚までは倍率は動かず、超えた分に比例して下がり、full 枚以上で move（割合）下がって止まる

@@ -10,6 +10,7 @@ import type { Show } from "../race3d/tv";
 import { setSound, soundConfig, useSound } from "./sound/audio";
 import { tvSound } from "./sound/tv";
 import { stageHorse, tv } from "./stage3d";
+import { iti, keika, michi, saisho } from "./douki";
 import { Atama, InFuda, jirushiOf, ukaberu } from "./Shirushi";
 import { online, useStore } from "./store";
 import { yominaosu } from "./update";
@@ -26,12 +27,20 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
   const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), [dame, setDame] = useState(false), { mute } = useSound();
   const mae = useStore().net?.mae?.[view.race.id], [mine, setMine] = useState(false), shown = t !== null;
+  const ima = useRef(mae); ima.current = mae;
+  /** 流す道すじと、流し始めてからの時計（wall=その時刻、e=そのときまでに流した秒） */
+  const road = useRef<[number, number][]>([]), clock = useRef({ wall: 0, e: 0 });
+  const awase = (t: number) => { clock.current = { wall: performance.now(), e: keika(road.current, t) }; };
   const shirushi = (on: boolean) => online()?.tomo({ op: "mae", k: view.race.id, on });
   useEffect(() => { if (shown && at === undefined) shirushi(false); }, [shown]); // 発走前を見ている人として数えてもらう
   useEffect(() => {
     let live = true, id = 0, last = 0, shown = -1e9; document.body.dataset.wait = "1";
     const stop = () => { if (live) { live = false; cancelAnimationFrame(id); air.current?.stop(); air.current = null; setDame(true); } }, tick = (now: number) => {
       const s = show.current; if (!live || !s) return; id = requestAnimationFrame(tick); const ms = last ? now - last : 16; last = now;
+      if ((ima.current?.n ?? 0) > 1) { // ほかの人と見ているときは、遅れたらみんなの今の所まで進む（ほかのアプリを見て戻ったときなど）
+        const e = clock.current.e + (now - clock.current.wall) / 1000;
+        if (e - keika(road.current, s.t) > 2) s.seek(iti(road.current, e));
+      } else awase(s.t);
       const k = parts.findIndex(([, b]) => s.t < b); s.step(ms); const b = parts[k + 1];
       if (k >= 0 && b && s.t >= parts[k]![1] && b[0] > s.t + 0.2) s.seek(b[0]);
       ukaberu(ue.current, s, jirushi, r);
@@ -44,9 +53,10 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
         horses: r.alive.map(i => stageHorse(view.entries[i]!, size, me)), info: { en: EN[view.race.course] ?? "", no: NO, mark: rep.H.reduce((a, b) => (b.pop < a.pop ? b : a)).no } });
       if (!live) return s.close(); // 準備の間に画面を離れた
       show.current = s; s.canvas.className = "film"; s.canvas.removeAttribute("style"); film.current!.replaceChildren(s.canvas);
-      const mae = s.M.S.find(q => q.id === at); s.seek(at === undefined ? (long ? -s.pre - 1 : s.gate) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
+      const mae = s.M.S.find(q => q.id === at); const from = long ? -s.pre - 1 : s.gate;
+      road.current = michi(from, parts, s.end); s.seek(at === undefined ? iti(road.current, saisho(road.current, ima.current, Date.now(), s.near)) : at === "goal" ? s.T + 0.1 : typeof at === "number" ? at : (mae?.t ?? 0) - s.pre + 1.5);
       ukaberu(ue.current, s, jirushi, r); setT(s.t); delete document.body.dataset.wait; if (at !== undefined) return;
-      air.current = tvSound(s); id = requestAnimationFrame(tick);
+      awase(s.t); air.current = tvSound(s); id = requestAnimationFrame(tick);
     }).catch(e => { if (import.meta.env.DEV) console.error(e); delete document.body.dataset.wait; stop(); });
     const hide = () => air.current?.dark(document.hidden); document.addEventListener("visibilitychange", hide);
     return () => { live = false; delete document.body.dataset.wait; cancelAnimationFrame(id); document.removeEventListener("visibilitychange", hide); air.current?.stop(); air.current = null; show.current?.close(); show.current = null; };
@@ -56,7 +66,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
   const osu = async () => {
     const s = show.current; if (!s || going) return; setGoing(true); const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
     await wait(450); setDark(true); air.current?.dark(true); await wait(380);
-    if (show.current === s && s.t < s.near) { s.seek(s.near); setT(s.t); }
+    if (show.current === s && s.t < s.near) { s.seek(s.near); awase(s.near); setT(s.t); }
     setDark(false); setGoing(false); air.current?.dark(false);
   };
   // 一緒に見ている人がいれば、全員が押してから進む

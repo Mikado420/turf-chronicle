@@ -55,13 +55,15 @@ export function tomoAct({ world, meta }: Saved, at: number, m: TomoMsg, now: num
       if (world.phase !== "race" || !world.races.some(w => w.race.id === m.k)) return;
       const race = ((meta.stage.mae ??= {})[m.k!] ??= {});
       race[at] = !!m.on; // もう一度押すと取り消し
+      const start = ((meta.stage.hajime ??= {})[m.k!] ??= { at: now }), all = Object.values(race);
+      if (start.tobi === undefined && all.length > 1 && all.every(Boolean)) start.tobi = now;
     }
   }
 }
 
 /** 発走前を見ている人の数と、飛ばすを押した数 */
-export const maeOf = (meta: Meta): Record<string, { n: number; on: number }> =>
-  Object.fromEntries(Object.entries(meta.stage.mae ?? {}).map(([id, v]) => [id, { n: Object.keys(v).length, on: Object.values(v).filter(Boolean).length }]));
+export const maeOf = (meta: Meta): Record<string, { n: number; on: number; at?: number; tobi?: number }> =>
+  Object.fromEntries(Object.entries(meta.stage.mae ?? {}).map(([id, v]) => [id, { n: Object.keys(v).length, on: Object.values(v).filter(Boolean).length, ...meta.stage.hajime?.[id] }]));
 
 /** 1人に配る友達の部分。友達でない人の一言・◎・馬券は入れない（◎は頭数だけ） */
 export function tomoView(world: World, meta: Meta, at: number) {

@@ -32,7 +32,7 @@ export function state(world: World, meta: Meta, on: number[], now: number) {
     ...(phase === "prep" && { scratched: Object.fromEntries(world.races.filter(w => told(w, left)).map(w => [w.race.id, w.scratched])) }),
   };
 }
-export type State = ReturnType<typeof state> & { /** 競りが次に進む時刻 */ seri?: number; /** 発走前を見ている人と、飛ばした人の数 */ mae?: Record<string, { n: number; on: number }> };
+export type State = ReturnType<typeof state> & { /** 競りが次に進む時刻 */ seri?: number; /** 発走前を見ている人と、飛ばした人の数 */ mae?: Record<string, { n: number; on: number; /** 最初の人が見始めた時刻と、全員が飛ばした時刻 */ at?: number; tobi?: number }> };
 
 /** 倍率の表。3連単は、自分の買い目と当たりの組だけ（ほかの人の買い目が分かるため） */
 function ownTable(world: World, w: WeekRace, table: OddsTable, no: number): OddsTable {
