@@ -85,7 +85,7 @@ export const nyujoAri = (world: World, w: Pick<World["races"][number], "race" | 
 export function weekView(world: World, no = ME): RaceView[] {
   return world.races.map(w => {
     // 取消は締め切りの後で知らせる
-    const late = world.phase === "race" || world.phase === "result", od = oddsNow(world, w, late);
+    const late = world.phase === "race" || world.phase === "result", od = late ? oddsNow(world, w) : w.odds; // 準備の間は、賭けても動かない
     return {
       race: w.race, going: w.going, watch: w.watch ?? "skip", table: od, nyujo: nyujoAri(world, w),
       entries: w.entries.map((e, i) => ({

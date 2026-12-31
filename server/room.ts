@@ -269,6 +269,7 @@ export class Room {
       } else if (!next.closing) this.shareAt ??= now + S.share * 1000;
       this.save();
     }
+    if (hosei(this.now)) { this.save(); this.shareAt = now; } // 読み込みのときに当てられなかった手直し
     const all = this.shareAt !== undefined && now >= this.shareAt;
     if (all) this.shareAt = undefined;
     this.share(this.deps.conns(), !all);

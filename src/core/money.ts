@@ -18,22 +18,24 @@ export function oddsOf(od: PayTable, type: BetType, horses: number[]): number {
   const t = od[type];
   return (typeof t === "function" ? (t as (...h: number[]) => number)(...horses) : t?.[comboKey(type, horses)]) ?? 0;
 }
-/** 全員の賭けを足した倍率の表。同じ組への合計が still 枚を超えた組だけ、超えた分に比例して下がる（full 枚以上で move 下がって止まる）。ほかの組は変えない */
-export function withFriends<T extends PayTable>(od: T, bets: Bet[]): T {
-  const { still, full, move } = C.odds, next = { ...od }, sum = new Map<string, number>();
-  for (const b of bets) { const k = `${b.type}:${comboKey(b.type, b.horses)}`; sum.set(k, (sum.get(k) ?? 0) + b.amount); }
-  const heavy = [...sum].filter(([, on]) => on > still).map(([k]) => k);
-  if (!heavy.length) return od;
-  for (const type of Object.keys(BET_TYPES) as BetType[]) {
-    if (!heavy.some(k => k.startsWith(`${type}:`))) continue;
-    const at = (o: number, key: string) => {
-      const on = sum.get(`${type}:${key}`) ?? 0;
-      if (!o || on <= still) return o;
-      const down = move * Math.min(1, (on - still) / (full - still));
-      return Math.max(1.1, Math.ceil(o * (1 - down) * 10 - 1e-6) / 10); // 0.1 刻み。move より多く下げないよう切り上げる
-    };
-    if (type === "win" || type === "place") next[type] = od[type].map((o, i) => at(o, String(i)));
-    else { const t = od[type]; if (t && typeof t !== "function") Object.assign(next, { [type]: Object.fromEntries(Object.entries(t).map(([k, o]) => [k, at(o, k)])) }); }
+/** ほかの客が買っている分（枚）。格と賭け方で決まる */
+export const uriteOf = (grade: string, type: BetType): number => (C.odds.urite[/^(?:G|Jpn)([123])$/.exec(grade)?.[1] ?? "other"]!) * (C.odds.kake[type] ?? 1);
+/** 買う前が o 倍の組に on 枚を足したあとの倍率。売上と、その組に入っている分の両方に足して割り直す。0.1 刻み（四捨五入）で、下は1.0倍 */
+export function kasane(o: number, on: number, urite: number): number {
+  if (!o || on <= 0) return o;
+  const { back } = C.odds, x = (back * (urite + on)) / ((back * urite) / o + on);
+  return Math.min(o, Math.max(1, Math.round(x * 10) / 10));
+}
+/** 全員の賭けを足した倍率の表。買われた組だけが下がり、ほかの組は変えない */
+export function withFriends<T extends PayTable>(od: T, bets: Bet[], grade: string): T {
+  if (!bets.length) return od;
+  const sum = new Map<string, { type: BetType; horses: number[]; on: number }>(), next = { ...od } as T & Record<BetType, unknown>;
+  for (const { type, horses, amount } of bets) { const k = `${type}:${comboKey(type, horses)}`, x = sum.get(k); if (x) x.on += amount; else sum.set(k, { type, horses, on: amount }); }
+  for (const { type, horses, on } of sum.values()) {
+    const t = od[type], o = oddsOf(od, type, horses);
+    if (!t || typeof t === "function" || !o) continue;
+    if (next[type] === t) Object.assign(next, { [type]: Array.isArray(t) ? [...t] : { ...t } });
+    (next[type] as Record<string, number>)[comboKey(type, horses)] = kasane(o, on, uriteOf(grade, type));
   }
   return next;
 }
@@ -60,4 +62,4 @@ export function settle(bets: Bet[], place: (number | null)[], od: PayTable, out:
   return bets.map(bet => { const h = bet.horses; if (h.some(i => out.includes(i))) return { bet, refund: true, pay: bet.amount, odds: 1 }; let o = 0, div = 1;
     if (bet.type === "place") { const p = place[h[0]!] ?? 99; if (p <= od.places) { o = oddsOf(od, "place", h); const n = at(p), room = od.places - p + 1; div = n > room ? n / room : 1; } }
     else { const keys = winningKeys(bet.type, place); if (keys.includes(comboKey(bet.type, h))) { o = oddsOf(od, bet.type, h); div = bet.type === "wide" ? Math.max(1, keys.length / 3) : keys.length; } }
-    if (!o) return { bet, refund: false, pay: 0, odds: 0 }; const x = Math.max(1.1, Math.floor((o / div) * 10 + 1e-6) / 10); return { bet, refund: false, pay: Math.round(bet.amount * x), odds: x }; }); }
+    if (!o) return { bet, refund: false, pay: 0, odds: 0 }; const x = Math.max(1, Math.floor((o / div) * 10 + 1e-6) / 10); return { bet, refund: false, pay: Math.round(bet.amount * x), odds: x }; }); }

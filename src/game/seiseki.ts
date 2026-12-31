@@ -1,6 +1,7 @@
 // 1走の、画面に見えるくわしい成績（異名と特性の条件に使う）
 import { frame, rank } from "../core/calendar";
 import type { Horse, Note, RunMore } from "../core/types";
+import { oddsNow } from "./baken";
 import { MEIBA } from "./data";
 import type { RaceResult, WeekRace, World } from "./types";
 
@@ -12,7 +13,7 @@ const wonG1 = (h: Horse) => h.records.some(r => r.place === 1 && rank(r.grade) =
 
 /** 馬番ごとの、くわしい成績。成績を書き込む前に呼ぶ。コースの一番時計（world.best）も新しくする */
 export function details(w: WeekRace, world: World, result: RaceResult, gap: number): RunMore[] {
-  const { race } = w, graded = /^(G|Jpn)/.test(race.grade), odds = w.oddsAfterScratch ?? w.odds;
+  const { race } = w, graded = /^(G|Jpn)/.test(race.grade), odds = oddsNow(world, w);
   const ran = w.entries.map((_, i) => !w.scratched.includes(i) && !w.excluded.includes(i));
   const horses = w.entries.map(e => world.horses[e.horseId]!), place = result.place;
   const winner = place.indexOf(1), key = `${race.course}|${race.surface}|${race.distance}`;

@@ -64,7 +64,7 @@ export const kikuUma = (races: string[]): Soba["uma"] => Object.assign({}, ...ra
 
 // ---- 今週
 export const weekView = (w: World): view.RaceView[] => motoOf(w)?.views ?? view.weekView(w);
-export const oddsNow = (w: World, r: WeekRace, scratched?: boolean) => (motoOf(w) ? r.odds : baken.oddsNow(w, r, scratched)); // サーバーの表は、全員の買い目を足し終えている
+export const oddsNow = (w: World, r: WeekRace) => (motoOf(w) ? r.odds : baken.oddsNow(w, r)); // サーバーの表は、全員の買い目を足し終えている
 export const stableView = (w: World) => { const m = motoOf(w); return m ? m.parts.stable ?? [] : view.stableView(w); };
 export const horseView = (w: World, h: Horse, full = false, no = 0) => motoOf(w)?.horses.get(h.id) ?? view.horseView(w, h, full, no);
 /** もう使われている勝負服（登録の前は、影の World に馬主がいないので、届いた一覧を見る） */

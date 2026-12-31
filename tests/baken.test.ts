@@ -2,9 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
 import { racesOfWeek } from "../src/core/calendar";
-import { BET_TYPES, comboKey, settle, withFriends, type PayTable } from "../src/core/money";
+import { BET_TYPES, comboKey, kasane, settle, uriteOf, withFriends, type PayTable } from "../src/core/money";
 import { odds, rng, type Runner } from "../src/core/sim";
-import type { BetType } from "../src/core/types";
+import type { Bet, BetType } from "../src/core/types";
+import { oddsNow } from "../src/game/baken";
 import { computeOdds } from "../src/game/entries";
 import { newWorld } from "../src/game/game";
 import type { World, WeekRace } from "../src/game/types";
@@ -62,28 +63,41 @@ describe("同着は当たりの組の数で分ける", () => {
   });
 });
 
-describe("友達の賭けで倍率が動くのは、同じ組に1万枚を超えて集まったときだけ", () => {
-  const base: PayTable = { ...od, trifecta: { ...(od.trifecta as Record<string, number>), "0-1-2": 500 } };
-  const bet = (amount: number, type: BetType = "trifecta", horses = [0, 1, 2]) => ({ type, horses, amount });
-  const at = (amount: number) => (withFriends(base, [bet(amount)]).trifecta as Record<string, number>)["0-1-2"];
-  it("500倍の組に100枚でも1万枚でも動かない", () => {
-    expect(withFriends(base, [])).toBe(base);
-    expect(withFriends(base, [bet(100)])).toEqual(base);
-    expect(withFriends(base, [bet(10_000)])).toEqual(base);
+describe("賭けた枚数で、その組の倍率が下がる", () => {
+  const at = (o: number, on: number, grade = "G1", type: BetType = "win") => kasane(o, on, uriteOf(grade, type));
+  it("GⅠの単勝4.4倍：1,000枚→4.2、1万枚→3.1、5万枚→1.8。25万枚を2.6倍に賭けると元返し", () => {
+    expect([100, 1_000, 10_000, 50_000].map(x => at(4.4, x))).toEqual([4.4, 4.2, 3.1, 1.8]);
+    expect(at(2.6, 250_000)).toBe(1);
   });
-  it("超えた分に比例して下がり、10万枚で10%下がって止まる", () => {
-    expect(at(55_000)).toBe(475);
-    expect(at(100_000)).toBe(450);
-    expect(at(10_000_000)).toBe(450);
+  it("大穴の3連単は、売上が3倍なので単勝より下がりにくい。払い戻しは売上くらいで頭打ち", () => {
+    expect(at(3321.5, 100, "G1", "trifecta")).toBeGreaterThan(1300);
+    expect(at(3321.5, 30_000, "G1", "trifecta") * 30_000).toBeLessThan(300_000);
+  });
+  it("賭けるほど下がり、払い戻しの合計は増える。格が低いほど早く下がる", () => {
+    for (const o of [1.1, 1.5, 4.4, 30, 500, 9000]) for (const x of [10, 100, 1_000, 10_000, 100_000]) {
+      expect(at(o, x)).toBeLessThanOrEqual(o); expect(at(o, x)).toBeGreaterThanOrEqual(1);
+      expect(at(o, x * 10)).toBeLessThanOrEqual(at(o, x)); expect(at(o, x * 10) * 10).toBeGreaterThanOrEqual(at(o, x));
+      expect(at(o, x, "G3")).toBeLessThanOrEqual(at(o, x)); expect(at(o, x, "1勝")).toBeLessThanOrEqual(at(o, x, "Jpn2"));
+    }
   });
   it("全員の合計で数え、順を問わない賭け方は同じ組にまとめる", () => {
-    expect(withFriends(base, [bet(5_000), bet(5_000)])).toEqual(base);
-    expect(withFriends(base, [bet(50_000, "quinella", [0, 1]), bet(50_000, "quinella", [1, 0])]).quinella["0-1"]).toBe(18);
+    const bet = (amount: number, horses: number[]) => ({ type: "quinella" as const, horses, amount });
+    expect(withFriends(od, [bet(5_000, [0, 1]), bet(5_000, [1, 0])], "G1")).toEqual(withFriends(od, [bet(10_000, [0, 1])], "G1"));
+    expect(withFriends(od, [], "G1")).toBe(od);
   });
-  it.each(TYPES)("%s：下がるのは買われた組だけ。下がる割合は倍率によらない", type => {
-    const horses = [0, 1, 2].slice(0, BET_TYPES[type].size), key = comboKey(type, horses);
-    const moved = withFriends(od, [bet(100_000, type, horses)]);
-    expect(moved).toEqual({ ...od, [type]: Object.assign(Array.isArray(od[type]) ? [...od[type]] : { ...od[type] }, { [key]: 18 }) });
+  it.each(TYPES)("%s：下がるのは買われた組だけ", type => {
+    const horses = [0, 1, 2].slice(0, BET_TYPES[type].size), key = comboKey(type, horses), was = JSON.stringify(od);
+    const moved = withFriends(od, [{ type, horses, amount: 100_000 }], "G1");
+    expect(moved).toEqual({ ...od, [type]: Object.assign(Array.isArray(od[type]) ? [...od[type]] : { ...od[type] }, { [key]: at(20, 100_000, "G1", type) }) });
+    expect(JSON.stringify(od)).toBe(was);
+  });
+  it("単勝が動いたら、締め切りのあとの人気も入れかわる。抜けた馬は0のまま。元の表は変えない", () => {
+    const odds = { ...od, win: [2, 3, 0, 8, 8, 40], pop: [1, 2, 0, 3, 4, 5] }, w = { race: { id: "r", grade: "G1" }, odds } as unknown as WeekRace;
+    const now = (...bets: Bet[]) => oddsNow({ owners: [{ bets: { r: bets } }] } as unknown as World, w)!;
+    expect(now().pop).toEqual([1, 2, 0, 3, 4, 5]);
+    expect(now({ type: "win", horses: [5], amount: 100_000 })).toMatchObject({ win: [2, 3, 0, 8, 8, 1.6], pop: [2, 3, 0, 4, 5, 1] });
+    expect(now({ type: "exacta", horses: [5, 0], amount: 100_000 }).pop).toEqual([1, 2, 0, 3, 4, 5]);
+    expect(odds.pop).toEqual([1, 2, 0, 3, 4, 5]);
   });
 });
 

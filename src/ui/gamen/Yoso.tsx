@@ -4,7 +4,7 @@ import { betLimit } from "../../core/money";
 import type { Bet, RunRecord } from "../../core/types";
 import { ownerAt } from "../../game/owner";
 import type { Mark, World } from "../../game/types";
-import { oddsNow, weekView } from "../miru";
+import { weekView } from "../miru";
 import { markMenu, sum } from "../bets";
 import { Gamen, Nokori, kakuText } from "../bu";
 import { GOING, directionLabel, surfaceLabel } from "../format";
@@ -79,7 +79,7 @@ export function Yoso({ world, left, start = {}, onBack }: { world: World; left: 
   }
 
   const notice = told(tab);
-  const table = notice && week.oddsAfterScratch ? oddsNow(world, week) : view.table;
+  const table = (notice && week.oddsAfterScratch) || view.table;
   const entries = view.entries.map((e, i) => {
     // 取消は知らせてから、除外は締め切りの後で出す
     const out = notice && week.scratched.includes(i);

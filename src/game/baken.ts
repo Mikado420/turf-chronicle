@@ -12,8 +12,11 @@ export function fillTrifecta(world: World, w: WeekRace, extra: number[][] = []):
   }
 }
 
-/** scratched=取消を抜いた後の表を使う。なければ元の表 */
-export function oddsNow(world: World, w: WeekRace, scratched = true): OddsTable | undefined {
-  const od = (scratched && w.oddsAfterScratch) || w.odds;
-  return od && withFriends(od, world.owners.flatMap(o => o.bets[w.race.id] ?? []));
+/** 締め切りのあとの倍率と人気。全員が賭けた分だけ下がっている。取消があれば、抜いた後の表 */
+export function oddsNow(world: World, w: WeekRace): OddsTable | undefined {
+  const od = w.oddsAfterScratch ?? w.odds, now = od && withFriends(od, world.owners.flatMap(o => o.bets[w.race.id] ?? []), w.race.grade);
+  if (!od || !now || now.win === od.win) return now;
+  // 単勝の倍率が動いたら、人気も付け直す。同じ倍率なら元の順。抜けた馬は 0 のまま
+  const { win } = now, order = win.map((_, i) => i).filter(i => win[i]).sort((a, b) => win[a]! - win[b]! || od.pop[a]! - od.pop[b]!);
+  return { ...now, pop: win.map((o, i) => (o ? order.indexOf(i) + 1 : 0)) };
 }
