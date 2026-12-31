@@ -9,6 +9,7 @@ import * as cm from "../game/cm";
 import * as haigo from "../game/haigo";
 import * as hyo from "../game/kettohyo";
 import * as hanshoku from "../game/hanshoku";
+import { soraKeiro } from "../game/data";
 import { coatOf as keiro } from "../game/keiro";
 import * as kekka from "../game/kekka";
 import * as kiroku from "../game/kiroku";
@@ -126,7 +127,7 @@ export const shijitsuView = (w: World) => { const m = motoOf(w); return m ? m.pa
 export const retiredView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.retired ?? [] : gamen.retiredView(w); };
 export const trainerChoice = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.trainers ?? [] : gamen.trainerChoice(w); };
 export const trainerCards = (w: World, id: string) => (motoOf(w) ? kiku<ReturnType<typeof gamen.trainerCards>>("trainers", [id]) ?? { current: "", rec: [], all: [] } : gamen.trainerCards(w, id));
-export const coatOf = (w: World, id: string): string => { const m = motoOf(w); return m ? m.horses.get(id)?.coatName ?? m.soba.boku?.kin[id]?.coat ?? "鹿毛" : gamen.coatOf(w, id); };
+export const coatOf = (w: World, id: string): string => { const m = motoOf(w); return m ? m.horses.get(id)?.coatName ?? m.soba.boku?.kin[id]?.coat ?? soraKeiro(id) : gamen.coatOf(w, id); };
 export const foalBook = (w: World): hanshoku.FoalBook => { const m = motoOf(w); return m ? { of: id => m.soba.boku?.foals[id] ?? [], self: () => undefined, all: [] } : hanshoku.foalBook(w); };
 export const stallions = (w: World, book?: hanshoku.FoalBook) => (motoOf(w) ? kiku<hanshoku.Stallion[]>("stallions") ?? [] : hanshoku.stallions(w, book));
 export const mares = (w: World, book?: hanshoku.FoalBook) => (motoOf(w) ? kiku<hanshoku.Mare[]>("mares") ?? [] : hanshoku.mares(w, book));

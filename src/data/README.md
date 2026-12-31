@@ -20,6 +20,7 @@
 - `meijikkyo.json`：`{"年|レース":[{h(馬id),w(流す場面。captions.ts の when),s(言葉),b?(相手),pos?,f?(1 先頭のとき 2 勝つとき),need?(前提のレース。名馬全頭が史実の着順だったとき),jo?(言ってよい条件。文字か並び),kae?:[{s,jo?}](合わないときの言い換え。上から順に試し、どれも合わなければ言わない)}]}`。言葉の中の `<戦>` `<勝>` はこのレースを勝ったあとの数、`<冠>` はGⅠの勝ち数、`<頭>` は史上何頭目の三冠馬か。条件は `src/game/tashikame.ts` が、この世界の戦績で確かめる：`無敗` `勝:レース` `未勝:` `負:`(走って勝っていない) `年勝:`(今年) `昨勝:` `昨負:` `着:レース=2` `昨着:` `前勝(:レース)` `前負` `前着:2` `前間:週(-週)` `前レコード` `走:何戦目` `G1:これまでの勝ち数` `G1馬` `芝G1` `初:芦毛|牝|連覇=レース`(ほかにした馬がまだいない) `未下:x@相手` と、このレースの `出:x@相手` `下:x@相手`(先着した) `内:3@相手`。終わりに `@馬id` を付けると、その馬のこと
 - `shuboba.json`：`{kaigai,nihon:[{name,from,to,fee,kodashi,…}],kodashi:{id:0〜5}}`（0ランダム 1低い 2やや低い 3ふつう 4高い 5とても高い）
 - `hinba.json`：390頭 `{id?,name,kind:"haha"(母として有名)|"meiba"(名馬の牝馬),meihin,from?,to?(ない馬は meiba の breed),kodashi,foals:{子の名前:1 GⅠ馬|0 重賞馬など},rentFirst,rent}`
+- `coats.json`：史実の馬の毛色 `{馬の名前:毛色}`（8種類）。名馬1,227頭（記事のないレジェーロだけ無い）・名牝・種牡馬。出どころは Wikipedia日本語版の「競走馬」の表と血統表。作るのは `tools/keiro.py`。引くときは `coatOf`（`keiro.ts`）か、競馬界にいない馬は `soraKeiro`（`data.ts`）
 - `ketto.json`：史実の父と母 `{馬の名前:[父,母]}`。約6,000頭。分からない所は空の文字。引くときは `kinOf`（`src/game/data.ts`）を使う
 - `hito.json`：`{kishu,chokyoshi:[{id,name,from,to(9999 今も),only?(1なら海外から来た騎手。使える年は from〜to のまま),st[5],rank(SABC×5),good}]}`
 - `imyo.json`：`{id,name,female(空なら王→女王),cond,rare 1〜4,cat}`、`hitokoto.json`：`{レース:[言葉]}`、`styles.json`・`calls.json`：実況の文

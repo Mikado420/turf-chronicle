@@ -5,7 +5,7 @@ import type { Horse } from "../core/types";
 import { komaDan, foalBook, stallions, tsutawaru } from "./hanshoku";
 import { miruOf } from "./mitate";
 import { coatOf as coatName } from "./keiro";
-import { toHorse } from "./data";
+import { soraKeiro, toHorse } from "./data";
 import { KAI, shijitsuUma } from "./shijitsu";
 import { iruOf } from "./teitetsu";
 import { goodsOf, recommendTrainers, trainerGood, trainersOf } from "./hito";
@@ -87,5 +87,5 @@ export function retiredView(world: World, no = ME): RetiredView[] {
   });
 }
 
-/** 写真に使う毛色。競馬界にいない馬は鹿毛にする */
-export const coatOf = (world: World, id: string, no = ME): string => (world.horses[id] ? horseView(world, world.horses[id]!, true, no).coatName : "鹿毛");
+/** 写真に使う毛色。競馬界にいない馬は、史実の毛色を見る */
+export const coatOf = (world: World, id: string, no = ME): string => (world.horses[id] ? horseView(world, world.horses[id]!, true, no).coatName : soraKeiro(id));

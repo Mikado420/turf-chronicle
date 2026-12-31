@@ -10,6 +10,7 @@ import kettoData from "../data/ketto.json";
 import meibaData from "../data/meiba.json";
 import shubobaData from "../data/shuboba.json";
 import { blank, bodyOf } from "./blank";
+import { shijitsuKeiro } from "./keiro";
 import { seeded } from "./seed";
 
 export interface Meiba {
@@ -91,6 +92,8 @@ function kinBook(): Map<string, Kin> {
 const KIN = kinBook();
 /** 史実の馬の親を引く。ゲームで生まれた馬は、world.horses を先に見てからこれを使う */
 export const kinOf = (id: string): Kin | undefined => KIN.get(id);
+/** 競馬界にいない史実の馬（種牡馬・名牝・引退した名馬）の毛色。分からなければ鹿毛 */
+export const soraKeiro = (id: string): string => shijitsuKeiro(KIN.get(id)?.name ?? (id.startsWith("s:") ? id.slice(2) : "")) ?? "鹿毛";
 
 /** 名馬1頭を、遊びの馬にする。馬体重と波は id で決まる */
 export function toHorse(m: Meiba): Horse {

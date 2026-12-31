@@ -87,11 +87,13 @@ export class Track{
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aQ',new T.Float32BufferAttribute(Q,3));g.setIndex(I);
     this.gm=this.add(g,this.mat(`in vec3 aQ;out vec3 vW;out vec2 vS;flat out int vZ;void main(){vW=position;vS=aQ.xy;vZ=int(aQ.z+.5);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
 `in vec3 vW;in vec2 vS;flat in int vZ;uniform vec2 uPl;uniform vec3 uPv[3];${TURF}
+// コースから遠い地面は、空の下の端の色へ溶かす（望遠では街並みがつぶれて、灰色の縞の空に見えるため）
+vec3 toku(vec3 c,float d){return mix(c,uHor,smoothstep(uCs.z+210.,uCs.z+460.,d));}
 void main(){float dist=length(cameraPosition-vW),sh=.5;vec3 V=normalize(cameraPosition-vW),N=vec3(0.,1.,0.),c;vec2 p=vW.xz;float ao=1.;vec3 nn=texture(uNo,p*.55).rgb-.5;
  float pv=0.;if(vZ==6){pv=smoothstep(uPl.x-1.,uPl.x+1.,vW.x)*(1.-smoothstep(uPl.y-1.,uPl.y+1.,vW.x));}
  if(vZ==0||vZ==4||(vZ==6&&pv<.5)){c=turf(p,vZ==4?vS.y:99.,vS.x,sh,dist);if(vZ==0)c=mix(c,uG3*(.35+.6*sh),.13);N=normalize(N+vec3(nn.r,0.,nn.g)*.55);
   // 低い角度では葉の先が見え、日の向こう側では葉が透ける
-  float sv=smp(vW,vec3(0.,1.,0.));float gz=pow(1.-max(V.y,0.),4.);c*=1.+gz*.22;float tr=pow(max(dot(-V,uSun),0.),4.);float s2=sv*stnd(vW);vec3 o=sunlit(c,N,.62+.38*sh,sv,vW)+c*uSunC*tr*.55*s2*(1.-uNight)*vec3(1.2,1.1,.5);o+=uSunC*gz*.010*flood(vW)*s2+uSky*gz*.030*uPn.w;gl_FragColor=vec4(haze(o,vW),1.);}
+  float sv=smp(vW,vec3(0.,1.,0.));float gz=pow(1.-max(V.y,0.),4.);c*=1.+gz*.22;float tr=pow(max(dot(-V,uSun),0.),4.);float s2=sv*stnd(vW);vec3 o=sunlit(c,N,.62+.38*sh,sv,vW)+c*uSunC*tr*.55*s2*(1.-uNight)*vec3(1.2,1.1,.5);o+=uSunC*gz*.010*flood(vW)*s2+uSky*gz*.030*uPn.w;gl_FragColor=vec4(toku(haze(o,vW),vS.y),1.);}
  else{vec3 g=texture(uGn,p*.45).rgb,g2=texture(uGn,p*.11).rgb,n=texture(uNo,p*.03).rgb;float fd=smoothstep(7.,38.,dist);g.b=mix(g.b,.5,fd);g2.b=mix(g2.b,.5,smoothstep(25.,130.,dist));
   if(vZ==1){float ln=sin(vS.y*18.+(n.r-.5)*5.)*.5+.5,fw=fwidth(vS.y*18.);ln=mix(ln,.5,max(smoothstep(.35,1.3,fw),smoothstep(30.,140.,dist)));c=mix(vec3(.225,.170,.118),vec3(.205,.190,.160),uCs.w);c*=.62+.50*g.b+.22*(g2.b-.5)+mix(.12,.045,uCs.w)*ln+(n.g-.5)*.35;N=normalize(N+vec3(g.b-.5,0.,g2.b-.5)*.5+vec3(0.,0.,(ln-.5)*mix(.25,.08,uCs.w)));}
   else if(vZ==2){c=mix(vec3(.20,.17,.12),vec3(.17,.16,.14),uCs.w)*(.7+.6*g.b);}
@@ -104,7 +106,7 @@ void main(){float dist=length(cameraPosition-vW),sh=.5;vec3 V=normalize(cameraPo
   // 濡れた所は色が濃く、空を映す。芝との境目は草が食いこむ
   float wt=uPn.w*smoothstep(.40,.62,n.r*.6+g2.b*.4);float rf=0.;if(vZ!=5){c*=1.-.42*wt;rf=wt*(.03+.5*pow(1.-max(V.y,0.),5.))*smoothstep(.62,.35,g.b);}
   if(vZ==1&&uCs.w<.5){float e=min(vS.y+30.,-5.-vS.y),gw=1.-smoothstep(-.1,1.1,e+(texture(uNo,p*.21).r-.5)*2.6);c=mix(c,mix(uG1,uG2,g.r),gw*.75);}
-  vec3 o=sunlit(c,N,.95,smp(vW,vec3(0.,1.,0.)),vW);o+=rf*mix(uHor,uSky,.5)*flood(vW);gl_FragColor=vec4(haze(o,vW),1.);}
+  vec3 o=sunlit(c,N,.95,smp(vW,vec3(0.,1.,0.)),vW);o+=rf*mix(uHor,uSky,.5)*flood(vW);gl_FragColor=vec4(toku(haze(o,vW),vS.y),1.);}
 ${FIN}}`),1).material}
   /** 引き込み線の地面。走路と同じ芝・砂を、まわりの地面に少しだけ重ねる */
   chuteGround(){const c=this.c;if(!c.cl)return;const P=[],Q=[],I=[],o={},D=[0,c.w*.25,c.w*.5,c.w*.75,c.w],n=Math.ceil(c.cl/6),m=D.length;for(let i=0;i<=n;i++)for(const d of D){const s=c.cut-c.cl*i/n;c.at(s,d,o);P.push(o.x,this.gy(s,d),o.z);Q.push(s+c.lap*4,d,c.sand?1:4)}for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const p=i*m+j;c.dir>0?I.push(p,p+m,p+1,p+1,p+m,p+m+1):I.push(p,p+1,p+m,p+1,p+m+1,p+m)}
@@ -180,7 +182,8 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),c=vC,e=vec3(0.);
  else if(vM==5){vec2 g=vec2((abs(N.x)>.5?vW.z:vK.z)/3.1,vK.w/3.4),q=fract(g),id=floor(g);float f=max(fwidth(g.x),fwidth(g.y));float w=step(.16,q.x)*step(q.x,.86)*step(.30,q.y)*step(q.y,.80)*step(abs(N.y),.5);w=mix(w,.35,smoothstep(.35,1.,f));vec3 gl=en*.45+.01;c=mix(c,vec3(.03,.04,.05),w);e=gl*w*mix(1.,.15,uNight);float r=fract(sin(dot(id,vec2(12.9,78.2))+floor(vW.x*.02))*4375.5);e+=w*uNight*step(.52,r)*mix(vec3(1.,.70,.36),vec3(.75,.85,1.),step(.85,r))*.75;}
  else if(vM==6){vec2 u=vec2(clamp((vK.z+26.)/52.,0.,1.),clamp((vK.w-4.)/11.4,0.,1.));c=vec3(.01);e=texture(uScr,u).rgb*1.5;}
  if(vM==0||vM==4||vM==5){float hx=abs(N.x)>.5?vW.z:vW.x;float st=texture(uNo,vec2(hx*.09,vW.y*.006)).g*.6+texture(uNo,vec2(hx*.43,vW.y*.017)).r*.4,bl=texture(uNo,vec2(hx*.021,vW.z*.02+vW.y*.03)).r;float side=1.-abs(N.y);c*=1.-side*.09*smoothstep(.47,.68,st)-.10*smoothstep(.45,.7,bl);c=mix(c,c*vec3(.72,.76,.62),side*(1.-smoothstep(0.,2.2,vK.w))*.6);}
- float vis=smoothstep(.30,.68,ao);vec3 o=sunlit(c,N,ao,vis,vW)+c*uSunC*vec3(.075,.070,.058)*(1.-N.y)*ao*(1.-.6*uNight)+e*mix(1.,vM==1||vM==5||vM==4?ao:1.,.6);if(vM==4)o+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),50.)*.25*vis*flood(vW);gl_FragColor=vec4(haze(o,vW),1.);${FIN}}`,sh?this.shadowOpt():{side:T.DoubleSide})}
+ float vis=smoothstep(.30,.68,ao);vec3 o=sunlit(c,N,ao,vis,vW)+c*uSunC*vec3(.075,.070,.058)*(1.-N.y)*ao*(1.-.6*uNight)+e*mix(1.,vM==1||vM==5||vM==4?ao:1.,.6);if(vM==4)o+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),50.)*.25*vis*flood(vW);vec3 z=haze(o,vW);if(vM==5)z=mix(z,uHor,(1.-smoothstep(2.,30.,vK.w))*smoothstep(420.,640.,length(cameraPosition-vW))); // 遠いビルの足元も、地面と同じ色へ溶かす
+ gl_FragColor=vec4(z,1.);${FIN}}`,sh?this.shadowOpt():{side:T.DoubleSide})}
   structures(){const c=this.c,w=c.w,o={},L=[],B=[],put=(k,s,d,rot,a=L,sz=1)=>{c.at(s,d,o);a.push([k,o.x,this.gy(s,d),o.z,rot,sz])},f=(s,d)=>{c.at(s,d,o);return Math.atan2(-o.hz,o.hx)};
     // スタンドは直線の外側。ゴール手前に寄せる
     const zF=c.r+w+23,gx=(-c.st/2+c.run)*c.dir,n=c.len/40,x0=this.sX0,bs=this.base,SB=[];for(const b of this.bl){for(let i=0;i<b.n;i++)SB.push([b.k,b.x0+(i+1)*40,bs,zF,Math.PI]);const g=c.dir>0?b.x1:b.x0,q=c.dir>0?b.x0:b.x1;SB.push([b.k+'a',g,bs,zF,Math.PI,1,c.dir>0],[b.k+'b',q,bs,zF,Math.PI,1,c.dir<0])}

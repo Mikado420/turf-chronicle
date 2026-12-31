@@ -15,7 +15,7 @@ export function wari(c, R, KY, TK) {
   const tf = straight ? Math.max(1.2, goal - 27) : Math.max(at(fin), 3); // 直線だけのレースは残り27秒から
   // ---- 発走から、最後の組まで
   let s = -D, home = c.run + c.arc * .36; const pos = x => ((x % L) + L) % L, ph = pos(s) >= L - home || pos(s) < a1 * .3; let t = 0, first = true;
-  const split = (t0, t1) => { const d = t1 - t0; if (d < 3) return; const e = Math.min(1, d / 26), K = SPL.filter(k => k[4] <= e + .001 || k[0] < .2).map(k => [...k]); const z = K.at(-1)[0]; K.forEach(k => { k[0] = t0 + k[0] / z * d; }); add("split", t0, "M", tk(K), 0, 0, t0 + 1.2, d > 12 ? t1 - 1.6 : t1 + 9); };
+  const split = (t0, t1) => { const d = t1 - t0; if (d < 3) return; const e = Math.min(1, d / 26), K = SPL.filter(k => k[4] <= e + .001 || k[0] < .2).map(k => [...k]); const z = K.at(-1)[0]; K.forEach(k => { k[0] = t0 + k[0] / z * d; }); add("split", t0, "M", tk(K), 0, 0, t0 + 1.2, d > 12 ? t1 : t1 + 9); };
   const pass = (t0, t1, st) => { const M = S(st ? KY : TK, "main1"); add("main1", t0, "M", st ? ky(fit(M, 0, 23.5, t0, t1)) : tk(fit(M.filter(k => k[0] >= 7), 7, 20.4, t0, t1))); };
   if (straight) { add("gate0", -2, "GT", null); add("main1", 1.2, "M", fit(S(TK, "main1"), 1.2, 20.4, 1.2, tf)); }
   else {
