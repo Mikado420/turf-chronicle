@@ -11,6 +11,8 @@ import type { LastWeek } from "./news";
 import type { NewsRow, WeekRace, World } from "./types";
 
 const placeT = (r: RunRecord) => (r.status === "ok" && r.place ? `${r.place}着` : "中止");
+/** 表に入る長さのレース名 */
+const ryaku = (n: string) => n.replace("フューチュリティS", "FS").replace("ジュベナイルF", "JF").replace("マイルチャンピオンシップ", "マイルCS").replace("ジュニアグランプリ", "JG").replace("チャンピオンシップ", "CS").replace("レディスクラシック", "Lクラシック").slice(0, 8);
 const STYLE = { nige: "逃げ切り", mae: "好位から", naka: "中団から", ushiro: "後方から" };
 const run3 = (h: Horse) => ran(h).slice(-3).reverse().map(r => (r.status === "ok" && r.place ? String(r.place) : "中")).join("-") || "－";
 /** 前に出した記事と同じ話かどうか（残っている12号まで） */
@@ -73,7 +75,7 @@ export function banzuke(world: World, last: LastWeek, f: Fude): Item[] {
     return [{ key: `z-${age}`, cat: "番付", sub: `${last.year}年${m}月`, title: girls ? `${age}歳重賞、${only.length}戦続けて牝馬が勝つ　1位は${a.name}` : up ? `${a.name}が${age}歳の1位に浮上　2位は${b.name}` : fresh.length ? f("zF", [`${fresh[0]!.name}が${age}歳の番付入り　1位は${a.name}`, `${age}歳の番付に${fresh[0]!.name}　首位${a.name}を追う`]) : was ? `${a.name}が${age}歳の1位を守る　2位は${b.name}` : f("zT", [`${age}歳の番付　1位は${a.name}、2位に${b.name}`, `${age}歳の主役は${a.name}　追う${b.name}`]), coat: coatOf(a), pic: "kiroku", score: 63 + (own.length ? 8 : 0),
       body: [lead, `${was && !up ? f("zK", ["1位は変わらず", "先頭を守ったのは"]) : "1位の"}${who(world, a)}${was && !up ? `で、${tally(ran(a))}` : `は${tally(ran(a))}`}。${key.year === last.year ? "" : "昨年の"}${key.name}では${w1 ? `${w1}で` : ""}${key.beat ? `2着に${secGap(key.beat)}差をつけた。` : "勝利を挙げた。"}${kati.length >= 2 ? `重賞はすでに${kati.length}勝している。` : ""}2位の${b.name}は${tally(ran(b))}で、${winsOf(b).filter(graded).at(-1)!.name}の勝ち馬だ。`,
         `${own.length ? `${own.map(h => `${who(world, h)}が${v.indexOf(h) + 1}位`).join("、")}に入った。` : ""}${v[2]!.name}、${v[3] ? `${v[3].name}` : ""}${v[4] ? `、${v[4].name}` : ""}も差はない。${next && next.week - last.week > 10 ? f("zE3", ["大きいレースが戻ってくるのは、もう少し先。この間にどれだけ力をつけるかで、順位は変わってくる。", "しばらくは力をためる時期。休み明けの勢力図は、まだ誰にも読めない。"]) : next ? f("zE", [`次の大きな目標は${next.week - last.week}週後の${next.name}。順位が動くのは、これからだ。`, `${next.name}まで、あと${next.week - last.week}週。ここから名前が出てくる馬もいるだろう。`]) : f("zE2", ["これからは、年上の馬との戦いも本格的になる。", "世代の代表として、年上の強豪にどこまで通用するか。"])}`.replace("、も差はない", "も差はない")],
-      rows: v.map((h, i): NewsRow => { const g = winsOf(h).filter(graded).sort((x, y) => gradeScore(y.grade) - gradeScore(x.grade))[0]!; return [`${i + 1}`, 0, 0, h.name, tally(ran(h)), "", h.sex === "female" ? "牝" : "牡", g.name.slice(0, 9)]; }), head: ["位", "", "", "馬", "成績", "", "性", "おもな勝ち"] }];
+      rows: v.map((h, i): NewsRow => { const g = winsOf(h).filter(graded).sort((x, y) => gradeScore(y.grade) - gradeScore(x.grade))[0]!; return [`${i + 1}`, 0, 0, h.name, tally(ran(h)), "", h.sex === "female" ? "牝" : "牡", ryaku(g.name)]; }), head: ["位", "", "", "馬", "成績", "", "性", "おもな勝ち"] }];
   }
   return [];
 }
