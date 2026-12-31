@@ -7,8 +7,8 @@ import { Hitokoto } from "../Hitokoto";
 import { useStore } from "../store";
 import "./news.css";
 
-const TABS: [string, NewsCat[] | null][] = [["すべて", null], ["レース", ["結果", "馬券", "海外", "中央", "地方"]], ["展望", ["展望", "データ", "次走"]], ["愛馬", ["愛馬"]], ["牧場", ["牧場", "厩舎"]], ["記録・血統", ["記録", "血統", "騎手"]]];
-const COLOR: Record<NewsCat, string> = { 結果: "#1d45ad", 展望: "#5b3a9b", データ: "#0f6f7c", 次走: "#2f5f8f", 愛馬: "#b51d25", 馬券: "#86571a", 騎手: "#4a545f", 血統: "#7d5312", 牧場: "#156a30", 記録: "#8a2f5f", 海外: "#1f6f9c", 厩舎: "#4a545f", 中央: "#1d45ad", 地方: "#7a4a16" };
+const TABS: [string, NewsCat[] | null][] = [["すべて", null], ["レース", ["結果", "馬券", "海外", "中央", "地方"]], ["展望", ["展望", "対決", "データ", "次走"]], ["愛馬", ["愛馬", "引退", "牧場", "厩舎"]], ["番付", ["番付", "馬主", "騎手"]], ["読み物", ["記録", "血統", "名勝負"]]];
+const COLOR: Record<NewsCat, string> = { 結果: "#1d45ad", 展望: "#5b3a9b", データ: "#0f6f7c", 次走: "#2f5f8f", 愛馬: "#b51d25", 馬券: "#86571a", 騎手: "#4a545f", 血統: "#7d5312", 牧場: "#156a30", 記録: "#8a2f5f", 海外: "#1f6f9c", 引退: "#4a545f", 対決: "#b8480f", 馬主: "#0f6f7c", 番付: "#156a30", 名勝負: "#5a4632", 厩舎: "#4a545f", 中央: "#1d45ad", 地方: "#7a4a16" };
 const MOVE: Record<NewsStar["move"], [string, string]> = { new: ["新", "#f3d27c"], up: ["↑", "#ff9a8a"], down: ["↓", "#8fc0f5"], same: ["→", "#d3d9df"] };
 // 絵の名前 → ファイルと、見せる所。無い名前は、馬の毛色の絵
 const PIC: Record<string, [string, string?]> = { umaya: ["./gamen/bg_nyukyu.jpg", "10% 40%"], makiba: ["./gamen/bg_boku.jpg", "20% 40%"], seri: ["./gamen/bg_seri.jpg", "0% 40%"], kiroku: ["./gamen/bg_hyosho.jpg", "100% 30%"], kishu: ["./gamen/bg_umanushi.jpg", "0% 10%"], kaigai: ["./gamen/bg_title.jpg", "30% 60%"] };
@@ -74,7 +74,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
       </> : <>
         {big ? <button type="button" key={`b${big.title}`} className="nw-big osu" data-oto="mekuru" style={picOf(big)} onClick={() => setOpen(big)}><span className="nw-kage"><span className="nw-sub"><Cat a={big} /><span>{big.sub}</span></span><b>{big.title.replace(/／.*$/, "")}</b></span></button>
           : <Kami x={44} y={54} w={404} h={226}><p className="nw-none">この週の記事はありません</p></Kami>}
-        {two.map((a, i) => <button type="button" key={a.title} className="nw-ko osu" data-oto="mekuru" style={{ left: 44 + i * 206 }} onClick={() => setOpen(a)}><i style={picOf(a)} /><span><Cat a={a} /><b>{a.title}</b></span></button>)}
+        {two.map((a, i) => <button type="button" key={a.title} className="nw-ko osu" data-oto="mekuru" style={{ left: 44 + i * 206 }} onClick={() => setOpen(a)}><i style={picOf(a)} /><span><Cat a={a} /><b>{a.title.split("　")[0]}</b></span></button>)}
         <Kami x={458} y={54} w={342} h={208}>
           <div className="nw">
             <div className="nw-week">

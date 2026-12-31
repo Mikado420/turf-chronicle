@@ -71,12 +71,12 @@ export function startWeek(world: World, allowance = true): void {
   for (const w of world.races) w.watch = w.race.grade === "G1" || w.race.grade === "Jpn1" ? "full" : w.race.trial || w.entries.some(e => own.has(e.horseId)) ? "digest" : "skip";
 }
 
-/** 愛馬の引退（ケガと8歳）。道を付けて報告する */
-function leave(world: World, h: Horse): void {
+/** 愛馬の引退（ケガと8歳）。道を付けて報告する。why=ケガの名前 */
+function leave(world: World, h: Horse, why?: string): void {
   h.retired = true;
   giveRoad(world, h);
   award(world, h);
-  (world.pending ??= []).push({ horseId: h.id, kind: "retire" });
+  (world.pending ??= []).push({ horseId: h.id, kind: "retire", ...(why && { name: why }) });
 }
 
 /** 愛馬の1走の後始末：賞金、ケガの報告 */
@@ -87,7 +87,7 @@ function afterRun(world: World, h: Horse, race: Race, place: number | null): voi
     if (p.gross > 0) { o.keep[h.id] = 0; o.ledger!.prize.push({ horseId: h.id, race: race.name, place, ...p }); }
   }
   if (h.road) return; // 今週、馬主が引退を決めた馬
-  if (h.retired) return leave(world, h);
+  if (h.retired) return leave(world, h, h.hurt?.type);
   const last = h.records[h.records.length - 1]!, weeks = h.restUntil - absWeek(world), ran = last.status !== "scratch" && last.status !== "exclude";
   if (h.hurt || (ran && weeks > CONFIG.scratchRest)) world.pending!.push({ horseId: h.id, kind: "injury", weeks, ...(h.hurt && { name: h.hurt.type }) });
 }

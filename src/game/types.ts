@@ -27,7 +27,7 @@ export interface Ledger { prize: { horseId: string; race: string; place: number;
 export interface World { version: 2; shiryo?: Shiryo; kekka?: Record<string, string>; /* 終わったレースの結果（"年-週" → 文字にした物。kekka.ts） */ namae?: 2; /* 架空馬の名前の作り方（2＝今の作り方） */ seed: number; year: number; week: number; phase: Phase; horses: Record<string, Horse>; owners: Owner[]; races: WeekRace[]; bias: Record<string, number>; answered: string[]; log: PlayLog[]; condition: { horseId: string; race: Race; place: number; margin: number }[]; notices?: Notice[]; pending?: Notice[]; guests?: Record<string, RunRecord[]>; traitRuns?: Record<string, Partial<Record<TraitKey, number>>>; asHistory?: string[]; oboe?: string[] /* 消えた馬の、名実況の条件に要る事実（tashikame.ts） */; closing?: { at: number; due: { horseId: string; raceId: string }[] } /* 締め切りの計算の途中（at=次にする所、due=条件戦を走る馬） */; sec?: PlayLog["sec"]; seenRecord?: number; best?: Record<string, number>; foals?: Record<string, FoalNote>; seri?: Seri; news?: NewsIssue[] /* 新しい順の最後が今週 */; newsTop?: { score: number; title: string }[] /* 今年の10大ニュースの候補 */; awards?: Award[] /* 年の終わりの表彰。古い順 */ } // foals=引退して外した馬の、親と勝ち数（"id|生まれ年"）、asHistory=史実どおりに終わったレース（"1999有馬記念"）、notices=今週の報告、pending=次の週の分、guests=招待馬が前に日本で走った成績、traitRuns=個性が効く条件で走った回数
 /** 子の成績の記録（種付け料・借り賃・牝系に使う）。g=重賞の勝ち数、g1=GⅠの勝ち数（地方の大レースは2つで1つ） */
 export interface FoalNote { id: string; born: number; sireId?: string; damId?: string; g: number; g1: number }
-export interface Notice { horseId?: string; owner?: string; kind: "injury" | "retire" | "abroad" | "skill" | "trainer"; weeks?: number; name?: string; race?: string; text?: string } // abroad=名馬が海外のGⅠ（race）を勝った、injury の name=ケガの名前、skill=馬主（owner）がスキル（name）を手に入れた。text があれば horseId に使った（調教師の言葉）
+export interface Notice { horseId?: string; owner?: string; kind: "injury" | "retire" | "abroad" | "skill" | "trainer"; weeks?: number; name?: string; race?: string; text?: string } // abroad=名馬が海外のGⅠ（race）を勝った、injury・retire の name=ケガの名前、skill=馬主（owner）がスキル（name）を手に入れた。text があれば horseId に使った（調教師の言葉）
 /** 調教師からの休養の相談。weeks は返事の候補（0は休ませない） */
 export interface Sodan { kind: "leg" | "big" | "tired" | "summer"; weeks: number[]; text: string }
 /** 表彰。horse=年度代表馬、owner=最優秀馬主（その年の賞金）、tipster=最優秀予想家（回収率） */
@@ -37,14 +37,14 @@ export interface PlayLog { owner: string; year: number; week: number; sec: Parti
 export interface Away { from: number; to: number; medals: number; stopped: string[]; had: string[] }
 /** 「留守中のできごと」の見せる形。age=いま戻したときの年齢、wait=年をとらずに戻せるまでの週（0ならいま）、bids=代理入札で落とした馬、news=話題（4件まで） */
 export interface Rusu { from: { year: number; week: number }; to: { year: number; week: number }; weeks: number; medals: number; was: number; horses: { id: string; name: string; now: number; age: number; wait: number; coat: string; auto: boolean; run?: string }[]; bids: { name: string; price: number }[]; foals: string[]; news: string[] }
-export type NewsCat = "結果" | "展望" | "データ" | "次走" | "愛馬" | "馬券" | "騎手" | "血統" | "牧場" | "記録" | "海外" | "厩舎" | "中央" | "地方"; // 中央・地方は、前の作り方の記事に残っている分だけ
+export type NewsCat = "結果" | "展望" | "データ" | "次走" | "愛馬" | "馬券" | "騎手" | "血統" | "牧場" | "記録" | "海外" | "引退" | "対決" | "馬主" | "番付" | "名勝負" | "厩舎" | "中央" | "地方"; // データ・次走・騎手・牧場・厩舎・中央・地方は、前の作り方の記事に残っている分だけ
 /** 記事の表の1行：[左の見出し, 馬番, 枠, 名前, 数字, 着差など, 数字2, 右の字]。馬番0は出さない */
 export type NewsRow = [string, number, number, string, string, string, string, string];
 export interface NewsPay { name: string; rate: string }
 /** sub=小見出し（レース名と格など）、pic=絵の名前（public/news）、head=表の見出し、hot=注目の点 */
 export interface NewsArticle { cat: NewsCat; title: string; body: string | string[]; sub?: string; coat?: string; next?: string; pic?: string; rows?: NewsRow[]; head?: string[]; pay?: NewsPay[]; hot?: number }
-/** 記事に使う、この競馬界の積み重ね。races=レースごとの過去の勝ち馬 [年, 人気, 馬, 時計, 走り]、best=コースごとの最速、jockey・sire=今年の重賞の勝ち数 */
-export interface Shiryo { year: number; jockey: Record<string, number>; sire: Record<string, number>; races: Record<string, [number, number, string, number, string][]>; best: Record<string, [number, string, number]> }
+/** 記事に使う、この競馬界の積み重ね。races=レースごとの過去の勝ち馬 [年, 人気, 馬, 時計, 走り]、best=コースごとの最速、jockey・sire=今年の重賞の勝ち数、ban=番付の前回の順（生まれ年ごと） */
+export interface Shiryo { year: number; jockey: Record<string, number>; sire: Record<string, number>; races: Record<string, [number, number, string, number, string][]>; best: Record<string, [number, string, number]>; ban?: Record<string, string[]> }
 export interface NewsStar { id: string; name: string; reason: string; move: "new" | "up" | "down" | "same" }
 export interface NewsIssue { year: number; week: number; articles: NewsArticle[]; stars: NewsStar[]; top?: string[] } // year・week=出た週（中身は前の週のできごと）
 export type Mood = "退屈" | "ふつう" | "面白い"
