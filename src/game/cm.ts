@@ -2,13 +2,14 @@
 import { CONFIG } from "../config";
 import { rank, RACES } from "../core/calendar";
 import type { Horse, Race, RunRecord } from "../core/types";
-import { MEIJIKKYO, needsOf } from "./bond";
+import { MEIJIKKYO } from "./bond";
 import type { Cue, Scene } from "./captions";
 import { HITOKOTO, MEIBA } from "./data";
 import { jockeyName } from "./hito";
 import { calendarOf } from "./koyomi";
 import { ME } from "./owner";
 import { happened } from "./saigen";
+import { tashikame } from "./tashikame";
 import { absWeek, seeded, shuffle } from "./seed";
 import { ageNow } from "./sewa";
 import type { WeekRace, World } from "./types";
@@ -77,9 +78,11 @@ function quotes(world: World, h: Horse, count: number): string[] {
   const year = calendarOf(world.year).year;
   const ok = (byHorse.get(h.id) ?? []).flatMap(q => {
     const wk = weekOf.get(q.race), past = q.year < year || (q.year === year && wk !== undefined && wk < world.week);
-    if (!past || !happened(world, `${q.year}${q.race}`) || !needsOf(q.x).every(n => happened(world, n))) return [];
+    if (!past || !happened(world, `${q.year}${q.race}`)) return [];
     if (q.x.b !== undefined && !nameOf.has(q.x.b)) return [];
-    const text = q.x.s.replaceAll("{h}", h.name).replaceAll("{b}", nameOf.get(q.x.b ?? "") ?? "");
+    const s = wk !== undefined && tashikame(world, q.x, { year: q.year + world.year - year, week: wk });
+    if (!s) return [];
+    const text = s.replaceAll("{h}", h.name).replaceAll("{b}", nameOf.get(q.x.b ?? "") ?? "");
     return text.length > K.long ? [] : [{ ...q, text, at: q.year * 52 + (wk ?? 0), won: q.x.f === 2 || q.x.w === "G" || q.x.w === "A" }];
   });
   const best = ok.sort((a, b) => +b.won - +a.won || b.at - a.at || a.k - b.k).slice(0, count);

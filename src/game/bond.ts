@@ -6,7 +6,8 @@ import { mix } from "./seed";
 import type { Scene } from "./captions";
 
 /** meijikkyo.json の1行（src/data/README.md） */
-export interface Meijikkyo { h: string; w: Scene["when"]; s: string; b?: string; pos?: number; f?: number; need?: string | string[] }
+export type Jo = string | string[];
+export interface Meijikkyo { h: string; w: Scene["when"]; s: string; b?: string; pos?: number; f?: number; need?: string | string[]; /** 言ってよい条件 */ jo?: Jo; /** 合わないときの言い換え。上から順に試す */ kae?: { s: string; jo?: Jo }[] }
 export const MEIJIKKYO = meijikkyo as unknown as Record<string, Meijikkyo[]>;
 /** 前提のレース。"1999有馬記念" の形にそろえる */
 export const needsOf = (x: Meijikkyo): string[] => [x.need ?? []].flat().map(n => n.replace("|", ""));

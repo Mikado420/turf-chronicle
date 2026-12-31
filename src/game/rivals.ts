@@ -1,3 +1,4 @@
+import { oboeru } from "./tashikame";
 import { newName } from "./namae";
 import { CONFIG } from "../config";
 import { ageOf } from "../core/calendar";
@@ -55,6 +56,7 @@ export function makeWorld(seed: number, year: number = CONFIG.koyomi.first): Wor
 /** 年を1つ進めて1週に戻し、引退した名馬と9歳になる架空馬を外して、2歳馬を足す */
 export function newYear(world: World): void {
   (world.awards ??= []).push(award(world)); // 消す馬が出る前に決める
+  oboeru(world);
   world.year++; world.week = 1;
   forget(world);
   const r = seeded(world.seed, world.year, "newYear");

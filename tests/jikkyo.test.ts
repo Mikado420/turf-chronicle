@@ -7,6 +7,7 @@ import { MEIJIKKYO, needsOf } from "../src/game/bond";
 import { captions } from "../src/game/captions";
 import { computeOdds, planWeek } from "../src/game/entries";
 import { scenesOf } from "../src/game/meijikkyo";
+import { tashikame } from "../src/game/tashikame";
 import { replay } from "../src/game/replay";
 import { makeWorld } from "../src/game/rivals";
 import { runRace } from "../src/game/run";
@@ -59,14 +60,14 @@ test("名実況は8割以上が流れ、前提が崩れた言葉は除かれる"
     world.asHistory = NEEDS;
     const w = card(world, id, true);
     if (!w || !isRelive(w, world)) continue;
-    const full = scenesOf(w, world), c = call(world, w);
+    const c = call(world, w), full = scenesOf(w, world); // 相手に先着したかは、走ったあとで決まる
     said += list.filter(x => {
-      const s = c.scenes.find(q => q.text === x.s && q.when === x.w);
-      return !!s && c.said.includes(x.s.replaceAll("{h}", c.name(s.h)).replaceAll("{b}", s.b === undefined ? "" : c.name(s.b)));
+      const s = c.scenes.find(q => [x.s, ...(x.kae ?? []).map(k => k.s)].some(t => new RegExp(`^${t.replace(/[()[\]?*+.^$|]/g, "\\$&").replace(/<.>/g, "\\d+").replace(/\{/g, "\\{")}$`).test(q.text)) && q.when === x.w);
+      return !!s && c.said.includes(s.text.replaceAll("{h}", c.name(s.h)).replaceAll("{b}", s.b === undefined ? "" : c.name(s.b)));
     }).length;
     // 前提がどれも史実どおりでない世界では、前提のある言葉だけが消える
     const broken: World = { ...world, asHistory: [] };
-    const keep = full.filter(s => list.some(x => x.s === s.text && x.w === s.when && needsOf(x).every(n => happened(broken, n))));
+    const at = { year, week: w.race.week, w }, keep = list.filter(x => x.w && full.some(s => s.when === x.w && s.text === tashikame(world, x, at)) && tashikame(broken, x, at));
     const left = scenesOf(w, broken);
     wrong += Math.abs(left.length - keep.length); dropped += full.length - left.length;
   }

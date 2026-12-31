@@ -36,11 +36,17 @@ function kanaOf(part: "head" | "tail", text: string): { kana: string; moras: num
   let at = n <= 2 ? -1 : n <= 4 ? 0 : n - 3; while (at > 0 && (/^[ンッ]$/.test(u[at]!) || (/^[アイウエオ]$/.test(u[at]!) && text.includes("ー")))) at--;
   return { kana: at < 0 ? `ミナモ'${u.join("")}` : `ミナモ${u.slice(0, at + 1).join("")}'${u.slice(at + 1).join("")}`, moras: n };
 }
+/** 戦績の数が入る言葉は、出やすい数の分だけ作る。ほかの数は字幕だけになる */
+const kazu = (s: string): string[] => {
+  const put = (k: string, list: number[], from: string[]) => from.flatMap(t => (t.includes(`<${k}>`) ? list.map(n => t.replace(`<${k}>`, String(n))) : [t]));
+  if (s.includes("<戦>")) return [6, 7, 8, 9, 10, 11].flatMap(n => [0, 1, 2, 3, 4].map(k => s.replace("<戦>", String(n)).replace("<勝>", String(n - k))));
+  return put("頭", [3, 4, 5, 6, 7, 8], put("冠", [2, 3, 4, 5, 6, 7], [s]));
+};
 export function allLines(): Line[] {
   const out = new Map<string, Line>(), add = (text: string, hot: boolean, kind: Line["kind"]) => { const id = voiceId(text, hot); out.set(id, { id, text, hot, kind }); };
   for (const [key, forms] of Object.entries(calls)) if (key !== "race") for (const f of forms) for (const x of cut(f)) if (!/^\{/.test(x) && bare(x)) add(bare(x), isHot(key as Key), "call");
   for (const set of Object.values(styles)) for (const [key, forms] of Object.entries(set)) for (const f of forms) for (const x of cut(f)) if (!/^\{/.test(x) && bare(x)) add(bare(x), isHot(key as Key), "call");
-  for (const x of Object.values(MEIJIKKYO).flat()) for (const y of cut(x.s)) if (!/^\{/.test(y) && bare(y)) add(bare(y), "SGMAX".includes(x.w), "call"); // 名実況
+  for (const x of Object.values(MEIJIKKYO).flat()) for (const y of [x, ...(x.kae ?? [])].flatMap(k => kazu(k.s)).flatMap(cut)) if (!/^\{/.test(y) && bare(y)) add(bare(y), "SGMAX".includes(x.w), "call"); // 名実況
   for (const m of [1.2, 2.4, 3.6, 4.8, 7.2, 9.6, 12, 16, 23]) add(lengthCall(m)!, false, "call");
   for (let n = 1; n <= 18; n++) { add(placeCall(n), false, "call"); add(rankCall(n), false, "call"); }
   for (let n = 550; n < 690; n++) add(clockCall(n / 10 + .001), false, "call");
