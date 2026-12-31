@@ -1,11 +1,11 @@
 // 売り物の作り方：値段と素質の物差し、値段に合う父と母、架空の幼駒（牧場とセリで同じ）
 import { CONFIG } from "../config";
 import type { Horse } from "../core/types";
-import { makeFoal } from "./haigo";
+import { makeFoal, mikomiOf } from "./haigo";
 import type { FoalBook, Stallion } from "./hanshoku";
 import { haneId, katachiOf } from "./kettou";
 import { newName } from "./namae";
-import type { World } from "./types";
+import type { Ko, World } from "./types";
 
 const B = CONFIG.bokujo, C = B.curve;
 type R = () => number;
@@ -36,7 +36,7 @@ export function chichi(world: World, studs: Stallion[], price: number, born: num
   return pool[Math.floor(r() * pool.length)];
 }
 
-export interface Uri { horse: Horse; sire: string; bms: string; rec: string }
+export interface Uri { horse: Horse; sire: string; bms: string; rec: string; ko: Ko }
 /** 架空の幼駒を1頭。血統から作り、素質だけを値段に合わせる */
 export function urimono(world: World, x: { id: string; age: number; price: number; used: Set<string>; like?: Konomi; sd?: number; low?: number; health?: number }, book: FoalBook, studs: Stallion[], r: R): Uri {
   const born = world.year - x.age, sire = chichi(world, studs, x.price, born, r, x.like)!, bms = chichi(world, studs.filter(s => s.id !== sire.id), x.price, born - 5, r)!;
@@ -48,5 +48,6 @@ export function urimono(world: World, x: { id: string; age: number; price: numbe
     a.maxDistance = Math.min(2000, a.maxDistance); a.minDistance = Math.min(1400, a.minDistance);
   }
   if (x.health) { horse.health = Math.min(100, horse.health + x.health); horse.healthYoung = Math.min(100, horse.healthYoung + x.health); }
-  return { horse, sire: sire.name, bms: bms.name, rec: recOf(x.price, r) };
+  const { min, max, up } = mikomiOf(world, sire.id, dam, book), ko = x.like?.dirt ? { min: Math.min(1400, min), max: Math.min(2000, max), up } : { min, max, up };
+  return { horse, sire: sire.name, bms: bms.name, rec: recOf(x.price, r), ko };
 }

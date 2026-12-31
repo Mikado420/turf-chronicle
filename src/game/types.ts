@@ -13,7 +13,11 @@ export type Facility = (typeof FACILITIES)[number];
 /** 蹄鉄 [色（0銅 1銀 2金 3虹）, 個数] */
 export type Iru = [number, number];
 /** 牧場の幼駒。ranch=牧場の番号、rec=母の成績 */
-export interface Offer { horse: Horse; price: number; comment: string; sire: string; ranch?: number; rec?: string }
+/** 血統から見た見込み：向く距離と、継ぎそうな力 */
+export interface Ko { min: number; max: number; up: string[] }
+export interface Offer { horse: Horse; price: number; comment: string; sire: string; ranch?: number; rec?: string; ko?: Ko }
+/** 売り物の幼駒を見て分かること。grade=馬体、seicho=成長、karada=丈夫さ（どれも見立てで、外れることがある） */
+export interface Miru { grade: "A" | "B" | "C"; muki: "芝" | "ダ"; min: number; max: number; up: string[]; seicho: string; karada: string }
 /** 史実の幼駒への申し込み。お金と蹄鉄は先に受け取り、外れたら返す */
 export interface Moshi { id: string; born: number; name: string; price: number; iru: Iru }
 /** 入厩を待つ馬（1歳・生まれた仔・5月までに買った2歳）。year=その年の6月から入厩できる。名前が空なら入厩のときに付ける */
@@ -21,7 +25,7 @@ export interface Colt { horse: Horse; price: number; sire: string; year: number 
 /** 種付け・借りた牝馬の予定。6月に抽選、翌年4月に生まれる */
 export interface Plan { sire: string; dam: string; name: string; fee: number; rent: number; year: number; drawn?: boolean; iru?: Iru; /** 種付け料を受け取る馬主（友達の愛馬を付けたとき） */ to?: string }
 /** セリの1頭。limits=馬主ごとの上限額、cpu=CPUの上限（画面に渡さない）、sold=落札した馬主（"cpu"・""=買い手なし） */
-export interface Lot { horse: Horse; sire: string; bms: string; rec?: string; start: number; cpu: number; price: number; leader?: string; consignor?: string; limits: Record<string, number>; sold?: string }
+export interface Lot { horse: Horse; sire: string; bms: string; rec?: string; ko?: Ko; start: number; cpu: number; price: number; leader?: string; consignor?: string; limits: Record<string, number>; sold?: string }
 export interface Seri { year: number; at: number; lots: Lot[] }
 export interface Entry { horseId: string; weight: number; hint?: { kind: "tired" | "good" | "bad" | "neutral"; text: string }; jockey?: string; sub?: string; base?: number } // 番号は配列の位置（馬番＝位置＋1）。jockey=騎手の番号（一覧にいない人は名前）、sub=代わりの騎手をすすめた理由、base=すすめの騎手の効き目（画面に渡さない）
 export interface OddsTable { places: number; win: number[]; place: number[]; quinella: Record<string, number>; wide: Record<string, number>; exacta: Record<string, number>; trio: Record<string, number>; trifecta: Record<string, number>; pop: number[] } // 鍵は money.ts の comboKey。trifecta は買った組と見ている組だけ。pop=人気順

@@ -64,7 +64,7 @@ function ranch(world: World): World {
     if (cost !== undefined && rich(cost)) world = attempt(world, { type: "build", facility: next });
   }
   if (isFirstWeek(world) && monthAt(world.week) === CONFIG.bokujo.breedMonth) world = breeding(world);
-  const lot = seriView(world)?.lots.findIndex(l => l.grade === "A" && !l.own) ?? -1;
+  const lot = seriView(world)?.lots.findIndex(l => l.miru.grade === "A" && !l.own) ?? -1;
   if (lot >= 0 && waiting(me()) < 4) world = attempt(world, { type: "limit", lot, max: Math.floor(free(me()) / 400) * 100 });
   return world;
 }

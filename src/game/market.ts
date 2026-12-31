@@ -30,7 +30,7 @@ function offer(world: World, owner: Owner, slot: number, used: Set<string>, book
   const want = B.ages[(i + ranch) % B.ages.length]!, age = want || monthAt(world.week) >= B.birthMonth ? want : 1; // 当歳は、生まれる月から
   const [lo, hi] = X.price, price = maru(lo * (hi / lo) ** ((X.n - 1 - i + r()) / X.n));
   const u = urimono(world, { id, age, price, used, like: { ...(X.dirt && { dirt: true }), ...(X.kaigai && { kaigai: true }) }, ...(X.sd && { sd: X.sd }), ...(X.low && { low: X.low }), ...(X.health && { health: X.health }) }, book, studs, r);
-  return { horse: u.horse, price, sire: u.sire, comment: mitateText(u.horse, B.facility.miss[owner.facilities.育成厩舎]), ranch, rec: u.rec };
+  return { horse: u.horse, price, sire: u.sire, comment: mitateText(u.horse, B.facility.miss[owner.facilities.育成厩舎]), ranch, rec: u.rec, ko: u.ko };
 }
 
 /** 全部の牧場の馬を入れ替える（毎月の1週） */

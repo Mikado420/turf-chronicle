@@ -153,7 +153,7 @@ function koOf(world: World, sireId: string, damId: string, e: Haigo): { ko: Miko
   return { ko, say: !shapes.length ? `${power}子になりそう` : `${Math.abs(g.turf - g.dirt) < 0.05 ? "芝とダート" : g.turf > g.dirt ? "芝" : "ダート"}の${m < 1600 ? "短い" : m < 2200 ? "中くらいの" : "長い"}距離で、${power}子になりそう` };
 }
 /** 血統だけから見た、子の見込み（若駒の画面） */
-export const mikomiOf = (world: World, sireId: string, damId: string): Mikomi => koOf(world, sireId, damId, evaluate(world, sireId, damId)).ko;
+export const mikomiOf = (world: World, sireId: string, damId: string, book?: FoalBook): Mikomi => koOf(world, sireId, damId, evaluate(world, sireId, damId, book)).ko;
 /** 配合の画面の1行と、札を押したときの中身 */
 export function haigoView(world: World, sireId: string, damId: string, book = foalBook(world), studs = stallions(world, book)): HaigoView {
   const e = evaluate(world, sireId, damId, book), look = lookupOf(world), main = e.parts[0], fee = studs.find(s => s.id === sireId)?.fee, from = studs.find(s => s.id === sireId)?.from;

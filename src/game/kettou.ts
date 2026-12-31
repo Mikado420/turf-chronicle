@@ -14,7 +14,9 @@ export const STATS: StatKey[] = ["speed", "stamina", "burst", "guts", "power"];
 /** 牧場やセリの馬の、名前と父だけの母。番号の中に名前と父を入れて、別の置き場所を持たない */
 export const haneId = (name: string, sireId: string): string => `h:${name}|${sireId}`;
 const hane = (id: string): Kin | undefined => { if (!id.startsWith("h:")) return undefined; const at = id.indexOf("|"); return { id, name: id.slice(2, at), sireId: id.slice(at + 1) }; };
-export const lookupOf = (world: World): Lookup => id => world.horses[id] ?? kinOf(id) ?? hane(id) ?? (id.startsWith("s:") ? { id, name: id.slice(2) } : undefined);
+/** 牧場で売っている牝馬（まだ競馬界にいない） */
+const uri = (world: World, id: string): Kin | undefined => { if (!/^r\d+-/.test(id)) return undefined; for (const o of world.owners) { const h = o.ranchMares?.find(x => x.id === id); if (h) return h; } return undefined; };
+export const lookupOf = (world: World): Lookup => id => world.horses[id] ?? kinOf(id) ?? hane(id) ?? uri(world, id) ?? (id.startsWith("s:") ? { id, name: id.slice(2) } : undefined);
 
 export const MEIBA_BY_ID = new Map<string, Meiba>(MEIBA.map(m => [m.id, m]));
 /** 能力の分かる馬（愛馬と名馬）。海外の種牡馬や、名馬でない母は undefined */

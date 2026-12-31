@@ -55,7 +55,7 @@ export function startWeek(world: World, allowance = true): void {
     }
     for (const h of mine(world, o)) if (!h.paused) o.keep[h.id] = (o.keep[h.id] ?? 0) + due;
     o.marks = {}; o.bets = {};
-    if (k === 0 || o.market.some(x => x.ranch === undefined)) refreshMarket(world, o, book, studs); // 前の作り方の馬が残っていたら、すぐ入れ替える
+    if (k === 0 || o.market.some(x => !x.ko)) refreshMarket(world, o, book, studs); // 前の作り方の馬が残っていたら、すぐ入れ替える
     if ((world.week === 1 && allowance) || o.ranchMares?.some(h => !h.ichi)) refreshMares(world, o);
     birth(world, o);
     joinReady(world, o);

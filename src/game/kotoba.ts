@@ -52,10 +52,11 @@ export function stageOf(h: Horse, year: number, week: number): Stage {
 export const seichoText = (h: Horse, year: number, week: number): string => { const s = stageOf(h, year, week); return say(SEICHO[s], h.id, s); };
 
 /** 買うときの見立て。決まった割合で外れる（育成厩舎で外れにくくなる） */
-export function mitateText(h: Horse, miss: number = CONFIG.ikusei.misread): string {
+export function mitateText(h: Horse, miss: number = CONFIG.ikusei.misread): string { return say(SEICHO[mitateKata(h, miss)], h.id, "mitate-text"); }
+/** 見立てた成長の早さ（文と同じ） */
+export function mitateKata(h: Horse, miss: number = CONFIG.ikusei.misread): "early" | "normal" | "late" {
   const all = ["early", "normal", "late"] as const, u = (mix(h.id, "mitate") % 10007) / 10007, at = all.indexOf(growthLine(h.growth));
-  const key = u < miss ? all[at === 1 ? (mix(h.id, "side") % 2) * 2 : 1]! : all[at]!;
-  return say(SEICHO[key], h.id, "mitate-text");
+  return u < miss ? all[at === 1 ? (mix(h.id, "side") % 2) * 2 : 1]! : all[at]!;
 }
 
 /** 体質の段が上がってから4週のあいだ伝える言葉 */

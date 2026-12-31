@@ -34,7 +34,7 @@ export function Tei({ k, s = 21 }: { k: number; s?: number }) {
 }
 
 /** 要る蹄鉄。足りないときは数を赤くする */
-export const IruMark = ({ iru, ok = true }: { iru?: Iru; ok?: boolean }) => (iru ? <span className={`tei-iru${ok ? "" : " ng"}`} aria-label={`${IRO[iru[0]]}の蹄鉄 ${iru[1]}個`}><Tei k={iru[0]} /><b className="n">×{iru[1]}</b></span> : <span className="tei-nashi">－</span>);
+export const IruMark = ({ iru, ok = true }: { iru?: Iru; ok?: boolean }) => (iru ? <span className={`tei-iru${ok ? "" : " ng"}`} aria-label={`${IRO[iru[0]]}の蹄鉄 ${iru[1]}個`}><Tei k={iru[0]} /><b className="n">×{iru[1]}</b></span> : <span className="tei-nashi">蹄鉄なし</span>);
 /** ボタンに書く「＋銀3」 */
 export const iruText = (iru?: Iru): string => (iru ? `＋${IRO[iru[0]]}${iru[1]}` : "");
 

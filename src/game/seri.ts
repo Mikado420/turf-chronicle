@@ -1,14 +1,12 @@
 // セリ（7月の2週目）。上限額を決めておくと、1頭ずつ自動で競る。CPU の馬主も買う
 import { CONFIG } from "../config";
-import { total } from "../core/horse";
-import { normal } from "../core/sim";
-import type { Horse } from "../core/types";
 import { free, waiting } from "./owner";
 import { usedNames } from "./market";
 import { foalBook, stallions } from "./hanshoku";
 import { urimono, worth } from "./ichiba";
 import { seeded } from "./seed";
 import { need } from "./sewa";
+import { mitame } from "./mitate";
 import { KAI } from "./shijitsu";
 import { harau, iruOf, tariru, teiOf } from "./teitetsu";
 import type { Lot, Owner, Seri, World } from "./types";
@@ -32,7 +30,7 @@ export function makeSeri(world: World): Seri {
     while (tier < S.share.length - 1 && u >= S.share[tier]!) u -= S.share[tier++]!;
     const price = round(S.price[tier]! * (S.jitter[0]! + r() * (S.jitter[1]! - S.jitter[0]!)));
     const x = urimono(world, { id, age: 1, price, used }, book, studs, r);
-    return { horse: x.horse, sire: x.sire, bms: x.bms, rec: x.rec, start: round(price * S.start), cpu: cpuMax(world, id, price), price: 0, limits: {} };
+    return { horse: x.horse, sire: x.sire, bms: x.bms, rec: x.rec, ko: x.ko, start: round(price * S.start), cpu: cpuMax(world, id, price), price: 0, limits: {} };
   });
   return { year: world.year, at: 0, lots };
 }
@@ -52,9 +50,6 @@ export function setLimit(world: World, o: Owner, index: number, max: number): vo
   }
   else delete lot!.limits[o.id];
 }
-
-/** 馬体の見た目。本当の素質に、馬ごとに決まったずれを足す */
-export const mitame = (world: World, h: Horse): number => total(h.peak) + normal(seeded(world.seed, "grade", h.id)) * S.gradeSd;
 
 /** 自分の1歳馬を出す。1年に1頭まで。始まる前だけ */
 export function consign(world: World, o: Owner, id: string): void {

@@ -8,9 +8,11 @@ import { mitateText } from "./kotoba";
 import { ME } from "./owner";
 import { mareValue } from "./seisan";
 import { mix } from "./seed";
-import { iruOfLot, mitame, stepOf } from "./seri";
+import { miruOf } from "./mitate";
+import { tsutawaru } from "./hanshoku";
+import { iruOfLot, stepOf } from "./seri";
 import { iruOfMare } from "./teitetsu";
-import type { Iru, Lot, Owner, World } from "./types";
+import type { Iru, Lot, Miru, Owner, World } from "./types";
 
 const B = CONFIG.bokujo, S = B.seri;
 /** 高い馬を競る、CPU の大馬主（架空） */
@@ -21,7 +23,7 @@ export interface ColtView { id: string; name: string; sire: string; sex: string;
 /** 繁殖牝馬。sell=いま手放すと受け取る枚数 */
 export interface MareView { id: string; name: string; age: number; price: number; sell: number }
 /** セリの1頭。grade=馬体の評価、leader=いまの買い手の名前、limit=自分の上限額、own=自分の出した馬 */
-export interface LotView { label: string; sex: string; sire: string; bms: string; cross: string[]; grade: "A" | "B" | "C"; opinion: string; start: number; price: number; leader?: string; limit: number; own: boolean; done: boolean; /** 母の成績、要る蹄鉄、いまの刻み */ rec: string; iru?: Iru; step: number; coat: string; id?: string /* 自分が出した馬だけ */ }
+export interface LotView { label: string; sex: string; sire: string; bms: string; cross: string[]; miru: Miru; opinion: string; start: number; price: number; leader?: string; limit: number; own: boolean; done: boolean; /** 母の成績、要る蹄鉄、いまの刻み */ rec: string; iru?: Iru; step: number; coat: string; id?: string /* 自分が出した馬だけ */ }
 
 const sexText = (h: Horse) => (h.sex === "female" ? "牝" : "牡");
 
@@ -34,21 +36,22 @@ export const mareView = (world: World, no = ME): MareView[] => (world.owners[no]
 export const ranchMareView = (world: World, no = ME) => (world.owners[no]?.ranchMares ?? []).map(h => ({ id: h.id, name: h.name, age: world.year - h.birthYear, price: h.ranchPrice!, sire: nameOf(world, h.sireId), ...ichiView(world, h) }));
 
 /** 牧場で買う牝馬の、種類・成績・母の父・お腹の子の父・要る蹄鉄 */
-function ichiView(world: World, h: Horse): { kind: string; rec: string; bms: string; ko: string; coat: string; iru?: Iru } {
+function ichiView(world: World, h: Horse): { kind: string; rec: string; bms: string; ko: string; coat: string; /** 母の実績（1〜5。成績と子の活躍だけから。子出しは入れない） */ hoshi: number; up: string[]; iru?: Iru } {
   const x = h.ichi, iru = iruOfMare(h.ranchPrice!), bms = nameOf(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined);
-  const rec = !x ? "" : x.kids ? `子${x.kids[0]}頭　重賞馬${x.kids[1]}頭` : !x.n ? "未出走" : `${x.kind === "海外" ? "海外で" : `${x.n}戦`}${x.w}勝${x.g1 ? "　GⅠ1勝" : x.g ? `　重賞${x.g}勝` : ""}`;
-  return { coat: coatOf(h), kind: x?.kind ?? "未出走", rec, bms, ko: nameOf(world, x?.ko), ...(iru && { iru }) };
+  const rec = !x ? "" : x.kids ? `子${x.kids[0]}頭${x.g1 ? "・自分もGⅠ勝ち" : x.g ? "・自分も重賞勝ち" : ""}　重賞馬${x.kids[1]}頭` : !x.n ? "未出走" : `${x.kind === "海外" ? "海外で" : `${x.n}戦`}${x.w}勝${x.g1 ? "　GⅠ1勝" : x.g ? `　重賞${x.g}勝` : ""}`;
+  const hoshi = !x ? 3 : x.g1 ? 5 : x.g || x.kids?.[1] ? 4 : x.w >= CONFIG.haigo.dam.manyWins ? 3 : x.w ? 2 : 1;
+  return { hoshi, up: h.sireId ? tsutawaru(world, h.sireId) : [], coat: coatOf(h), kind: x?.kind ?? "未出走", rec, bms, ko: nameOf(world, x?.ko), ...(iru && { iru }) };
 }
 
 const nameOf = (world: World, id?: string): string => (id ? lookupOf(world)(id)?.name ?? "" : "");
 
 function lotView(world: World, o: Owner, lot: Lot, i: number): LotView {
-  const h = lot.horse, seen = mitame(world, h), iru = iruOfLot(lot);
+  const h = lot.horse, iru = iruOfLot(lot);
   const cross = h.sireId && h.damId ? crossesOf(h.sireId, h.damId, lookupOf(world)).map(c => c.name) : [];
   const leader = lot.sold ?? lot.leader;
   return {
     label: `${nameOf(world, h.damId) || lot.sire}の1歳`, sex: sexText(h), sire: lot.sire, bms: lot.bms || nameOf(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined), cross,
-    grade: seen >= S.grade[1]! ? "A" : seen >= S.grade[0]! ? "B" : "C", opinion: mitateText(h, B.facility.miss[o.facilities.育成厩舎]!),
+    miru: miruOf(world, h, lot.ko, B.facility.miss[o.facilities.育成厩舎]!), opinion: mitateText(h, B.facility.miss[o.facilities.育成厩舎]!),
     start: lot.start, price: lot.price, ...(leader && { leader: world.owners.find(x => x.id === leader)?.name ?? (lot.start >= S.big * S.start ? OONUSHI[mix(h.id, "oonushi") % OONUSHI.length]! : "ほかの馬主") }),
     limit: lot.limits[o.id] ?? 0, own: lot.consignor === o.id, ...(lot.consignor === o.id && { id: h.id }), done: i < world.seri!.at, rec: lot.rec ?? "", ...(iru && { iru }), step: stepOf(lot.price || lot.start), coat: coatOf(h),
   };

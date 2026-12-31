@@ -1,3 +1,6 @@
+import { total } from "../src/core/horse";
+import { ranchMareView } from "../src/game/bokujo-view";
+import { miruOf } from "../src/game/mitate";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
 import { apply } from "../src/game/game";
@@ -57,9 +60,9 @@ describe("牧場の若い馬", () => {
 describe("蹄鉄", () => {
   it("下の色を集めて上の色に替える。足りなければ替えられない", () => {
     const w = two();
-    w.owners[0]!.tei = [10, 4, 2, 0];
+    w.owners[0]!.tei = [10, 9, 9, 0];
     const a = apply(w, { type: "kaeru", k: 0 }), b = apply(a, { type: "kaeru", k: 1 }), c = apply(b, { type: "kaeru", k: 2 });
-    expect(a.owners[0]!.tei).toEqual([0, 5, 2, 0]); expect(b.owners[0]!.tei).toEqual([0, 0, 3, 0]); expect(c.owners[0]!.tei).toEqual([0, 0, 1, 1]);
+    expect(a.owners[0]!.tei).toEqual([0, 10, 9, 0]); expect(b.owners[0]!.tei).toEqual([0, 0, 10, 0]); expect(c.owners[0]!.tei).toEqual([0, 0, 0, 1]);
     expect(() => apply(a, { type: "kaeru", k: 0 })).toThrow();
     expect(() => apply(c, { type: "kaeru", k: 3 })).toThrow();
   });
@@ -155,5 +158,21 @@ describe("施設", () => {
   for (const [facility, key] of places) it(`${facility}は${key}だけに効く`, () => {
     const got = probe(facility);
     expect((Object.keys(none) as (keyof typeof none)[]).filter(k => JSON.stringify(got[k]) !== JSON.stringify(none[k]))).toEqual([key]);
+  });
+});
+
+describe("売り物の見立て", () => {
+  it("馬体の評価は、良い馬ほど高く出やすいが、当てにしきれない。同じ馬なら変わらない", () => {
+    const w = june(two()), all = w.owners.flatMap(o => o.market).map(x => x.horse), more = Array.from({ length: 12 }, () => { refreshMarket(w, w.owners[0]!); return w.owners[0]!.market.map(x => x.horse); }).flat(), list = [...all, ...more];
+    const at = (g: string) => list.filter(h => miruOf(w, h, undefined, 0.2).grade === g).map(h => total(h.peak)), mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    expect(mean(at("A"))).toBeGreaterThan(mean(at("C")) + 1);
+    expect(Math.min(...at("A"))).toBeLessThan(mean(at("C"))); // Aでも外れがいる
+    expect(miruOf(w, list[0]!, undefined, 0.2)).toEqual(miruOf(w, list[0]!, undefined, 0.2));
+  });
+  it("牝馬の★は成績と子の活躍だけで決まり、子出しでは変わらない", () => {
+    const w = two(), before = ranchMareView(w).map(m => m.hoshi);
+    for (const h of w.owners[0]!.ranchMares!) h.kodashi = 5;
+    expect(ranchMareView(w).map(m => m.hoshi)).toEqual(before);
+    expect(ranchMareView(w).filter(m => /GⅠ/.test(m.rec)).every(m => m.hoshi === 5)).toBe(true);
   });
 });

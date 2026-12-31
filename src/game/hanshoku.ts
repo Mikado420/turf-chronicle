@@ -4,7 +4,7 @@ import { healthStep } from "../core/ikusei";
 import type { Horse } from "../core/types";
 import { HINBA, kinOf, MEIBA, SHUBOBA, type Hinba, type Meiba, type Shuboba } from "./data";
 import { count, g1Count, gr } from "./imyo/kata";
-import { MEIBA_BY_ID } from "./kettou";
+import { koseiOf, lookupOf, MEIBA_BY_ID, yomi } from "./kettou";
 import { calendarOf } from "./koyomi";
 import { pickIndex, seeded } from "./seed";
 import type { FoalNote, Iru, World } from "./types";
@@ -108,12 +108,14 @@ export function stallions(world: World, book = foalBook(world)): Stallion[] {
 }
 
 // ---- 借りる牝馬
-export interface Mare { id: string; name: string; tag: "名牝" | "名馬" | "繁殖"; /** 査定の段（0銅 1銀 2金 3虹） */ dan: number; iru: Iru; rent: number; g1: string[]; from: number; to: number }
+export interface Mare { id: string; name: string; tag: "名牝" | "名馬" | "繁殖"; /** 査定の段（0銅 1銀 2金 3虹） */ dan: number; iru: Iru; rent: number; g1: string[]; from: number; to: number; /** 父の名前と、子に伝わりやすい力 */ sire: string; up: string[] }
 /** 借りる牝馬の査定。走った馬は自分の能力、ほかの母は、これまでに重賞を勝った子の中でいちばん強い馬の能力（勝つ前は銅） */
 export function hinbaDan(id: string, book: FoalBook): number {
   const m = MEIBA_BY_ID.get(id);
   return danOf(m ? m.level : Math.max(0, ...book.of(id).filter(n => n.g > 0).map(n => MEIBA_BY_ID.get(n.id)?.level ?? 0)));
 }
+/** 母の父として、子に伝わりやすい力（2つまで） */
+export const tsutawaru = (world: World, sireId: string): string[] => (koseiOf(world, sireId)?.up ?? []).slice(0, 2).map(k => ({ speed: "スピード", stamina: "スタミナ", burst: "瞬発力", guts: "根性", power: "パワー" })[k]);
 /** 今年借りられる牝馬。子が重賞を勝つまでは「名牝」と出さない。g1=GⅠを勝った子の名前 */
 export function mares(world: World, book = foalBook(world)): Mare[] {
   return HINBA.flatMap(h => {
@@ -123,7 +125,8 @@ export function mares(world: World, book = foalBook(world)): Mare[] {
     const id = damId(h), kids = book.of(id, span.from), won = kids.some(n => n.g > 0), dan = danOf(m ? m.level : Math.max(0, ...kids.filter(n => n.g > 0).map(n => MEIBA_BY_ID.get(n.id)?.level ?? 0)));
     if (m && world.kai?.[`${m.id}|${m.born + span.from - from!}`]) return []; // 馬主が買った馬
     const g1 = kids.filter(n => n.g1 > 0).map(n => MEIBA_BY_ID.get(n.id)?.name ?? world.horses[n.id]?.name ?? "").filter(Boolean);
-    return [{ id, name: h.name, tag: won && h.meihin ? "名牝" : h.kind === "meiba" ? "名馬" : "繁殖", dan, iru: CONFIG.satei.rentIru[dan]!, rent: CONFIG.satei.rent[dan]!, g1, ...span }];
+    const sireId = lookupOf(world)(id)?.sireId;
+    return [{ id, name: h.name, sire: sireId ? yomi(lookupOf(world)(sireId)?.name ?? "") : "", up: sireId ? tsutawaru(world, sireId) : [], tag: won && h.meihin ? "名牝" : h.kind === "meiba" ? "名馬" : "繁殖", dan, iru: CONFIG.satei.rentIru[dan]!, rent: CONFIG.satei.rent[dan]!, g1, ...span }];
   });
 }
 /** 1頭につき1年に1人。希望が重なったら抽選。taken=もう借りられている牝馬。返すのは 牝馬 → 馬主 */
