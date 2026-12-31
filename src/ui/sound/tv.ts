@@ -1,6 +1,6 @@
 // 中継の音：ざわめき・歓声・足音・ファンファーレ・ゲート。大きさの決め方は src/race3d/tv/demo/live.js と同じ
 import type { Show } from "../../race3d/tv";
-import { audio, busOf, sample, type Bus } from "./audio";
+import { audio, busOf, forget, sample, type Bus } from "./audio";
 
 const LOOP: Record<string, Bus> = { murmur: "crowd", roar: "crowd", turf: "hoof" };
 const url = (n: string) => `./tv/${n}.mp3`;
@@ -30,6 +30,6 @@ export function tvSound(s: Show): { at: () => void; dark: (on: boolean) => void;
       if (gt < 0 && t >= 0 && t < 0.4 && clang) one(clang); gt = t;
     },
     dark(on) { for (const b of Object.values(all)) b.gain.setTargetAtTime(on ? 0 : 0.9, x.currentTime, on ? 0.1 : 0.15); },
-    stop() { live = false; hush(); this.dark(true); setTimeout(() => { for (const q of loops) try { q.stop(); } catch { /* 止まっている */ } for (const b of Object.values(all)) b.disconnect(); }, 900); },
+    stop() { live = false; hush(); forget(url(s.M.song)); this.dark(true); setTimeout(() => { for (const q of loops) try { q.stop(); } catch { /* 止まっている */ } for (const b of Object.values(all)) b.disconnect(); }, 900); },
   };
 }

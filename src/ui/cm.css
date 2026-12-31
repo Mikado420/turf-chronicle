@@ -1,6 +1,6 @@
 /* レースのCM（Cm.tsx） */
 .cm { position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff; font-family: "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; }
-.cm canvas.film, .cm .e { position: absolute; left: 0; top: 0; width: 844px; height: 390px; }
+.cm .film, .cm .e { position: absolute; left: 0; top: 0; width: 844px; height: 390px; }
 .cm .e { background-size: cover; background-position: center; }
 .cm .kage { position: absolute; inset: 0; background: linear-gradient(transparent 62%, rgba(0, 0, 0, .5)); }
 .cm .daiji.fu { top: -14px; }

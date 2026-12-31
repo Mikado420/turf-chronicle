@@ -2,16 +2,21 @@
 import type { Cue } from "../../game/captions";
 import { bare } from "../../game/captions";
 import { UNITS, hasVoice, partId, splitName, unitsOf, voiceId } from "../../game/voices";
-import { audio, busOf, duck, sample } from "./audio";
+import { audio, busOf, duck, forget, sample } from "./audio";
 import { ownVoice } from "./names";
 import { RATE, overlap, trim } from "./wave";
 
 const FILES = "./voice/", clips = new Map<string, Promise<AudioBuffer | null>>();
 const toBuffer = (a: Float32Array<ArrayBuffer>, rate: number): AudioBuffer => { const b = audio()!.createBuffer(1, Math.max(1, a.length), rate); b.copyToChannel(a, 0); return b; };
 const tidy = (b: AudioBuffer | null) => (b ? toBuffer(trim(b.getChannelData(0), b.sampleRate) as Float32Array<ArrayBuffer>, b.sampleRate) : null);
-const keep = (id: string, make: () => Promise<AudioBuffer | null>) => { let p = clips.get(id); if (!p) { p = make().catch(() => null).then(b => { if (!b) clips.delete(id); return b; }); clips.set(id, p); } return p; };
+/** 前後を切った音。元の音は残さない */
+const cut = async (url: string) => { const b = tidy(await sample(url)); if (b) forget(url); return b; };
+/** 残しておく声の数。レースが終わったら、古い物から手放す（1つ約0.15MB） */
+const KEEP = 120;
+const karuku = () => { forget(`${FILES}units0.mp3`, `${FILES}units1.mp3`); for (const id of clips.keys()) { if (clips.size <= KEEP) break; clips.delete(id); } };
+const keep = (id: string, make: () => Promise<AudioBuffer | null>) => { let p = clips.get(id); if (p) { clips.delete(id); clips.set(id, p); } else { p = make().catch(() => null).then(b => { if (!b) clips.delete(id); return b; }); clips.set(id, p); } return p; };
 
-const line = (text: string, hot: boolean) => keep(voiceId(text, hot), async () => tidy(await sample(`${FILES}${voiceId(text, hot)}.mp3`)));
+const line = (text: string, hot: boolean) => keep(voiceId(text, hot), () => cut(`${FILES}${voiceId(text, hot)}.mp3`));
 
 /** 1音ずつつないだ名前。並びは voice/make.py が作った一覧（units0/1.json）のとおり */
 async function joined(name: string, hot: boolean): Promise<AudioBuffer | null> {
@@ -29,7 +34,7 @@ async function joined(name: string, hot: boolean): Promise<AudioBuffer | null> {
 /** 前半と後半をつないだ名前（架空馬） */
 async function halves(name: string, hot: boolean): Promise<AudioBuffer | null> {
   const two = splitName(name); if (!two) return null;
-  const [a, b] = await Promise.all(([["head", two[0]], ["tail", two[1]]] as const).map(async ([part, text]) => tidy(await sample(`${FILES}${partId(part, text, hot)}.mp3`))));
+  const [a, b] = await Promise.all(([["head", two[0]], ["tail", two[1]]] as const).map(([part, text]) => cut(`${FILES}${partId(part, text, hot)}.mp3`)));
   return a && b ? toBuffer(overlap([a.getChannelData(0), b.getChannelData(0)], Math.round(a.sampleRate * 0.03)) as Float32Array<ArrayBuffer>, a.sampleRate) : null;
 }
 
@@ -66,7 +71,7 @@ export function caster(cues: Cue[], name: (i: number) => string, mine: (i: numbe
   const busy = () => { const c = audio(); return !!c && until > c.currentTime; };
   return {
     at(t) { duck(busy()); const due = cues.filter(c => c.t > done && c.t <= t); if (!due.length) return; done = t; const cue = [...due].reverse().find(c => t - c.t < (c.must ? 2 : 1)); if (cue) speak(cue); },
-    stop() { live = false; hush(); duck(false); },
+    stop() { live = false; hush(); duck(false); karuku(); },
     busy,
   };
 }

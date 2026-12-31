@@ -64,3 +64,5 @@ export function sample(url: string): Promise<AudioBuffer | null> {
   files.set(url, p);
   return p;
 }
+/** ほどいた音を手放す（音はほどくと元の10〜30倍の大きさになる。次に使うときは読み直す） */
+export function forget(...urls: string[]): void { for (const u of urls) files.delete(u); }

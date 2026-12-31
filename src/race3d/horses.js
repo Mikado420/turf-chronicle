@@ -142,7 +142,7 @@ export class Horses{
     W(7,[...hex(o.silk[0]),o.silk[2]]);W(8,[...hex(o.silk[1]),o.silk[3]||0]);W(9,[...hex(o.cap),0]);W(10,[...hex(o.cloth),i]);this.P.needsUpdate=true;
     const h={i,phase:(i*.618)%1,v:o.v??16.5,lead:o.lead||1,time:0,seed:i*1.7,x:o.x||0,y:0,z:o.z||0,yaw:o.yaw||0,look:0};this.h.push(h);return h}
   /** 次のレースの馬に入れ替える */
-  reset(atlas){this.h=[];const a=this.u.uAt.value;this.u.uAt.value=atlas;if(a&&a!==atlas)a.dispose()}
+  reset(atlas){this.h=[];const a=this.u.uAt.value;this.u.uAt.value=atlas;if(a&&a!==atlas){a.dispose();if(a.image?.getContext)a.image.width=a.image.height=0}}
   /** 落馬した馬は、騎手を描かない */
   fall(h){if(h.fell)return;h.fell=true;this.pal[(h.i*12+5)*4+3]=1;this.P.needsUpdate=true}
   /** 影の地図の範囲を、映っている馬に合わせる */

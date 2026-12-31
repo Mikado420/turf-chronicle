@@ -1,6 +1,6 @@
 // CMの曲。public/tv/cm.mp3 があれば流す（なければ音なし）。一言の間は小さくこもらせ、題字のスローで戻す
 import { CONFIG } from "../../config";
-import { audio, busOf, sample } from "./audio";
+import { audio, busOf, forget, sample } from "./audio";
 
 export interface CmMusic { at(t: number, soft: boolean): void; stop(): void }
 export function cmMusic(): CmMusic {
@@ -17,6 +17,6 @@ export function cmMusic(): CmMusic {
       quiet(); if (t >= buf.duration) return;
       src = c.createBufferSource(); src.buffer = buf; src.connect(low); src.start(0, t); zero = c.currentTime - t;
     },
-    stop() { if (dead) return; dead = true; gain.gain.setTargetAtTime(0, c.currentTime, 0.12); setTimeout(() => { quiet(); gain.disconnect(); }, 600); },
+    stop() { if (dead) return; dead = true; forget("./tv/cm.mp3"); gain.gain.setTargetAtTime(0, c.currentTime, 0.12); setTimeout(() => { quiet(); gain.disconnect(); }, 600); },
   };
 }

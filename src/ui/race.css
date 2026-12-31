@@ -1,6 +1,6 @@
 /* 中継の画面（企画書10章）。書体は M PLUS 1p・Barlow Condensed・Michroma */
 .live { position: absolute; inset: 0; overflow: hidden; background: #101a14; color: #fff; font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; font-weight: 700; text-shadow: 0 1px 3px #000c; }
-.live canvas.film { position: absolute; inset: 0; width: 844px; height: 390px; display: block; }
+.live .film { position: absolute; inset: 0; width: 844px; height: 390px; display: block; }
 .live .tools { position: absolute; right: 14px; top: 10px; display: flex; gap: 6px; }
 .stage .live .tools button { height: 30px; padding: 0 11px; font: 700 12px/30px "M PLUS 1p", sans-serif; color: #fff; background: #0009; border-radius: 4px; }
 .stage .live .tools button.on { background: #fff; color: #10213c; }

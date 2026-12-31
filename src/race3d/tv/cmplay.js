@@ -48,12 +48,12 @@ export class CmPlay {
   /** 舞台（競馬場・季節・天気）を替える。注目馬のカットは、勝ったときの競馬場で見せる */
   stage(b) {
     const v = venue(b.race), key = [v.key, b.month, b.going].join(); if (key === this.key) return; const first = !this.key; this.key = key;
-    if (!first) keep(st.sc); setMonth(b.month); if (st.tk.key !== v.key) st.tk.build(v); CK.renew(); weather(st, b.race, b.month, b.going); hidePost(st); st.goalN.place(b.race); st.goalN.draw(b.race, b.race === this.o.race ? this.o.info : {});
-    GA.tex = GA.sign(); if (v.dir > 0) this.flip(this.o.horses.length); GA.place(UCHI); st.boardN?.place(); this.board(b.race); kyaku(); if (!first) sweep(st.sc);
+    if (!first) keep(st.sc); setMonth(b.month); if (st.tk.key !== v.key) st.tk.build(v); CK.renew(); weather(st, b.race, b.month, b.going); hidePost(st); st.goalN.place(b.race, undefined, b.race === this.o.race ? this.o.info : {});
+    const muki = v.dir > 0; if (this.muki !== muki || !this.ji) { this.ji = document.fonts.check('700 40px "Barlow Condensed"'); GA.kaku(); if (muki) this.flip(this.o.horses.length); this.muki = muki; } GA.place(UCHI); st.boardN?.place(); this.board(b.race); kyaku(); if (!first) { sweep(st.sc); st.tk.sweep(st.r); }
     if (st.post) st.post.has = false;
   }
   /** 左回りは番号の向きを直す（chukei.js と同じ） */
-  flip(n) { const cv = GA.tex.image, w = cv.width / n, q = document.createElement("canvas"); q.width = cv.width; q.height = cv.height; const x = q.getContext("2d"); for (let i = 0; i < n; i++) { x.save(); x.translate((i + 1) * w, 0); x.scale(-1, 1); x.drawImage(cv, i * w, 0, w, cv.height, 0, 0, w, cv.height); x.restore(); } cv.getContext("2d").drawImage(q, 0, 0); GA.tex.needsUpdate = true; }
+  flip(n) { const cv = GA.tex.image, w = cv.width / n, q = document.createElement("canvas"); q.width = cv.width; q.height = cv.height; const x = q.getContext("2d"); for (let i = 0; i < n; i++) { x.save(); x.translate((i + 1) * w, 0); x.scale(-1, 1); x.drawImage(cv, i * w, 0, w, cv.height, 0, 0, w, cv.height); x.restore(); } cv.getContext("2d").drawImage(q, 0, 0); q.width = q.height = 0; GA.tex.needsUpdate = true; }
   board(z) { const G = { G1: "GⅠ", Jpn1: "JpnⅠ" }[z.grade] ?? ""; st.boardN?.text({ course: z.course, r: 11, state: "", rows: [], turf: "良", dirt: "良", time: "", f4: "", f3: "", odds: this.o.horses.map(() => 0), info: { head: `${z.course} 第11競走`, name: z.name, grade: G, cond: `${z.surface === "turf" ? "芝" : "ダート"}${z.distance}m　${z.direction === "left" ? "左" : "右"}　${this.o.horses.length}頭`, foot: "" } }); }
 
   /** cm.js の Cine.camera と同じ式 */
@@ -106,7 +106,7 @@ export class CmPlay {
       this.no = j; this.begin(c); const draw = st.draw; st.draw = () => {}; try { if (c.kind !== "gate") for (let k = 0; k < 4; k++) this.move(c, F30, 0); this.i = 0; for (let x = F30; x < u; x += F30) this.move(c, F30, x / long); } finally { st.draw = draw; }
       if (c.kind === "uma" && HERO[c.h][c.c].led) this.move(c, F30, u / long); /* 掲示板の映像は、1つ前のコマのカメラで馬を選ぶ */ if (st.post) st.post.has = false; dt = F30;
     }
-    this.move(c, dt, u / long); const k = CK.out.width / W; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingQuality = "high"; g.drawImage(st.canvas, 0, 0, W, H);
+    this.move(c, dt, u / long); CK.nuru(st.canvas); CK.dasu(false);
   }
   close() { delete st.camera; if (this.u) this.u.uCm.value = 0; st.cam.up.set(0, 1, 0); GA.open.value = 0; CK.set({ gate: true, mob: true, live: null }); }
 }

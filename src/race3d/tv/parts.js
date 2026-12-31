@@ -37,7 +37,9 @@ const CAPC = ["#f4f4f4", "#1a1a1a", "#d8303a", "#1f4fc4", "#f2cb1d", "#1f8a45", 
 export class Gate {
   constructor(st, stalls = 18) { this.st = st; this.n = stalls; this.open = { value: 0 }; this.idx = { value: new T.Vector2(-9, -9) }; this.back = { value: new T.Vector2() }; // idx/back：後ろの扉を開ける枠と、開き具合
     this.tex = this.sign(); }
-  count(n) { if (n === this.n) return; this.n = n; this.tex = this.sign(); }
+  count(n) { if (n === this.n) return; this.n = n; this.kaku(); }
+  /** 番号の絵を作り直し、前の絵は手放す */
+  kaku() { const o = this.tex; this.tex = this.sign(); if (o) { o.dispose(); o.image.width = o.image.height = 0; } }
   sign() { const c = document.createElement("canvas"); c.width = 2304; c.height = 256; const x = c.getContext("2d"); const n = this.n, w = c.width / n;
     x.fillStyle = "#0d5237"; x.fillRect(0, 0, c.width, 256); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "rgba(255,255,255,.10)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.22)"); x.fillStyle = g; x.fillRect(0, 0, c.width, 256);
     x.fillStyle = "#e9ecea"; x.fillRect(0, 14, c.width, 5); x.fillRect(0, 237, c.width, 5);
