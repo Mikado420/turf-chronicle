@@ -17,6 +17,7 @@ function noticeText(world: World, n: Notice): string | null {
   if (n.kind === "abroad") return `${name}が${n.race ?? "海外GⅠ"}を勝つ`;
   if (n.kind === "retire") return `${name}が${n.name ? `${n.name}のため` : ""}引退`;
   if (n.kind === "injury") return `${name}は${n.weeks ?? 1}週の休み`;
+  if (n.kind === "trainer") return `${name}の厩舎が変わる`;
   if (n.kind === "skill") return "新しいスキルの知らせ";
   return null;
 }
