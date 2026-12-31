@@ -1,0 +1,48 @@
+/* 愛馬の画面 */
+.sc.sc {
+  & .ahead { display: flex; align-items: center; gap: 12px; padding: 0 50px 0 16px; }
+  & .arep { display: flex; align-items: center; gap: 12px; padding: 0 44px 0 16px; line-height: 16px; text-align: left; }
+  & .arep > .g { flex: none; }
+  & .arow { display: flex; align-items: center; gap: 9px; padding: 0 12px 0 32px; white-space: nowrap; text-align: left; }
+  & .arow .alabel { width: 41px; }
+  & .arow .sp { margin-left: auto; }
+  & .asel { justify-content: flex-start; }
+  & .atitle { padding-left: 24px; }
+  & .atitle .sp { min-width: 0; white-space: normal; line-height: 14px; text-align: right; }
+  & .aab { display: flex; padding: 0 6px; }
+  & .aab > span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 15px; }
+  & .aab > span + span { border-left: 1px solid rgb(255 255 255 / .18); }
+  & .aab .n { font-size: 22px; line-height: 23px; }
+  & .asub { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+  & .anote { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 14px; text-align: left; line-height: 16px; }
+  & .anote > span { white-space: normal; }
+  & .acard { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 14px 0 34px; text-align: left; line-height: 16px; }
+  & .aline { display: flex; align-items: center; gap: 9px; }
+  & .aosu { color: #2b1d00; display: flex; align-items: center; justify-content: center; height: 18px; padding: 0 5px; }
+  & .acard > .aosu { position: absolute; right: 12px; top: 9px; }
+  & .adate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; text-align: center; line-height: 16px; }
+  & .adate .aline { gap: 3px; }
+  & .adetail { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 16px; line-height: 16px; white-space: nowrap; overflow: hidden; }
+  & .arider { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px 0 32px; text-align: left; white-space: nowrap; }
+  & .acol { display: flex; flex-direction: column; line-height: 18px; min-width: 0; overflow: hidden; }
+  & .apow { display: flex; align-items: center; gap: 6px; flex: none; }
+  & .abusy { display: flex; flex-direction: column; justify-content: center; padding: 0 14px; line-height: 20px; text-align: left; }
+  & .ainput { display: flex; align-items: center; padding: 0 12px; }
+  & .ainput input { width: 100%; }
+  & .agear { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 72px 0 14px; line-height: 16px; text-align: left; }
+  & .askill { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 0 6px 0 14px; text-align: left; line-height: 15px; }
+  & .askill > b:first-of-type { font-size: 15px; }
+  & .acount { position: absolute; right: 8px; top: 9px; font-size: 15px; color: #ffe08a; }
+  & .b-gin .acount { color: #8a5a00; }
+  & .atume { line-height: 16px; }
+  & .apaper { padding: 4px 12px; color: #1d232b; overflow: hidden; }
+  & .apaper .aentry { display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 1px solid rgb(0 0 0 / .14); white-space: nowrap; }
+  & .apaper .aplace { width: 28px; }
+  & .apaper .aname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+  & .amark { padding: 0 4px; }
+  & .ahosi { flex: none; font-size: 17px; line-height: 18px; color: #b98a10; }
+  & .aboka { position: absolute; left: 0; top: 235px; width: 330px; height: 110px; background: radial-gradient(closest-side, #000d, #000a 55%, #0000); }
+  & .afudas { display: flex; gap: 5px; margin-top: 2px; max-width: 100%; overflow: hidden; }
+  & .afudas i { flex: none; padding: 0 6px; font-size: 12px; line-height: 18px; color: #fff; border-radius: 2px; }
+  & .abig { position: absolute; left: 44px; top: 298px; font-size: 26px; white-space: nowrap; }
+}

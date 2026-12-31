@@ -10,7 +10,13 @@
       "Bash(git diff *)",
       "Bash(node tools/auto.mjs *)",
       "Bash(node tools/bets.mjs *)",
-      "Edit(./**)"
+      "Edit(./**)",
+      "Bash(npx vite-node tools/*)",
+      "Bash(npx vitest run *)",
+      "Bash(node tools/tvdemo.mjs*)",
+      "Bash(npm ci*)",
+      "Bash(npm install *)",
+      "Bash(npx wrangler deploy --dry-run*)"
     ],
     "deny": [
       "Read(./package-lock.json)",
@@ -22,7 +28,15 @@
       "Read(./src/race3d/horses.js)",
       "Read(./src/race3d/track.js)",
       "Read(./src/race3d/post.js)",
-      "Read(./src/race3d/assets/**)"
+      "Read(./src/race3d/assets/**)",
+      "Read(./public/data/**)",
+      "Read(./src/race3d/tv/*.json)",
+      "Read(./docs/第1段階/**)",
+      "Read(./voice/list.json)",
+      "Bash(npx wrangler deploy)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * main*)"
     ]
   },
   "env": {

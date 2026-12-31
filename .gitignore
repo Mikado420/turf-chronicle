@@ -2,3 +2,7 @@ node_modules
 dist
 .shots
 .DS_Store
+.tvdemo
+.wrangler
+.env
+.dev.vars

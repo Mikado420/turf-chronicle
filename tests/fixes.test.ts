@@ -1,5 +1,5 @@
 // 総点検のあとに見つかった誤りが戻らないようにする
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { betLimit, settle } from "../src/core/money";
 import { prepare, rng, simulate, type SimRace } from "../src/core/sim";
 import { field } from "../src/core/sim/field.js";
@@ -11,6 +11,10 @@ import { autoYear } from "../src/ui/auto";
 import { openScene } from "../src/ui/scenes";
 
 (globalThis as { location?: unknown }).location ??= { search: "" };
+
+// レースの場面は1年ぶんの計算で4秒以上かかる。2つのテストで同じ物を使うので、下ごしらえで1回だけ作る
+let scene: NonNullable<ReturnType<typeof openScene>>["world"];
+beforeAll(() => { scene = openScene("レース")!.world; }, 60000);
 
 test("馬体重の増減は前走との差で、増え続けない", () => {
   const world = autoYear(3, 40), diff = Object.values(world.horses).filter(h => !h.retired && h.records.length > 2).map(h => h.bodyDiff).sort((a, b) => a - b);
@@ -28,7 +32,7 @@ test("ゲートの上手な馬が、1コマ（0.5秒）ぶん丸ごと早く出�
 });
 
 test("観戦では、発走から1秒で飛び出して見える馬がいない", () => {
-  const w = openScene("レース")!.world!, r = replay(w.races.at(-1)!)!, s = positions(r, 1).s.filter(v => !Number.isNaN(v)).sort((a, b) => a - b);
+  const w = scene!, r = replay(w.races.at(-1)!)!, s = positions(r, 1).s.filter(v => !Number.isNaN(v)).sort((a, b) => a - b);
   expect(s.at(-1)! - s[s.length >> 1]!).toBeLessThan(1.5);
 });
 
@@ -45,7 +49,7 @@ test("払い戻しは、賭けた枚数×倍率と1枚もずれない", () => {
 });
 
 test("3Dの位置は計算と同じ：ゴールの順と時刻がずれない", () => {
-  const w = openScene("レース")!.world!;
+  const w = scene!;
   for (const race of w.races) {
     const r = replay(race);
     if (!r) continue;

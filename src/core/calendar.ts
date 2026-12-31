@@ -16,7 +16,13 @@ export function eligible(h: Horse, race: Race, year: number): boolean {
   const a = ageOf(h, year), n = +race.age[0]!, up = race.age.endsWith("+"); if (up ? a < n : a !== n) return false;
   if (race.sex === "female" && h.sex !== "female") return false; if (race.sex === "maleFemale" && h.sex === "gelding") return false;
   return race.grade in CONFIG.conditionPrize ? classOf(h) === race.grade : h.kind !== "player" || wins(h) > 0; }
-export const monthOf = (race: Race) => +(race.label.match(/^(\d+)月/)?.[1] ?? 1);
+/** 馬番(1始まり)から枠番 */
+export function frame(n: number, size: number): number {
+  if (size <= 8) return n;
+  const base = Math.floor(size / 8), small = 8 - (size % 8);
+  return n <= small * base ? Math.ceil(n / base) : small + Math.ceil((n - small * base) / (base + 1));
+}
+export const monthOf = (race: Race) =>+(race.label.match(/^(\d+)月/)?.[1] ?? 1);
 const CUT: Record<string, number[]> = { a: [3, 3, 2, 2, 1, 1, 1], b: [4, 3, 3, 2, 2, 1, 1], c: [4, 4, 3, 3, 2, 2, 1], d: [5, 4, 4, 3, 3, 2, 2] }; // 3歳の減量 6〜12月
 /** 背負う重さ(kg)。est=世間が見た総合力、avg=出走馬の平均、g1=過去1年のGⅠ・JpnⅠ勝ち数 */
 export function carried(h: Horse, race: Race, year: number, est = 0, avg = 0, g1 = 0): number {

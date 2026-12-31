@@ -1,7 +1,7 @@
 ---
 name: auto
-description: 第1段階の試作を、残っている作業から最後まで自動で進める。「全部やって」「続きをやって」と頼まれたときに使う
-argument-hint: "[止める番号。例 04]"
+description: 第2段階の作業を、残っている所から指定の番号まで自動で進める。「全部やって」「続きをやって」と頼まれたときに使う
+argument-hint: "[止める番号。例 13]"
 effort: low
 allowed-tools: Bash(node tools/auto.mjs *), Agent, SendMessage
 ---
@@ -19,5 +19,7 @@ allowed-tools: Bash(node tools/auto.mjs *), Agent, SendMessage
      - 3回目：`node tools/auto.mjs stop 番号` を動かし、理由を伝えて終える。
 4. 担当が途中で切れたとき（回数の上限、利用上限、通信の誤り）は、「続けて」と SendMessage で送る。それでも進まなければ 1 に戻る（途中のコードは残っているので、続きから始まる）。同じ番号で2回切れたら、理由を伝えて終える。
 5. `node tools/auto.mjs report` を動かし、その内容を10行以内で伝える。相手はスマホで読むので、コマンドの説明はいらない。
+
+6. 区切りの番号で止まったときは、最後に「続きは `/clear` のあとに `/auto 次の区切り`」と1行だけ書く。区切りは 13・20・27・31・35。
 
 途中で人に確かめない。担当の報告をくり返して書かない。

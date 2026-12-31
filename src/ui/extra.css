@@ -1,35 +1,31 @@
-/* base.css に足りない分だけ。画面は 844×390 のまま、端末に合わせて縮める */
-html, body { margin: 0; overflow: hidden; }
+/* 全部の画面の土台。画面は 844×390 のまま、端末に合わせて縮める */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(*) { touch-action: pan-x pan-y; } /* 表は動かせるが、二本指やダブルタップで拡大しない */
+/* 画面の大きさを測る物（takasa.ts）。ブラウザの帯が出入りしても変わらないほうの高さで測る */
+.hakari { position: fixed; left: 0; top: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+@media (display-mode: browser) { .hakari { height: 100svh; } }
+body { font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; }
 .stage { position: fixed; left: 50%; top: 50%; width: 844px; height: 390px; overflow: hidden; }
-.portrait { position: fixed; inset: 0; display: grid; place-items: center; background: #13244c; color: #fff; font-size: 20px; font-weight: 700; }
+/* 844×390の画面。縦に余る端末では真ん中に置き、上下は背景の絵だけを伸ばす（Gamen）。予想の画面は、縦も端まで使う */
+.naka { position: absolute; left: 0; width: 844px; height: 390px; }
 :where(.stage button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-:where(.stage button.btn) { color: #fff; display: flex; align-items: center; justify-content: center; width: 100%; }
-.stage .btn.wh { color: #222; border: 1px solid #bbb; }
 .stage button:disabled { opacity: .45; cursor: default; }
-.stage a { cursor: pointer; }
-.scroll { overflow: auto; min-height: 0; }
-.stage th { position: sticky; top: 0; z-index: 1; cursor: pointer; }
-.pace { font-size: 9.5px; font-weight: 500; line-height: 12px; text-align: right; white-space: nowrap; opacity: .85; }
 .err { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 9; background: #c8323c; color: #fff; border-radius: 4px; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
-.dialog { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #0008; }
-.dialog > div { width: 300px; background: #fff; color: #222; border-radius: 6px; padding: 16px; text-align: center; font-size: 14px; line-height: 24px; }
-.dialog .two { display: flex; gap: 10px; margin-top: 12px; }
-.dialog .two .btn { height: 36px; }
-.stage .rn3 > div { min-width: 0; overflow: hidden; }
-.stage .rn3 p, .stage .rn3 p b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.over { position: absolute; inset: 0; z-index: 5; background: #fff; }
-.stage .ab5 { grid-template-columns: repeat(5, 1fr); margin-top: 8px; }
-.stage .fl.months span { padding: 0 6px; white-space: nowrap; }
-.warn { border: 2px solid #c8323c; border-radius: 4px; color: #c8323c; font-size: 12px; font-weight: 700; line-height: 16px; padding: 3px 8px; margin-top: 6px; }
-.stage .fl.months { gap: 2px; padding-left: 6px; padding-right: 6px; }
-.stage .fl.months span { padding: 0 4px; margin: 0; min-width: 0; font-size: 12px; }
-.stage .s8 .wk { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-.stage .s8 .wk > b { grid-row: 1 / span 6; }
-.stage .s8 .wk .rc2 { min-width: 0; margin: 0; }
-.mood { display: flex; align-items: center; gap: 6px; height: 28px; font-size: 12px; font-weight: 700; }
-.mood span { margin-right: auto; }
-.stage .mood button { width: 62px; height: 26px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-.stage .mood button.on { background: #3150b8; border-color: #3150b8; color: #fff; }
-/* 重賞の多い週（最大7つ）は、見出しだけ横に動かせる */
-.stage .A .w { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.stage .A .w span { flex: none; }
+/* サーバーにつないだときの細い帯（gamen/Tsunagi.tsx） */
+.obi { position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 14px; background: rgba(10,14,22,.92); border-bottom: 2px solid #d9b25a; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.obi.kire { border-color: #c8323c; }
+/* 右上の残り時間の札（bu/Nokori.tsx）。押すと準備OK */
+.stage .okfuda.okfuda.okfuda { position: relative; margin-left: auto; height: 36px; padding: 0 11px; display: flex; align-items: center; gap: 8px; border-radius: 18px; background: rgba(28, 35, 43, .92); border: 1.5px solid #aeb8c2; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000a; }
+.stage .okfuda.okfuda.okfuda.on { background: #157a3c; border-color: #8fe0ac; }
+.stage .okfuda.okfuda.okfuda i { font: 700 13px/1 MP, "Noto Sans JP", sans-serif; }
+.stage .okfuda.okfuda.okfuda b { min-width: 40px; font: 600 24px/1 BC, MP; text-align: center; }
+.okfuda .ten { display: flex; gap: 4px; }
+.okfuda .ten u { width: 9px; height: 9px; border-radius: 50%; background: #0006; border: 1.5px solid #b9c3cd; }
+.okfuda .ten .y { background: #33c46b; border-color: #c9f5d9; }
+.okfuda .nin { font: 600 17px/1 BC, MP; }
+.modosu.modosu.modosu { flex: none; width: 64px; height: 34px; display: flex; align-items: center; justify-content: center; background: linear-gradient(#59636f, #2a323b 8%, #12171d); border: 1px solid #7b8794; color: #fff; font-weight: 700; }
+
+/* 見ている間に、ほかの人が先へ進んだときの知らせ */
+.stage .saki { position: absolute; left: 50%; top: 8px; z-index: 6; transform: translateX(-50%); padding: 4px 14px; background: #0a0d11c8; color: #ffe08a; font-size: 12.5px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: saki 7s forwards; }
+@keyframes saki { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }

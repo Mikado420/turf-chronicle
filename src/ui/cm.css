@@ -1,0 +1,28 @@
+/* レースのCM（Cm.tsx） */
+.cm { position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff; font-family: "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; }
+.cm canvas.film, .cm .e { position: absolute; left: 0; top: 0; width: 844px; height: 390px; }
+.cm .e { background-size: cover; background-position: center; }
+.cm .kage { position: absolute; inset: 0; background: linear-gradient(transparent 62%, rgba(0, 0, 0, .5)); }
+.cm .daiji.fu { top: -14px; }
+.cm .kage.ni { background: linear-gradient(transparent 45%, #000b), radial-gradient(277px 86px at 165px 290px, rgba(0, 0, 0, .62), rgba(0, 0, 0, .23) 100%, transparent 230%); }
+.cm .kage.yoko { background: linear-gradient(90deg, rgba(0, 0, 0, .58), transparent 52%); }
+.cm .kuro { position: absolute; inset: 0; background: #000; }
+.cm .kyaku { position: absolute; left: -40px; top: 0; width: 976px; height: 390px; }
+/* 名札：勝ったレース、馬名と色の線、騎手の札 */
+.cm .na { position: absolute; left: 29px; bottom: 23px; display: flex; align-items: flex-end; white-space: nowrap; text-shadow: 1.5px 1.5px 1px rgba(0, 0, 0, .75), 0 0 3px rgba(0, 0, 0, .5); }
+.cm .na small { position: absolute; left: 1px; bottom: 51px; font-size: 16px; font-weight: 700; color: #faf5eb; transform: scaleX(.9); transform-origin: 0 50%; }
+.cm .na b { position: relative; font-size: 34px; line-height: 50px; font-weight: 900; padding-right: 13px; }
+.cm .na i { position: absolute; left: 0; right: 0; bottom: 0; height: 2.6px; background: var(--iro); transform-origin: 0 50%; }
+.cm .na span { height: 28px; padding: 0 10px; background: var(--iro); font-size: 17px; line-height: 27px; font-weight: 900; text-shadow: none; }
+.cm .na u { text-decoration: none; }
+.cm .ji { position: absolute; right: 27px; bottom: 21px; max-width: 420px; text-align: right; font-size: 18px; font-weight: 900; line-height: 1.4; text-shadow: 1.5px 1.5px 1px rgba(0, 0, 0, .8), 0 0 4px #000; }
+/* 縦書きの言葉。上は「音を消す」「飛ばす」の下から */
+.cm .kage.migi { background: linear-gradient(270deg, rgba(0, 0, 0, .62), transparent 36%); }
+.cm .tate { position: absolute; right: 40px; top: 60px; writing-mode: vertical-rl; line-height: 1.4; white-space: nowrap; text-shadow: 2px 2px 2px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .7); }
+.cm .tate p { margin: 0; }
+.cm .tate i { display: inline-block; font-style: normal; height: 1.06em; }
+.cm .koto { position: absolute; left: 46px; top: 175px; font-weight: 900; line-height: 1.5; white-space: nowrap; text-shadow: 1.5px 1.5px 1px rgba(0, 0, 0, .7), 0 0 4px rgba(0, 0, 0, .6); }
+.cm .daiji { position: absolute; left: 0; top: 0; width: 844px; height: 390px; font-weight: 900; }
+.cm .osu2 { position: absolute; right: 14px; top: 12px; display: flex; gap: 8px; }
+.cm .osu2 button { min-width: 76px; height: 36px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 18px; background: rgba(0, 0, 0, .5); color: #fff; font: 700 14px "Noto Sans JP", "Hiragino Sans", sans-serif; }
+.cm .mate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; }

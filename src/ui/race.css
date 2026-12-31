@@ -1,28 +1,41 @@
 /* 中継の画面（企画書10章）。書体は M PLUS 1p・Barlow Condensed・Michroma */
 .live { position: absolute; inset: 0; overflow: hidden; background: #101a14; color: #fff; font-family: "M PLUS 1p", "Noto Sans JP", sans-serif; font-weight: 700; text-shadow: 0 1px 3px #000c; }
 .live canvas.film { position: absolute; inset: 0; width: 844px; height: 390px; display: block; }
-.live .num { font-family: "Barlow Condensed", sans-serif; font-weight: 600; }
-.live .band { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: linear-gradient(#0a141000, #0a1410c9 48%, #0a1410ee); }
-.live .band > * { position: absolute; }
-.live .title { left: 44px; bottom: 14px; width: 130px; text-align: center; font-size: 14px; line-height: 19px; font-weight: 500; white-space: nowrap; }
-.live .title .num { font-size: 23px; line-height: 25px; }
-.live .title small, .live .last small { font-size: 11.5px; }
-.live .picks { left: 186px; bottom: 13px; display: grid; gap: 3px; }
-.live .picks div { display: grid; grid-template-columns: 17px 25px 20px 38px; align-items: center; height: 21px; font-size: 13px; }
-.live .picks .n, .live .goal .n { font-family: Michroma, sans-serif; font-weight: 400; text-shadow: none; height: 20px; line-height: 20px; text-align: center; font-size: 11.5px; }
-.live .picks .n, .live .goal .n { color: #fff; }
-.live .picks .num { font-size: 17px; text-align: right; }
-.live .cue { position: absolute; left: 90px; right: 90px; text-align: center; font-size: 17px; line-height: 24px; pointer-events: none; }
-.live .last { position: absolute; bottom: 14px; line-height: 30px; font-size: 14px; white-space: nowrap; }
-.live .last .num { font-size: 30px; }
 .live .tools { position: absolute; right: 14px; top: 10px; display: flex; gap: 6px; }
 .stage .live .tools button { height: 30px; padding: 0 11px; font: 700 12px/30px "M PLUS 1p", sans-serif; color: #fff; background: #0009; border-radius: 4px; }
 .stage .live .tools button.on { background: #fff; color: #10213c; }
-.live .card { position: absolute; left: 44px; top: 24px; padding: 7px 18px 8px; text-align: center; background: linear-gradient(100deg, #4b3a1ae6, #6a5526d9); border: solid #d9b566; border-width: 2px 0; line-height: 20px; font-size: 12.5px; font-weight: 500; }
-.live .card b { display: block; font-size: 23px; line-height: 30px; }
-.live .card b i { font: 600 17px "Barlow Condensed", sans-serif; margin-left: 5px; }
 .live .news { position: absolute; left: 44px; top: 14px; background: #0a1410c9; border-left: 4px solid #ef5350; padding: 3px 12px; font-size: 13px; line-height: 21px; }
-.live .goal { position: absolute; left: 44px; top: 54px; width: 268px; background: #0a1410d6; border-top: 2px solid #d9b566; padding: 6px 10px 8px; }
-.live .goal div { display: grid; grid-template-columns: 26px 28px 1fr auto; align-items: center; height: 25px; font-size: 14px; white-space: nowrap; }
-.live .goal .num { font-size: 17px; }
+/* 実況の字幕。下の中央に2行まで。左右は「次へ」と重ならない幅 */
+.live .sub { position: absolute; left: 150px; right: 150px; text-align: center; font-size: 16px; line-height: 21px; pointer-events: none; text-shadow: -1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000, 0 2px 4px #000; }
+.live .sub span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0 2px; }
 .live .wait { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #101a14; font-size: 16px; }
+/* 発走前を飛ばすボタンと、飛ばす間の暗転 */
+.stage .live .osu { position: absolute; right: 14px; top: 48px; height: 44px; padding: 0 18px; border-radius: 22px; background: #08101eb8; border: 1px solid #ffffff80; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.stage .live .osu b { font-size: 11px; letter-spacing: -2px; }
+.stage .live .osu[data-s=go] { background: #5ed27a; border-color: #5ed27a; color: #08160c; text-shadow: none; }
+.live .ma { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.live .ma.on { opacity: 1; }
+
+/* 中継の画面の大きいボタン */
+.stage button.btn { display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 14px; font-weight: 700; color: #fff; }
+.stage button.btn.rd { background: #c8323c; }
+.stage button.btn.wh { color: #222; border: 1px solid #bbb; }
+
+/* 自分の印（Shirushi.tsx）。左上の札と、馬の頭の上。取消などの知らせは、札の右に並べる */
+.live .hidari { position: absolute; left: 14px; top: 6px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+.live .hidari .news { position: static; }
+.live .hidari .news:first-child { margin: 8px 0 0 30px; }
+.live .in { min-width: 170px; background: #0b1118d9; padding: 3px 8px 3px 7px; }
+.live .in p { display: flex; align-items: center; gap: 5px; height: 23px; margin: 0; font-size: 13.5px; white-space: nowrap; }
+.live .in em { font: 600 20px/23px "Barlow Condensed", sans-serif; }
+.live .in p em { margin-left: auto; min-width: 44px; text-align: right; }
+.live .in small { font: 700 11px "M PLUS 1p", sans-serif; }
+.live .in svg { flex: none; }
+.live .in .ban { flex: none; width: 22px; height: 19px; font: 600 17px/19px "Barlow Condensed", sans-serif; text-align: center; text-shadow: none; }
+.live .in.ichi { min-width: 0; display: flex; gap: 14px; height: 31px; align-items: center; }
+.live .in.ichi span { display: flex; align-items: center; gap: 4px; }
+.live .ue { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.live .ata { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.live .ata i { position: absolute; left: -16px; bottom: 0; width: 32px; height: 32px; transform-origin: 50% 100%; }
+.live .ata svg { display: block; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
+.live .ata small { position: absolute; bottom: 34px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 13px; line-height: 19px; background: #0b1118b8; padding: 0 5px; }

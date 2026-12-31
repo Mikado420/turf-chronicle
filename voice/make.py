@@ -2,12 +2,17 @@
 import array, io, json, os, re, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, UserDict, VoiceModelFile
+from voicevox_core import UserDictWord
 
 root, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 here = Path(__file__).parent; data, reading = json.loads((here / "list.json").read_text()), json.loads((here / "readings.json").read_text())
 RATE, STYLE = 24000, {0: (11, 1.15, 0, 1.05), 1: (39, 1.35, .02, 1.25)}  # 道中＝ノーマル、直線＝喜び。話速・高さ・抑揚
-synth = Synthesizer(Onnxruntime.load_once(filename=str(next((root / "onnxruntime/lib").glob("libvoicevox_onnxruntime.so*")))), OpenJtalk(str(next((root / "dict").glob("open_jtalk*")))))
+talk, words = OpenJtalk(str(next((root / "dict").glob("open_jtalk*")))), UserDict()  # 辞書が読み間違える言葉。[書き方, 読み, 抑揚の下がる音（0＝下がらない）]
+WORDS = [(*w, "COMMON_NOUN") for w in reading["dict"]] + [(*w, "PROPER_NOUN") for w in reading["meiba"]]  # meiba＝そのままだと途中で切れて読まれる名馬
+for surface, yomi, accent, kind in WORDS: words.add_word(UserDictWord(surface, yomi, accent, word_type=kind, priority=9))
+talk.use_user_dict(words)
+synth = Synthesizer(Onnxruntime.load_once(filename=str(next((root / "onnxruntime/lib").glob("libvoicevox_onnxruntime.so*")))), talk)
 for f in (4, 10):
     with VoiceModelFile.open(root / f"models/vvms/{f}.vvm") as m: synth.load_voice_model(m)
 
@@ -32,22 +37,32 @@ def spoken(kind, text):
             for k, v in reading["expand"].items(): t = t.replace(k, v)
             t = re.sub("S$", "ステークス", t); t = re.sub("C$", "カップ", t); t = re.sub("H$", "ハンデキャップ", t); t = re.sub("F$", "フィリーズ", t); t = re.sub("T$", "トロフィー", t)
         return t + "です"
-    return reading[kind].get(text, text)
+    if kind == "call" and text not in reading["call"]:  # 辞書が読み間違える言葉を、長い物から置き換える
+        for k, v in sorted(reading["words"].items(), key=lambda x: -len(x[0])): text = text.replace(k, v)
+        text = re.sub("^さあ(?=[^、！])", "さあ、", text).rstrip("、")  # 次の言葉とくっつくと、抑揚が崩れる
+    return reading.get(kind, {}).get(text, text)
 def query(text, hot):  # "kana:" で始まる読みは、抑揚まで指定した書き方
     return synth.create_audio_query_from_kana(text[5:], STYLE[hot][0]) if text.startswith("kana:") else synth.create_audio_query(text, STYLE[hot][0])
 def kana(q): return "/".join("".join(m.text + ("'" if i + 1 == p.accent else "") for i, m in enumerate(p.moras)) + ("、" if p.pause_mora else "") for p in q.accent_phrases)
 
 old = json.loads((out / "made.json").read_text()) if (out / "made.json").exists() else {}  # 前に読ませた書き方。変わった物は作り直す
-say = {id: spoken(kind, text) for id, _, kind, text in data["lines"]}
-want = {l[0] for l in data["lines"]}; made = 0
+def part(q, kind, n):  # 名前の前半・後半：つなぎ言葉ごと抑揚を付けてから、要る音だけを残す
+    p = q.accent_phrases[0]; assert len(q.accent_phrases) == 1 and len(p.moras) == n + 3, (kind, n, len(p.moras)); p.moras = p.moras[:n] if kind == "head" else p.moras[3:]; p.accent = 1; return q
+say = {l[0]: "kana:" + l[4] if len(l) > 4 else spoken(l[2], l[3]) for l in data["lines"]}
+mark = {id: t + "".join(f"|{w[1]}{w[2]}" for w in WORDS if w[0] in t and not t.startswith("kana:")) for id, t in say.items()}  # 辞書を直したときも、その言葉の入る声だけ作り直す
+want = {l[0] for l in data["lines"]}; made = 0; miss = []
 for f in out.glob("*.mp3"):
     if not f.stem.startswith("units") and f.stem not in want: f.unlink()
 log = open(out / "kana.txt", "w")  # 今回作った物の読み
 with ThreadPoolExecutor(4) as pool:
     jobs = []
-    for id, hot, kind, text in data["lines"]:
-        if (out / f"{id}.mp3").exists() and old.get(id, text) == say[id]: continue
-        q = tune(query(say[id], hot), hot); made += 1
+    for id, hot, kind, text, *more in data["lines"]:
+        if (out / f"{id}.mp3").exists() and old.get(id, text) == mark[id]: continue
+        try:
+            q = query(say[id], hot); made += 1
+            if more: q = part(q, kind, more[1])
+        except Exception as e: miss.append(f"{kind} {text} {say[id]} {e}"); mark.pop(id); continue  # 1つ読めなくても、ほかは作る（画面では1音ずつの声になる）
+        q = tune(q, hot, 0 if more else .03)
         if kind != "name" or hot: log.write(f"{kind}\t{text}\t{kana(q)}\n")
         jobs.append(pool.submit(mp3, id, level(pcm(q, hot))))
     for j in jobs: j.result()
@@ -70,5 +85,5 @@ for hot in (0, 1):
             except Exception as e: print("作れない音", u, e)
             size.append(round(n / RATE, 3))
     mp3(f"units{hot}", a, "64k"); info.write_text(json.dumps({"units": data["units"], "slot": SLOT / RATE, "head": HEAD / RATE, "mark": .1, "size": size}))
-(out / "made.json").write_text(json.dumps(say, ensure_ascii=False))
-(out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); print("結果", made, "個を作った。全部で", len(want))
+(out / "made.json").write_text(json.dumps(mark, ensure_ascii=False))
+(out / "CREDITS.txt").write_text("VOICEVOX:玄野武宏\n"); (out / "miss.txt").write_text("\n".join(miss)); print("結果", made, "個を作った。全部で", len(want), "作れなかった", len(miss), miss[:20])

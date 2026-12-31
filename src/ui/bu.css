@@ -1,0 +1,79 @@
+/* 新しい見た目の画面（Gamen の中だけ）。もとは見本の gamen.js の CSS */
+.sc { position: absolute; left: 0; top: 0; width: 844px; height: 390px; overflow: visible; clip-path: inset(var(--pad, 0px) 0); background: none; font: 700 13.5px/1.3 MP, "Noto Sans JP", sans-serif; color: #fff; text-align: left;  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+.sc.sc {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  b, i, s, em, u { font-weight: inherit; font-style: normal; text-decoration: none; }
+  button { font: inherit; letter-spacing: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  /* 押せないボタン：後ろを透かさず、黒い板に灰色の字 */
+  .b-aka:disabled, .b-kuro:disabled { opacity: 1; background: linear-gradient(#2a323b, #12171d); box-shadow: inset 0 1px 0 #59636f; color: #aab4bd; text-shadow: none; }
+  .b-aka:disabled > .bgs, .b-kuro:disabled > .bgs, .b-aka:disabled > .sh { display: none; }
+  .b-kuro:disabled > *:not(.bgs) { opacity: .8; }
+  button:focus-visible { outline: 2px solid #f0c957; outline-offset: 2px; }
+
+  /* 名前を入れる所（銀の板の中） */
+  input { flex: 1; min-width: 0; font-family: inherit; font-weight: inherit; color: #14181d; background: none; border: 0; outline: 0; user-select: text; -webkit-user-select: text; }
+  input::placeholder { color: #6d7884; }
+  /* 奥の景色と、まわりの暗さ */
+  .bgi { position: absolute; inset: var(--pad, 0px) 0; will-change: transform; }
+  &::before { content: ""; position: absolute; inset: var(--pad, 0px) 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 70% 95% at 38% 45%, transparent 40%, rgba(0, 0, 6, .5)); }
+  &.k::before { background: rgba(4, 6, 10, .38); }
+  & > *:not(.bgi) { z-index: 1; }
+
+  /* 部品。.bg は後ろに敷く絵 */
+  .bu { position: absolute; display: flex; align-items: center; isolation: isolate; white-space: nowrap; }
+  .bu.in { position: relative; flex: none; }
+  .bgs { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; }
+  .bg { position: absolute; pointer-events: none; }
+  .b-kuro .b-kuro { z-index: 1; }
+  .b-gin { color: #14181d; }
+  .b-gin .t { text-shadow: none; }
+  .b-aka { justify-content: center; font-size: 20px; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(60, 0, 0, .9); }
+  .b-tag { height: 16px; padding: 0 9px 0 8px; font: 600 13px/16px BC, MP; letter-spacing: .03em; color: #fff; }
+  .b-waku { justify-content: center; font: 600 17px/1 BC; color: #fff; }
+  .b-waku.koi { color: #14181d; }
+  .b-tile { justify-content: center; }
+  .b-ring { justify-content: center; }
+  .b-ring:not(.osu) { pointer-events: none; }
+  .b-paper { color: #171c26; display: block; white-space: normal; }
+
+  /* 押せる物：見た目が小さくても、当たりは40px以上 */
+  .osu::before { content: ""; position: absolute; top: min(0px, (100% - 40px) / 2); bottom: min(0px, (100% - 40px) / 2); left: min(var(--hidari, 0px) * -1, (100% - 40px) / 2); right: min(0px, (100% - 40px) / 2); }
+  .dn { transition: transform .07s, filter .07s; transform: scale(.972); filter: brightness(1.28); }
+  .up { transition: transform .22s cubic-bezier(.2, 1.6, .4, 1), filter .3s; }
+
+  /* 字の大きさは6つだけ：12 / 13.5（何も付けない）/ 16 / 20 / 26 / 数字の大（.n に大きさを付ける） */
+  .f12 { font-size: 12px; }
+  .f16 { font-size: 16px; }
+  .f20 { font-size: 20px; }
+  .f26 { font-size: 26px; }
+  /* n 数字の細長い書体、t 影、g 薄い字、kin 金の字、gin 銀の字、min 題字の明朝 */
+  .n { font-family: BC, MP; font-weight: 600; letter-spacing: .01em; }
+  .t { text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 1px #000; }
+  .g { color: #d3d9df; }
+  .gin, .kin { background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 1px 1.2px rgba(0, 0, 0, .9)); }
+  .gin { background-image: linear-gradient(#fff, #e4e8ec 48%, #a9b2bb 54%, #f6f8f9); }
+  .kin { background-image: linear-gradient(#fffbe0, #f3d27c 46%, #bf8a2c 54%, #fbe7a6); }
+  .min { font-family: "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", serif; font-weight: 700; }
+  .a { position: absolute; white-space: nowrap; }
+  .sp { margin-left: auto; }
+  .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 小さな印：go 進む矢印、bk 戻る、no 赤い数字、hi・mi 左右の三角 */
+  .go::after { content: ""; width: 11px; height: 10px; flex: none; margin-left: 12px; background: currentColor; clip-path: polygon(0 0, 25% 0, 55% 50%, 25% 100%, 0 100%, 30% 50%, 0 0, 45% 0, 70% 0, 100% 50%, 70% 100%, 45% 100%, 75% 50%, 45% 0); opacity: .9; }
+  .bk { width: 11px; height: 18px; flex: none; margin-right: 15px; background: #fff; clip-path: polygon(75% 0, 100% 12%, 45% 50%, 100% 88%, 75% 100%, 0 50%); }
+  .no { position: absolute; right: -3px; top: -3px; width: 15px; height: 15px; border-radius: 9px; background: linear-gradient(#ff6a50, #b3170f); box-shadow: 0 0 0 1.3px #fff, 0 1px 3px #000; font: 600 12.5px/15px BC; text-align: center; }
+  .hi, .mi { display: block; width: 7px; height: 11px; background: #fff; }
+  .hi { clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+  .mi { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+  /* 板の上を走る光。金の枠は開いたときに1回、赤いボタンはときどき */
+  .sh { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+  .sh::after { content: ""; position: absolute; top: -60%; bottom: -60%; left: 0; width: 70px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-120px) rotate(18deg); opacity: 0; }
+  .sh.go1::after { animation: bu-sh .75s ease-out; }
+  .sh.lp::after { animation: bu-shl 5s ease-in-out infinite 1.4s; }
+}
+@keyframes bu-sh { 0% { transform: translateX(-120px) rotate(18deg); opacity: 1; } 100% { transform: translateX(460px) rotate(18deg); opacity: 1; } }
+@keyframes bu-shl { 0%, 1% { transform: translateX(-120px) rotate(18deg); opacity: .75; } 17% { transform: translateX(420px) rotate(18deg); opacity: .75; } 18%, 100% { transform: translateX(420px) rotate(18deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sc.sc .sh.sh.sh::after { animation: none; } .sc.sc .dn, .sc.sc .up { transition: none; transform: none; } }

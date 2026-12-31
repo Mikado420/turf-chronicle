@@ -1,5 +1,5 @@
 // たくさんの馬を少ない描画回数で描く。骨の行列は1枚の絵（データテクスチャ）にまとめ、同じ形の馬は一度に描く。
-import * as T from 'three';import {Gait} from './gait.js';
+import * as T from 'three';import {Gait} from './gait.js';import {NU,tsukeru,mageru} from './ude.js';
 const VS=(o)=>`#define NB ${o.nb}
 in vec4 aP;in vec4 aN;in vec2 aUV;in vec4 aA;in vec4 aSI;in vec4 aSW;in float aId;
 uniform highp sampler2D uB,uC;uniform vec3 uSun;uniform float uT,uWind;
@@ -80,6 +80,11 @@ void main(){if(vPart>9&&vPart<18&&pc(5).a>.5)discard;vec3 N=normalize(vN);if(!gl
  else if(p==15||p==16){c=vec3(.47,.46,.445);float bt=(vR.x-.322)*.635+(vR.y-1.515)*.772;if(p==16||(bt<0.&&vR.y<1.56)){c=bt>-.03?vec3(.055,.026,.016):vec3(.012);ro=.24;f0=.05;}}else c=fract(fract(float(vId)*.618)*3.7)>.45?vec3(.70,.69,.66):vec3(.016);
  gSv=smp(vW,N)*stnd(vW);vec3 o=lit(c,N,ao,ro,f0,sh);${FIN}}`;
 const FJ=`in vec3 vW,vN,vR;in vec2 vUV;flat in int vId;uniform sampler2D uT4,uT5,uNo;uniform float uT,uWind;${LIT}${SILK}
+// 勝負服とズボンのしわの高さ（m）。ひじ・わき・腰・ひざに寄る。形は変えず、面の向きにだけ使う
+float shiwa(vec3 r,float sv,float bo,float pa,float q){float z=abs(r.z),h=0.;vec3 e=vec3(.500,1.800,.256),p=vec3(r.x,r.y,z);float d=length(p-e);vec3 u=vec3(.16,-.76,.20)*1.23;float t=dot(p-vec3(.455,2.012,.200),u);
+ h+=sv*(.0032*sin(t*120.+z*36.+q*9.)*exp(-d*d/.0075)+.0024*sin(t*78.+r.x*44.+q*20.)*smoothstep(.0,.06,t)*smoothstep(.20,.10,t)+.0024*sin((r.x*.9+r.y*.35-z)*118.+q*7.)*smoothstep(.53,.58,r.x));
+ h+=bo*(.0034*sin((r.x*.75-r.y*.9)*62.+z*22.+q*12.)*smoothstep(.02,.12,z)*smoothstep(.42,.25,r.x)+.0030*sin((r.x*1.1+r.y*.5)*70.+z*30.+q*5.)*smoothstep(.36,.44,r.x)*smoothstep(.05,.13,z)+.0026*sin(r.x*150.+z*18.)*smoothstep(.12,.05,r.x));
+ float m_=texture(uNo,vec2(r.x*2.1+z,r.y*2.3)+q).g;h+=pa*(.0011*sin((r.x-r.y*.8)*92.+m_*7.+q*6.)*smoothstep(.10,.02,abs(r.x*.55+r.y*.84-1.60))+.0009*sin((r.x+r.y)*70.+z*20.+m_*9.)*smoothstep(.16,.05,r.x)*smoothstep(1.70,1.78,r.y))+(m_-.5)*.0022*(sv+bo);return h;}
 // 騎手（近景）。色分けの絵は、赤緑青の組で8種類：黒000 ズボン001 胴011 肌010 帽子110 そで111 手袋101 金具100
 void main(){vec3 t=texture(uT4,vUV).xyz,k=smoothstep(.22,.78,texture(uT5,vUV).xyz),N=normalize(vN),r=vR;
  vec3 q0=dFdx(vW),q1=dFdy(vW);vec2 s0=dFdx(vUV),s1=dFdy(vUV);vec3 a=cross(q1,N),b=cross(N,q0),TT=a*s0.x+b*s1.x,BB=a*s0.y+b*s1.y;float dt=max(dot(TT,TT),dot(BB,BB)),sc=dt==0.?0.:inversesqrt(dt);
@@ -99,6 +104,7 @@ void main(){vec3 t=texture(uT4,vUV).xyz,k=smoothstep(.22,.78,texture(uT5,vUV).xy
  // 勝負服は風で細かく波打つ（形は動かさず、面の向きだけを変える）
  vec3 wv=texture(uNo,vec2(r.x*1.5+uT*1.15,r.y*2.6+r.z*1.7+float(vId)*.37)).rgb-.5;n=normalize(n+cl*k.y*uWind*vec3(wv.r*.55,wv.g*.75,wv.r*.35)*(k.x>.5?.55:1.));
  n=normalize(n+cl*(m2-.5)*vec3(.10,.10,.10)+skn*(m2-.5)*.10);
+ {float sv=cl*k.y*k.x,bo2=cl*k.y*(1.-k.x),pa=k.z*(1.-k.y)*(1.-k.x);vec3 rx=dFdx(r),ry=dFdy(r);float h0=shiwa(r,sv,bo2,pa,id),hx=shiwa(r+rx,sv,bo2,pa,id)-h0,hy=shiwa(r+ry,sv,bo2,pa,id)-h0;vec3 b1=cross(q1,n),b2=cross(n,q0);float d2=dot(q0,b1);n=normalize(abs(d2)*n-sign(d2)*(hx*b1+hy*b2)*1.25*smoothstep(.014,.004,length(rx)+length(ry))+n*1e-12);}
  float sp=smoothstep(.70,.80,texture(uNo,vec2(r.x*5.+az*3.,r.y*5.)+id*7.).b*.6+m.r*.45)*uPn.z*smoothstep(2.0,1.45,r.y);c=mix(c,vec3(.095,.072,.048),sp*.7);
  float ao=t.z;gSv=smp(vW,N)*stnd(vW);vec3 o=lit(c,n,ao,ro,f0,cl*k.y*.16);
  vec3 V=normalize(cameraPosition-vW);float nl=dot(n,uSun);o+=skn*vec3(.10,.022,.010)*uSunC*gSv*smoothstep(-.35,.1,nl)*smoothstep(.45,.0,nl)*.45;  // 肌は影の境目が赤くにじむ
@@ -115,7 +121,7 @@ export const COATS={鹿毛:['#48230f','#7c4522',.60,'#120c0a',1,'#0f0b0a',0],黒
  栗毛:['#6b3216','#a0602f',.6,'#582812',.35,'#7c4522',0],栃栗毛:['#3a1c10','#633318',.5,'#3a1a0d',.4,'#4a2412',0],芦毛:['#85858a','#b9b8b6',.6,'#3b3a40',.85,'#8e8d8f',1],白毛:['#d9d4cc','#e8ddd2',.5,'#cdb8aa',.35,'#e2ddd4',0]};
 export async function loadAsset(get){const j=JSON.parse(new TextDecoder().decode(await get('horse.json'))),b=await get('horse.bin');return{j,b}}
 export class Horses{
-  constructor(asset,tex,max=18){const{j,b}=asset,nb=j.bones.length;this.max=max;this.gait=new Gait(j.bones);this.bt=new Float32Array(nb*3*4*max);this.st=nb*12;
+  constructor(asset,tex,max=18){const{j,b}=asset,nb0=this.nb0=j.bones.length,nb=nb0+NU;tsukeru(j,b,nb0);this.max=max;this.gait=new Gait(j.bones);this.bt=new Float32Array(nb*3*4*max);this.st=nb*12;
     const dt=(d,w,h)=>{const t=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);t.needsUpdate=true;return t};this.B=dt(this.bt,nb*3,max);this.pal=new Float32Array(12*4*max);this.P=dt(this.pal,12,max);
     const dT=new T.DepthTexture(1024,1024,T.UnsignedIntType);this.sm=new T.WebGLRenderTarget(1024,1024,{depthTexture:dT,minFilter:T.NearestFilter,magFilter:T.NearestFilter});const V3=()=>({value:new T.Vector3()});this.shU={uSm:{value:dT},uSr:V3(),uSu:V3(),uSo:V3(),uSz:{value:new T.Vector4(20,20,30,1)},uPn:{value:new T.Vector4(1,.02,.6,0)},uSt:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,-1e4))}};
     const u=this.u={uB:{value:this.B},uC:{value:this.P},uT1:{value:tex.t1},uT2:{value:tex.t2},uHr:{value:tex.t3},uT4:{value:tex.t4},uT5:{value:tex.t5},uNo:{value:tex.noise},uAt:{value:tex.atlas},uSun:{value:new T.Vector3(.45,.72,.53).normalize()},uSunC:{value:new T.Color(2.75,2.55,2.25)},uSky:{value:new T.Color(.62,.74,.95)},uGnd:{value:new T.Color(.17,.19,.10)},uT:{value:0},uWind:{value:1},uHor:{value:new T.Color(.6,.72,.84)},uFog:{value:0},...this.shU};
@@ -151,7 +157,7 @@ export class Horses{
     for(const h of this.h){h.time+=dt;h.phase=(h.phase+Gait.freq(h.v)*dt)%1;this.sp.center.set(h.x,1.1+h.y,h.z);
       if(!this.fr.intersectsSphere(this.sp)){this.stat.cull++;h.lod=-1;continue}
       const px=1.62*pf/Math.max(cam.position.distanceTo(this.sp.center),.1);let l=px>150&&px>=lim?0:px>52?1:2;if(this.force!==undefined&&this.force>=0)l=this.force;h.lod=l;h.px=px;
-      this.gait.pose(h,h,this.bt,h.i*this.st);if(l==0){put('b0',h.i);put('g0',h.i);if(!h.fell)put('j0',h.i);put('h0',h.i);this.stat.l0++}else if(l==1){put('a1',h.i);put('h1',h.i);this.stat.l1++}else{put('a2',h.i);this.stat.l2++}if(this.flat)put('sh',h.i)}
+      this.gait.pose(h,h,this.bt,h.i*this.st);mageru(this.bt,h.i*this.st,this.nb0,this.gait.ix);if(l==0){put('b0',h.i);put('g0',h.i);if(!h.fell)put('j0',h.i);put('h0',h.i);this.stat.l0++}else if(l==1){put('a1',h.i);put('h1',h.i);this.stat.l1++}else{put('a2',h.i);this.stat.l2++}if(this.flat)put('sh',h.i)}
     this.fit(cam);
     for(const k in M){if(k[0]=='c')continue;const m=M[k];m.g.instanceCount=m.n;m.e.visible=m.n>0;if(m.n)m.id.needsUpdate=true;this.stat.tri+=m.n*m.e.tri}this.B.needsUpdate=true;for(const h of this.h){const g=h.g||[0,0,0];this.pal.set([g[0],g[1],g[2]-g[0]*h.x-g[1]*h.z,0],(h.i*12+11)*4)}this.P.needsUpdate=true}
 }

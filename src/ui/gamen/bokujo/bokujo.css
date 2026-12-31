@@ -1,0 +1,30 @@
+/* 牧場の画面 */
+.sc.sc {
+  & .kmaku { position: absolute; inset: 0; background: rgb(0 0 0 / .55); }
+  & .kask { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 16px; line-height: 20px; text-align: center; }
+  & .kmai { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+  & .kmai i { font-style: normal; font-size: 12px; }
+  & .kunder { display: flex; align-items: center; padding: 0 12px 0 28px; white-space: nowrap; overflow: hidden; text-align: left; }
+  & .kname { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px 0 50px; white-space: nowrap; overflow: hidden; }
+  & .kname b { font-size: 16px; }
+  & .krow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px 0 38px; white-space: nowrap; text-align: left; }
+  & .krow b { font-size: 18px; }
+  & .kline { display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap; text-align: left; line-height: 16px; }
+  & .kline b { font-size: 15px; }
+  & .kline .sp { margin-left: auto; }
+  & .kcard { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 0 8px 0 112px; text-align: left; line-height: 16px; white-space: nowrap; }
+  & .kcard b { font-size: 14.5px; }
+  & .kblock { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 16px; text-align: left; line-height: 17px; white-space: nowrap; }
+  & .knedan { display: flex; align-items: center; gap: 18px; font-size: 15px; line-height: 50px; }
+  & .kmid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; line-height: 16px; white-space: nowrap; }
+  & .kfac { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 6px 0; text-align: center; }
+  & .kfac b { font-size: 14px; }
+  & .kfac .kpips { display: flex; gap: 4px; }
+  & .kfac .kpips i { width: 44px; height: 8px; background: rgb(255 255 255 / .2); }
+  & .kfac .kpips i.on { background: #f3d27c; }
+  & .kfac .kdesc { line-height: 18px; min-height: 52px; }
+  & .kinput { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  & .kinput input { font-size: 20px; min-width: 0; }
+  & .kinput span { color: #3c4652; white-space: nowrap; }
+  & .kbar { position: absolute; left: 2px; top: 2px; bottom: 2px; background: linear-gradient(#fff3c4, #e0ab48 45%, #a9731f); box-shadow: 0 0 6px #e0ab48; }
+}

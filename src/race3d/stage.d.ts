@@ -7,6 +7,8 @@ export class Stage {
   canvas: HTMLCanvasElement; lost?: boolean; onLost?: () => void; onSlow?: () => void; fps?: number; lv: number;
   setRace(o: { race: Race; month: number; going: number; horses: (StageHorse | null)[]; sel: number }): void;
   setPixels(px: number): void;
+  /** 画質を決めて固定する。undefined は自動 */
+  fixed?: number; level(n: number): void;
   warm(f: Frame): void;
   step(dt: number, f: Frame): void;
   start(next: (dt: number) => Frame | null): void;

@@ -1,0 +1,52 @@
+/* 競馬ニュースの紙の中。bu.css の打ち消しに負けないよう、.sc.sc の中に書く */
+.sc.sc {
+  .nw { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; color: #171c26; }
+  .nw-week { flex: none; display: flex; align-items: center; justify-content: space-between; height: 34px; background: linear-gradient(#39424d, #262d36); color: #fff; font-size: 13px; }
+  .nw-week button { width: 52px; height: 34px; text-align: center; font-size: 24px; line-height: 30px; }
+  .nw-week button:disabled { opacity: .3; }
+  .nw-list { flex: 1; min-height: 0; overflow-y: auto; }
+  .nw-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; padding: 0 10px; border-bottom: 1px solid #cdd3d9; text-align: left; }
+  .nw-row:active { background: #fbeab4; }
+  .nw-row b { font-size: 13px; line-height: 17px; max-height: 34px; overflow: hidden; }
+  .nw-row small { margin-left: auto; flex: none; font: 600 14px BC, MP; color: #7b8591; }
+  .nw-row small s { display: block; padding: 0 6px; font: 700 12px/18px MP; text-decoration: none; color: #fff; background: #c8211d; }
+  .nw-row small i { font: 700 11.5px MP; color: #1d45ad; }
+  .nw-none { padding: 14px; font-size: 13.5px; color: #3c4652; }
+  .nw-time { right: 44px; }
+
+  /* 入口 */
+  .nw-big { position: absolute; left: 44px; top: 54px; width: 404px; height: 226px; background-size: cover; box-shadow: 0 2px 8px #0009; text-align: left; color: #fff; }
+  .nw-kage { position: absolute; inset: 0; padding: 0 14px 10px; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(transparent 38%, rgba(0, 0, 0, .86)); text-shadow: 0 1px 3px #000; }
+  .nw-kage > b { font-size: 20px; line-height: 27px; margin-top: 4px; }
+  .nw-sub { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .nw-ko { position: absolute; top: 288px; width: 198px; height: 90px; display: flex; background: linear-gradient(#fafbfc, #e8ebee); color: #171c26; box-shadow: 0 2px 8px #0009; text-align: left; overflow: hidden; }
+  .nw-ko > i { flex: none; width: 72px; background-size: cover; }
+  .nw-ko > span { padding: 7px 7px 0 9px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .nw-ko b { font-size: 12px; line-height: 17px; max-height: 51px; overflow: hidden; }
+  .nw-stars > div:not(.f12) { display: flex; align-items: center; gap: 9px; height: 26px; border-top: 1px solid rgba(255, 255, 255, .18); font-size: 13px; white-space: nowrap; }
+  .nw-stars { height: 98px; overflow-y: auto; }
+  .nw-stars .n { width: 14px; font-size: 20px; }
+  .nw-stars small { margin-left: auto; font-size: 12px; }
+  .nw-stars em { font-style: normal; width: 16px; text-align: center; }
+
+  /* 記事 */
+  .nw-kiji { padding: 12px 18px; overflow-y: auto; display: block; }
+  .nw-kiji .nw-sub { color: #56616d; }
+  .nw-kiji h1 { font-size: 19px; line-height: 26px; margin: 5px 0 6px; font-weight: 700; }
+  .nw-kiji p { margin: 0 0 9px; font: 500 13.5px/22px "Noto Sans JP", MP, sans-serif; color: #232b36; }
+  .nw-pic { flex: none; height: 104px; background-size: cover; }
+  .nw-pic.oo { height: 168px; }
+  .nw-migi { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 9px 8px; font-size: 11.5px; }
+  .nw-migi table { width: 100%; border-collapse: collapse; }
+  .nw-migi th { font-size: 11px; font-weight: 500; color: #56616d; text-align: left; padding: 1px 3px; }
+  .nw-migi td { border-bottom: 1px solid #cfd5db; padding: 2px 2px; height: 23px; white-space: nowrap; }
+  .nw-migi td.n { font: 600 15px BC, MP; }
+  .nw-migi td.na { max-width: 104px; overflow: hidden; text-overflow: ellipsis; }
+  .nw-pay { display: flex; align-items: baseline; gap: 10px; margin-top: 7px; }
+  .nw-pay > span:first-child { color: #56616d; }
+  .nw-pay b { font: 600 17px BC; color: #b8161e; margin-left: 4px; }
+  .nw-next { margin-top: 6px; }
+  .nw-next span { margin-right: 10px; color: #56616d; }
+  .nw-tsugi { display: block; width: 100%; margin-top: 8px; padding: 7px 0; border-top: 1px solid #cdd3d9; text-align: left; font-size: 12px; line-height: 17px; }
+  .nw-tsugi span { color: #1d45ad; margin-right: 8px; }
+}

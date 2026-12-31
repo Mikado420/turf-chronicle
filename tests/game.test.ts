@@ -5,26 +5,32 @@ import { needsAnswer } from "../src/game/stable";
 import { horseView, marketView, recommend, stableView, weekView } from "../src/game/view";
 import type { World } from "../src/game/types";
 import { mine, monthAt } from "../src/game/week";
-import { nextMark } from "../src/ui/bets";
+import { markMenu, ugokasu } from "../src/ui/bets";
 import { POLICIES, playWeek, start } from "../tools/player";
 
 const base = start(7);
 const run = (world: World, weeks: number, play: (typeof POLICIES)[number]) => { for (let i = 0; i < weeks; i++) world = playWeek(world, play); return world; };
 
-it("印のない馬を押すと◎から順に付き、最後は空に戻る", () => {
-  expect(nextMark({}, 0)).toBe("◎");
-  expect(nextMark({ 0: "◎" }, 1)).toBe("○");
-  expect(nextMark({ 0: "◎" }, 0)).toBe("○");
-  expect(nextMark({ 0: "△" }, 0)).toBe("");
+it("印のメニュー：◎○▲△と印なし。◎○▲はほかの馬から移し、△は3頭まで", () => {
+  expect(markMenu({}, 0)).toEqual(["◎", "○", "▲", "△", ""].map(mark => ({ mark })));
+  expect(markMenu({ 0: "◎" }, 1)[0]).toEqual({ mark: "◎", from: 0 });
+  expect(markMenu({ 0: "◎" }, 0)[0]).toEqual({ mark: "◎" });
+  const three = { 0: "△", 1: "△", 2: "△" } as const;
+  expect([markMenu(three, 3)[3], markMenu(three, 2)[3]]).toEqual([{ mark: "△", full: true }, { mark: "△" }]);
 });
 
 describe("週の進行", () => {
-  it("始めは3,000枚、牧場に3頭（3,000枚以下）、買うまで進めない", () => {
+  it("始めは3,000枚、牧場に2歳と1歳が3頭ずつ（500・1,000・3,000枚）。買わなくても進める", () => {
     const o = base.owners[0]!;
     expect(o.medals).toBe(3000);
-    expect(o.market).toHaveLength(3);
-    expect(o.market.every(x => x.price <= 3000)).toBe(true);
-    expect(() => apply(base, { type: "close" })).toThrow();
+    expect(o.market.map(x => x.price)).toEqual([500, 1000, 3000, 500, 1000, 3000]);
+    expect(o.market.map(x => base.year - x.horse.birthYear)).toEqual([2, 2, 2, 1, 1, 1]);
+    expect(() => apply(base, { type: "close" })).not.toThrow();
+  });
+  it("馬がいなくて一番安い馬も買えないときは、止まらずに進める", () => {
+    const poor = structuredClone(base);
+    poor.owners[0]!.medals = 100;
+    expect(apply(poor, { type: "close" }).phase).toBe("vote");
   });
   for (const play of POLICIES) it(`${play}で52週を最後まで進む`, () => {
     const end = run(base, 52, play);
@@ -51,6 +57,7 @@ describe("週の進行", () => {
   });
   it("月の始めに同じ重賞のまま伝えても、返事待ちが消える", () => {
     let world = run(base, 1, "何もしない");
+    while (!mine(world, world.owners[0]!).length) world = run(world, 1, "何もしない"); // 2歳の入厩は6月
     const id = mine(world, world.owners[0]!)[0]!.id;
     while (monthAt(world.week) === monthAt(world.week - 1)) world = run(world, 1, "何もしない");
     const next = RACES.find(r => r.week > world.week)!.id;
@@ -59,9 +66,12 @@ describe("週の進行", () => {
     expect(needsAnswer(apply(world, { type: "answer", horseId: id, next }), id)).toBe(false);
   });
   it("画面に渡す形に隠す値がない", () => {
-    const world = run(base, 20, "毎回出す");
+    const world = run(base, 30, "毎回出す"); // 2歳の入厩は6月
     const views = [...marketView(world), ...stableView(world), ...weekView(world), ...Object.values(world.horses).slice(0, 5).map(h => horseView(world, h)), ...stableView(world).map(h => recommend(world, h.id))];
     expect(stableView(world).length).toBeGreaterThan(0);
-    expect(JSON.stringify(views)).not.toMatch(/"(peak|traits|wave|fatigue|growth|trained)"/);
+    expect(JSON.stringify(views)).not.toMatch(/"(peak|traits|wave|fatigue|growth|trained|drill|hurt|tendon|boost|tune|health|healthYoung|kodashi)"/);
   });
+});
+it("金額の±100・±1,000は、100の倍数にそろい、下は10枚で止まる", () => {
+  expect([ugokasu(300, -100), ugokasu(300, 1000), ugokasu(100, -100), ugokasu(10, 100), ugokasu(10, 1000), ugokasu(500, -1000), ugokasu(1500, -1000)]).toEqual([200, 1300, 10, 100, 1000, 10, 500]);
 });

@@ -1,0 +1,23 @@
+/* 結果の3画面の、紙の中の表（見本の kekka・shukan・race） */
+/* bu.css の打ち消しに負けないよう、.sc.sc の中に書く */
+.sc.sc {
+  .kk-pl { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; color: #171c26; }
+  .kk-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .kk-sum { color: #3c4652; }
+  .kk-row { display: block; width: 100%; height: 52.4px; flex: none; padding: 6px 12px 0; border: 0; border-bottom: 1px solid #cdd3d9; background: none; text-align: left; font: inherit; color: inherit; }
+  .kk-row.on, .kk-tr.on { background: linear-gradient(90deg, #fbeab4, #fdf6dc); }
+  .kk-head { display: flex; align-items: center; gap: 8px; height: 20px; white-space: nowrap; }
+  .kk-top3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 3px; font-size: 12px; white-space: nowrap; }
+  .kk-top3 > span { display: flex; align-items: center; gap: 3px; overflow: hidden; }
+  .kk-th, .kk-tr { display: grid; grid-template-columns: 36px 30px 32px 144px 74px 66px 66px 1fr; align-items: center; text-align: center; white-space: nowrap; }
+  .kk-th { flex: none; height: 20px; background: linear-gradient(#39424d, #262d36); color: #fff; font-size: 12px; }
+  .kk-tr { height: 38.5px; border-bottom: 1px solid #cdd3d9; }
+  .kk-place { display: block; width: 24px; height: 27px; line-height: 27px; margin: auto; font-size: 18px; }
+  .kk-place.p1 { background: linear-gradient(#f7e29a, #caa33c); }
+  .kk-place.p2 { background: linear-gradient(#cfe0f5, #8fb0dd); }
+  .kk-place.p3 { background: linear-gradient(#f6d3cb, #dd9a8d); }
+  .kk-pay { display: flex; border-top: 1px solid #c0c7ce; }
+  .kk-pay > div { flex: 1; padding: 0 10px 0 8px; }
+  .kk-pay .line { height: 21.6px; display: flex; align-items: center; gap: 3px; }
+  .kk-note { flex: none; padding: 4px 10px; border-top: 1px solid #cdd3d9; font-size: 12px; line-height: 17px; }
+}
