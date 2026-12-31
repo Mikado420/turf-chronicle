@@ -30,6 +30,12 @@ export function Cm(p: CmProps) {
   return cm ? <Nagasu {...p} cm={cm} /> : <div className="cm"><div className="mate">{p.w.race.name}</div></div>;
 }
 
+/** 右側の縦書きの言葉。1字ずつ浮かび、2行目はひと呼吸おいて出る。u＝出てからの秒、z＝消えるまでの秒 */
+function Tate({ text, u, z }: { text: string; u: number; z: number }) {
+  const rows = text.split("\n"), em = Math.max(...rows.map((r, i) => 1.35 * i + 1.06 * r.length)), size = Math.min(rows.length > 1 ? 40 : 50, 312 / em); let k = 0;
+  return <><div className="kage migi" style={{ opacity: cl(u / .4) * cl(z / .25) }} /><div className="tate" style={{ fontSize: size, opacity: cl(z / .25) }}>{rows.map((r, i) => { if (i) k += 6; return <p key={i} style={{ paddingTop: `${1.35 * i}em` }}>{[...r].map((c, j) => { const v = out3((u - .1 - .06 * k++) / .4); return <i key={j} style={{ opacity: v, transform: `translateX(${7 * (1 - v)}px)`, filter: v < 1 ? `blur(${3 * (1 - v)}px)` : undefined }}>{c}</i>; })}</p>; })}</div></>;
+}
+
 function Nagasu({ world, w, start, onEnd, cm }: CmProps & { cm: Film }) {
   const film = useRef<HTMLDivElement>(null), music = useRef<CmMusic | null>(null), show = useRef<CmShow | null>(null), clock = useRef(start?.at ?? 0), done = useRef(false);
   const title = useMemo(() => titleOf(w.race.name, w.race.grade), []), { mute } = useSound();
@@ -73,7 +79,7 @@ function Nagasu({ world, w, start, onEnd, cm }: CmProps & { cm: Film }) {
           <small>{star.ba?.[c!.c]?.text}</small><b>{star.name}<i style={{ transform: `scaleX(${line})` }} /></b>
           {star.jockey && <span style={{ clipPath: `inset(0 ${100 * (1 - line)}% 0 0)` }}><u style={{ opacity: out3((q - .3) / .2) }}>{star.jockey}</u></span>}
         </div>
-        {cue && <div className="ji" style={{ opacity: cl((now - cue.t) / .12) }}>{cue.text}</div>}
+        {cue && (cue.hot ? <div className="ji" style={{ opacity: cl((now - cue.t) / .12) }}>{cue.text}</div> : <Tate key={cue.t} text={cue.text} u={now - cue.t} z={(star.cues.find(q => q.t > cue.t)?.t ?? own.at(-1)!.b) - now} />)}
       </>}
       {c?.kind === "koto" && <><div className="kage yoko" /><div className="koto" style={{ opacity: cl((k - .9) / .6) * cl((z - .2) / .5), fontSize: Math.min(30, 420 / (cm.koto.length * .92)) }}>{cm.koto}</div></>}
       {c?.kind === "gate" && u > 0 && <>{light && <div className="e" style={{ opacity: out3(u / .4) * .55, background: "#000" }} />}{u < .13 && <div className="e" style={{ background: "#fff", opacity: .35 * (1 - u / .13) }} />}<CmDaiji title={title} u={u} /></>}

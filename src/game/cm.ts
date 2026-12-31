@@ -4,7 +4,9 @@ import { rank, RACES } from "../core/calendar";
 import type { Horse, Race, RunRecord } from "../core/types";
 import { MEIJIKKYO } from "./bond";
 import type { Cue, Scene } from "./captions";
+import { kotobaOf } from "./cmkotoba";
 import { HITOKOTO, MEIBA } from "./data";
+import { computeOdds } from "./entries";
 import { jockeyName } from "./hito";
 import { calendarOf } from "./koyomi";
 import { ME } from "./owner";
@@ -15,7 +17,7 @@ import { ageNow } from "./sewa";
 import type { WeekRace, World } from "./types";
 
 const K = CONFIG.cm;
-/** 注目馬。ba=カットごとの舞台、i=出走表の位置（0から）、cues=右下の字幕（CMの始まりからの秒。say は声を足すときの口） */
+/** 注目馬。ba=カットごとの舞台、i=出走表の位置（0から）、cues=縦書きの言葉（hot が false）と右下の名実況（CMの始まりからの秒。say は声を足すときの口） */
 /** カットの舞台にする過去のレース。text＝左下に出す「1977年 皐月賞 制覇」、raceId＝競馬場を決める、going＝その日の馬場、mate＝そのとき3着以内にいっしょに入った、今日の出走馬（出走表の位置） */
 export interface CmBa { text: string; raceId?: string; going?: number; mate?: number }
 export interface CmStar { i: number; name: string; jockey?: string; title?: string; cues: Cue[]; ba: CmBa[] }
@@ -88,24 +90,6 @@ function quotes(world: World, h: Horse, count: number): string[] {
   const best = ok.sort((a, b) => +b.won - +a.won || b.at - a.at || a.k - b.k).slice(0, count);
   return best.sort((a, b) => a.at - b.at || a.k - b.k).map(q => q.text);
 }
-/** 戦績から作る、事実だけの短い文。大事な順 */
-export function facts(world: World, h: Horse, race: Race, shown: RunRecord[] = []): string[] {
-  const A = ran(h), won = A.filter(r => r.place === 1), last = A[A.length - 1], out: string[] = [], n = streak(A), used = new Set<RunRecord>(shown); // shown＝左下に出すレース
-  const when = (r: RunRecord) => (r.year === world.year ? "今年の" : r.year === world.year - 1 ? "去年の" : "");
-  const say = (r: RunRecord | undefined, text: (r: RunRecord) => string) => { if (r && !used.has(r)) { used.add(r); out.push(text(r)); } };
-  say(won.filter(isG1).at(-1), r => `${when(r)}${r.name}を勝った。`);
-  if (n >= 3) out.push(`いま${n}連勝中。`);
-  if (last && last.place! <= 3) say(last, r => (r.place === 1 ? `前走は${r.name}を勝った。` : `前走は${r.name}で${r.place}着。`));
-  say(won.filter(isGraded).at(-1), r => `${when(r)}${r.name}を勝った。`);
-  const big = won.filter(isG1).length, safe = A.length >= 4 && A.every(r => r.place! <= 3);
-  if (won.length) out.push(`ここまで${A.length}戦${won.length}勝。`);
-  if (safe) out.push(won.length === A.length ? "まだ負けていない。" : "3着を外したことがない。");
-  if (big >= 2) out.push(`GⅠは、これまで${big}勝。`);
-  if (A.length) out.push(`これが${A.length + 1}戦目。`);
-  out.push(`${race.name}に挑む。`, "大きな舞台へ。");
-  return out;
-}
-
 /** その馬のカットに使う過去のレース。主役はちがう勝ちを古い順に、ほかの馬はいちばん大きい勝ち。勝ちが無ければ、いちばん良い着順 */
 function pastOf(h: Horse, cuts: number, lead: boolean): RunRecord[] {
   const A = ran(h), order = (a: RunRecord, b: RunRecord) => a.place! - b.place! || point(b) - point(a) || absWeek(b) - absWeek(a);
@@ -137,19 +121,34 @@ export function cutsOf(count: number): CmCut[] {
   add("black", K.black); add("koto", K.koto); add("gate", K.gate);
   return out;
 }
-/** 注目馬の位置。名馬 → 愛馬（自分のを先に）→ 架空馬の順にうめ、並びは話の大きさの順 */
-export function starsOf(world: World, w: WeekRace, no = ME): number[] {
+/** 何度も戦って勝ち負けが並んでいる、GⅠ馬どうしの相手 */
+function rivalOf(h: Horse, field: Horse[]): Horse | undefined {
+  const A = ran(h), g1 = (x: Horse) => ran(x).some(r => isG1(r) && r.place === 1);
+  if (!g1(h)) return;
+  return field.find(z => {
+    if (z === h || !g1(z)) return false;
+    const theirs = new Map(ran(z).filter(r => r.raceId).map(r => [cmKey(r, r.raceId), r.place!])), m = A.flatMap(r => { const p = r.raceId && theirs.get(cmKey(r, r.raceId)); return p ? [[r.place!, p] as const] : []; }), up = m.filter(([x, y]) => x < y).length;
+    return m.length >= 3 && Math.abs(2 * up - m.length) <= 1;
+  });
+}
+/** 人気順（1が1番人気）。サーバーがまだ倍率を出していないときは、ここで計算する。world には書き込まない */
+const popOf = (world: World, w: WeekRace): number[] => (w.odds ?? computeOdds({ ...w, scratched: [] }, world).odds).pop;
+/** 注目馬の位置。上位人気の愛馬 → 3番人気までの馬 → 名馬 → ほかの愛馬（自分のを先に） → 架空馬の順にうめ、並びは話の大きさの順 */
+export function starsOf(world: World, w: WeekRace, no = ME, pop = popOf(world, w)): number[] {
   const field = w.entries.map(e => world.horses[e.horseId]!), me = world.owners[no]?.id;
-  const group = (h: Horse) => (h.kind === "legend" ? 0 : h.kind === "player" ? (h.ownerId === me ? 1 : 2) : 3);
-  const all = field.map((h, i) => ({ i, g: group(h), p: heat(world, h, w.race, field) })).sort((a, b) => a.g - b.g || b.p - a.p || a.i - b.i).slice(0, K.star.length);
-  return all.sort((a, b) => b.p - a.p || a.g - b.g || a.i - b.i).map(x => x.i);
+  const group = (h: Horse, p: number) => (h.kind === "player" && p <= K.aiba ? 0 : p <= K.ninki ? 1 : h.kind === "legend" ? 2 : h.kind === "player" ? (h.ownerId === me ? 3 : 4) : 5);
+  const all = field.map((h, i) => ({ i, g: group(h, pop[i] || 99), p: heat(world, h, w.race, field), n: pop[i] || 99 })).sort((a, b) => a.g - b.g || (a.g < 2 ? a.n - b.n : b.p - a.p) || a.i - b.i).slice(0, K.star.length);
+  return all.sort((a, b) => b.p - a.p || a.n - b.n || a.i - b.i).map(x => x.i);
 }
 export function cmOf(world: World, w: WeekRace, no = ME): Cm {
-  const at = starsOf(world, w, no), cuts = cutsOf(at.length);
+  const pop = popOf(world, w), at = starsOf(world, w, no, pop), cuts = cutsOf(at.length), field = w.entries.map(e => world.horses[e.horseId]!), used = new Set<string>();
   const stars = at.map((i, k): CmStar => {
-    const e = w.entries[i]!, h = world.horses[e.horseId]!, own = cuts.filter(c => c.kind === "uma" && c.h === k), a = own[0]!.a, long = own.at(-1)!.b - a;
-    const past = pastOf(h, own.length, k === 0), said = quotes(world, h, K.lines[k]!), texts = [...facts(world, h, w.race, past).slice(0, K.lines[k]! - said.length), ...said];
-    return { i, name: h.name, ...(e.jockey && { jockey: jockeyName(e.jockey) }), ...(h.title && { title: h.title }), cues: cuesOf(texts, texts.length - said.length, a, long), ba: own.map((_, c) => baOf(world, w, past[c], i)) };
+    const e = w.entries[i]!, h = field[i]!, own = cuts.filter(c => c.kind === "uma" && c.h === k), a = own[0]!.a, long = own.at(-1)!.b - a, lines = K.lines[k]!;
+    // 縦書きの言葉（2行は "\n" でつなぐ。hot が false）のあとに名実況。名実況がなければ、主役だけ言葉を2つ
+    const past = pastOf(h, own.length, k === 0), said = quotes(world, h, lines - 1), shiru = { pop: pop[i] || undefined, jockey: e.jockey, rival: rivalOf(h, field), going: w.going };
+    const words = Array.from({ length: said.length || k ? 1 : 2 }, () => kotobaOf(world, h, w.race, k, used, shiru).join("\n")), first = said.length ? long - said.length * K.hold * 1.35 : long;
+    const cues = [...words.map((text, n): Cue => ({ t: a + first * n / words.length, text, say: [], hot: false, must: false })), ...cuesOf(said, 0, a + first, long - first)];
+    return { i, name: h.name, ...(e.jockey && { jockey: jockeyName(e.jockey) }), ...(h.title && { title: h.title }), cues, ba: own.map((_, c) => baOf(world, w, past[c], i)) };
   });
   return { race: w.race, stars, koto: kotoOf(world, w.race.name), cuts, long: cuts.at(-1)!.b };
 }

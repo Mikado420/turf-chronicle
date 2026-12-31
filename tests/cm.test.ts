@@ -4,8 +4,10 @@ import { CONFIG } from "../src/config";
 import { RACES } from "../src/core/calendar";
 import { MEIJIKKYO } from "../src/game/bond";
 import { cmLeft, cmOf, cutsOf, hasCm, kotoOf, starsOf } from "../src/game/cm";
+import kotoba from "../src/data/cmkotoba.json";
+import { kanji, taneOf } from "../src/game/cmkotoba";
 import { HITOKOTO } from "../src/game/data";
-import { planWeek } from "../src/game/entries";
+import { computeOdds, planWeek } from "../src/game/entries";
 import { apply } from "../src/game/game";
 import { makeWorld } from "../src/game/rivals";
 import type { World } from "../src/game/types";
@@ -64,11 +66,30 @@ test("注目馬は5頭。字幕は1.5秒以上で、終わったレースの言�
   expect(cmOf(none, none.races.find(x => x.race.name === "有馬記念")!).stars.flatMap(s => s.cues).filter(c => c.hot)).toEqual([]);
 });
 
-test("名馬がいれば愛馬や架空馬より先。同じ年は、いつ聞いても同じ", () => {
-  const world = at("宝塚記念"), w = world.races.find(x => x.race.name === "宝塚記念")!, kinds = starsOf(world, w).map(i => world.horses[w.entries[i]!.horseId]!.kind);
-  const legends = w.entries.filter(e => world.horses[e.horseId]!.kind === "legend").length;
-  expect(kinds.filter(k => k === "legend").length).toBe(Math.min(5, legends));
-  expect(cmOf(world, w)).toEqual(cmOf(world, w));
+test("5番人気までの愛馬は、名馬が何頭いても必ず出る。人気のない愛馬は名馬のあと", () => {
+  const world = at("有馬記念"), w = world.races.find(x => x.race.name === "有馬記念")!; Object.assign(w, computeOdds(w, world));
+  const of = (n: number) => w.odds!.pop.indexOf(n), mine = (...n: number[]) => { const next: World = { ...world, horses: { ...world.horses }, owners: [{ id: "o1", bets: {} }] as unknown as World["owners"] }; for (const x of n) { const id = w.entries[of(x)]!.horseId; next.horses[id] = { ...next.horses[id]!, kind: "player", ownerId: "o1" }; } return next; };
+  expect(w.entries.filter(e => world.horses[e.horseId]!.kind === "legend").length).toBeGreaterThan(6);
+  const got = starsOf(mine(4, 5, 12), w); expect(got).toHaveLength(5); expect(got).toContain(of(4)); expect(got).toContain(of(5)); for (const n of [1, 2, 3]) expect(got).toContain(of(n)); expect(got).not.toContain(of(12));
+  const cm = cmOf(world, w); expect(cmOf(world, w)).toEqual(cm);
+  const { odds: _, ...none } = w; expect(starsOf(world, none as typeof w)).toEqual(starsOf(world, w)); // 倍率が届く前でも同じ
+});
+
+test("縦書きの言葉は、1本の中で重ならず、選んだ言葉だけ。入れ残した印もない", () => {
+  const all = Object.values(kotoba).flat(); for (const x of all) { expect(x.length).toBeLessThanOrEqual(2); for (const y of x) expect(y.length).toBeLessThanOrEqual(9); }
+  const bare = new RegExp(`^(${all.map(x => x.join("\n").replace(/\{\w\}/g, ".+")).join("|")})$`);
+  for (const name of ["日本ダービー", "天皇賞（秋）", "有馬記念", "東京大賞典", "桜花賞"]) {
+    const world = at(name), w = world.races.find(x => x.race.name === name)!, cm = cmOf(world, w), said = cm.stars.flatMap(s => s.cues.filter(c => !c.hot).map(c => c.text));
+    expect(new Set(said).size, name).toBe(said.length); expect(cm.stars.every(s => s.cues.some(c => !c.hot))).toBe(true);
+    for (const x of said) { expect(x).toMatch(bare); expect(x).not.toMatch(/[{}]|undefined/); }
+  }
+  expect([3, 10, 12, 20, 25].map(kanji)).toEqual(["三", "十", "十二", "二十", "二十五"]);
+});
+
+test("言葉の種は、戦績に合うときだけ", () => {
+  const world = at("有馬記念"), w = world.races.find(x => x.race.name === "有馬記念")!, h = Object.values(world.horses).find(x => x.name === "グラスワンダー")!, has = (records: typeof h.records) => new Set(taneOf(world, { ...h, records }, w.race).list.map(x => x[0]));
+  const real = has(h.records); expect(real.has("renpa")).toBe(true); expect(real.has("mukan")).toBe(false); expect(real.has("hatsu")).toBe(false); // 1998年の有馬記念を勝っている
+  const none = has([]); for (const t of ["renpa", "g1", "oja", "rensho", "muhai0", "agari", "kiroku"] as const) expect(none.has(t)).toBe(false); expect(none.has("ippan")).toBe(true);
 });
 
 test("1つのレースにつき1回だけ流れる", () => {
