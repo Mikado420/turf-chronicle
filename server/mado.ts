@@ -1,9 +1,10 @@
 // その人に見せてよい分だけを作る。通信に出す物は、必ずここか ask.ts を通す
 import { coltView, mareView, ranchMareView, seriView } from "../src/game/bokujo-view";
-import { nameOfHorse, offerView, retiredView, trainerChoice, waitingView } from "../src/game/bokujo-gamen";
+import { nameOfHorse, offerView, retiredView, shijitsuView, trainerChoice, waitingView } from "../src/game/bokujo-gamen";
 import { cmLeft } from "../src/game/cm";
 import { canClose, free, prepSec, slotsOf } from "../src/game/owner";
 import { needsAnswer, waiting } from "../src/game/stable";
+import { teiOf } from "../src/game/teitetsu";
 import type { OddsTable, WeekRace, World } from "../src/game/types";
 import { marketView, stableView, weekView } from "../src/game/view";
 import { rusuOf, waits } from "./rusu";
@@ -69,10 +70,10 @@ export function mado(world: World, meta: Meta, no: number) {
     ...all, stable,
     me: {
       no, id: o.id, name: o.name, silk: o.silk, medals: o.medals, free: free(o), earned: o.earned, slots: slotsOf(o), skills: o.skills, facilities: o.facilities, keep: o.keep, marks: o.marks, bets: o.bets, rosen: o.rosen ?? [],
-      canClose: canClose(world, o), prepSec: prepSec(world, no), waiting: waiting(world, no), needs: stable.filter(h => needsAnswer(world, h.id)).map(h => h.id), cmLeft: cmLeft(world, no).map(w => w.race.id),
+      canClose: canClose(world, o), tei: teiOf(o), kaiYear: o.kaiYear ?? 0, moshi: o.moshi?.name ?? "", prepSec: prepSec(world, no), waiting: waiting(world, no), needs: stable.filter(h => needsAnswer(world, h.id)).map(h => h.id), cmLeft: cmLeft(world, no).map(w => w.race.id),
       ...(meta.members[no]?.record !== undefined && { recordSeen: meta.members[no]!.record }),
     },
-    market: { list: marketView(world, no), offers: offerView(world, no) },
+    market: { list: marketView(world, no), offers: offerView(world, no), shijitsu: shijitsuView(world, no) },
     farm: { colts: coltView(world, no), waiting: waitingView(world, no), mares: mareView(world, no), ranchMares: ranchMareView(world, no), retired: retiredView(world, no), plans: o.plans ?? [], trainers: trainerChoice(world, no) },
     notices: notices(world, no), rusu: rusuOf(world, meta, no),
     ledger: over(world) ? o.ledger ?? null : null,

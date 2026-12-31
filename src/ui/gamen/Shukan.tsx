@@ -9,6 +9,7 @@ import { frame, weekLabel } from "../format";
 import { dispatch } from "../store";
 import { ownRuns } from "./Kekka";
 import { Mon, nushiTachi } from "../Mon";
+import { TeiMorau } from "../Teitetsu";
 import "./kekka.css";
 
 export const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
@@ -27,6 +28,7 @@ export function Shukan({ world, onRace, onNext }: { world: World; onRace: (index
   const condition = world.condition.map(c => ({ name: world.horses[c.horseId]!.name, ...c }));
   return (
     <Gamen bg="./gamen/bg_yoso.jpg">
+      <TeiMorau world={world} />
       <Ita x={0} y={12} w={330} h={36} cut={14} style={{ paddingLeft: 44, gap: 12 }}><b className="f20 t">今週の結果</b><span className="f12 g">{weekLabel(world.year, world.week)}</span></Ita>
       <Ita x={44} y={60} w={206} h={262} style={{ display: "block", padding: "8px 14px" }}>
         <div className="f12 g">今週の収支</div>

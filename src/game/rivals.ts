@@ -68,7 +68,8 @@ export function newYear(world: World): void {
   // その場で足した馬で増えた分は、年上で弱い馬から引退させ、2歳馬を入れて total にそろえる
   const old = Object.values(world.horses).filter(h => h.kind === "fictional"), over = old.length + C.byAge[2] - C.total;
   old.sort((a, b) => a.birthYear - b.birthYear || total(a.peak) - total(b.peak)).slice(0, Math.max(0, over)).forEach(h => delete world.horses[h.id]);
-  for (const h of arrivals(world.year)) world.horses[h.id] = h;
+  for (const [k] of Object.entries(world.kai ?? {})) if (Number(k.split("|")[1]) < world.year - 30) delete world.kai![k];
+  for (const h of arrivals(world.year)) if (!world.kai?.[`${h.id}|${h.birthYear}`]) world.horses[h.id] = h;
   const used = usedNames(Object.values(world.horses));
   for (let i = 0; i < C.byAge[2]; i++) {
     const h = makeFictional({ age: 2, id: `f${world.year}-${i}`, used, year: world.year }, r);

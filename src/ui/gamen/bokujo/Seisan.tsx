@@ -12,7 +12,7 @@ import "./seisan.css";
 import { Chijimu } from "../../Chijimu";
 
 /** 画面の土台。foot=下の帯のボタン */
-export function Waku({ title, head, tabs, tab, onTab, onBack, left, medals, foot, why, narabi, children }: { title: string; head?: ReactNode; tabs?: readonly string[]; tab?: number; onTab?: (i: number) => void; onBack: () => void; left: number; medals: number; foot: ReactNode; why?: string; /** 左に札を並べない画面 */ narabi?: boolean; children: ReactNode }) {
+export function Waku({ title, head, tabs, tab, onTab, onBack, left, medals, foot, why, narabi, children }: { title: string; head?: ReactNode; tabs?: readonly string[]; tab?: number; onTab?: (i: number) => void; onBack: () => void; left: number; medals: number; foot: ReactNode; why?: ReactNode; /** 左に札を並べない画面 */ narabi?: boolean; children: ReactNode }) {
   const { tall, l, r } = useTakasa(), { error } = useStore();
   return (
     <Gamen bg="./gamen/bgb_boku.jpg" kurai full>
@@ -25,7 +25,7 @@ export function Waku({ title, head, tabs, tab, onTab, onBack, left, medals, foot
       <div className="k-ashi" style={{ paddingLeft: l + 14, paddingRight: r + 8 }}>
         <span className="k-kane">手持ち <b className="n">{num(medals)}</b>枚</span>
         {left < Infinity && <span className="k-nokori"><Nokori left={left} /></span>}
-        <span className={`k-why${error ? " ng" : ""}`}>{error || why}</span>
+        <span className={`k-why${error ? " ng" : typeof why === "object" ? " ni" : ""}`}>{error || why}</span>
         {foot}
       </div>
     </Gamen>

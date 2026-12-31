@@ -22,6 +22,7 @@ export function bokujoWorld(view: BokuView, silk: { pattern: number; base: numbe
   world.week = view === "seri" || view === "shitami" ? weekOf(7, 2) : view === "haigo" || view === "top" ? weekOf(5, 1) : weekOf(6, 1);
   planWeek(world);
   ownerAt(world).medals = 60000;
+  ownerAt(world).tei = [12, 3, 1, 0];
   for (let i = 0; i < 3; i++) { const m = ranchMareView(world)[0]; if (m) world = apply(world, { type: "buyMare", id: m.id }); }
   const me = ownerAt(world);
   me.facilities.診療所 = 1;

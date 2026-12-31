@@ -7,7 +7,10 @@ import { count, g1Count, gr } from "./imyo/kata";
 import { MEIBA_BY_ID } from "./kettou";
 import { calendarOf } from "./koyomi";
 import { pickIndex, seeded } from "./seed";
-import type { FoalNote, World } from "./types";
+import type { FoalNote, Iru, World } from "./types";
+
+/** 査定の段。0銅 1銀 2金 3虹 */
+export const danOf = (level: number): number => CONFIG.satei.dan.filter(x => level >= x).length;
 
 const H = CONFIG.haigo, B = H.breed, LAP = CONFIG.koyomi.lap;
 export const damId = (h: Hinba): string => h.id ?? `d:${h.name}`;
@@ -48,7 +51,7 @@ export function foalBook(world: World): FoalBook {
   for (const h of Object.values(world.horses)) notes.set(`${h.id}|${h.birthYear}`, noteOf(h));
   const past = (m: Meiba, shift: number, g1: boolean): FoalNote | undefined => {
     const key = `${m.id}|${m.born + shift}`, old = notes.get(key);
-    if (old || m.born + shift + H.oldFoal > world.year) return old;
+    if (old || m.born + shift + H.oldFoal > world.year || world.kai?.[key]) return old;
     const kin = kinOf(m.id), n: FoalNote = { id: m.id, born: m.born + shift, ...(kin?.sireId && { sireId: kin.sireId }), ...(kin?.damId && { damId: kin.damId }), g: 1, g1: g1 ? Math.max(1, m.g1eq) : 0 };
     return notes.set(key, n), n;
   };
@@ -95,7 +98,7 @@ export function stallions(world: World, book = foalBook(world)): Stallion[] {
     out.push({ id: h.id, name: h.name, kind: "愛馬", fee: raised(firstFee(world, h.id), book.of(h.id)), ...(h.ownerId && { ownerId: h.ownerId }), ...h.breed });
   for (const m of MEIBA) if (m.sex === "male" && m.breed && !FIXED.has(m.id)) {
     const span = spanAt(year, m.breed[0], m.breed[1], m.born, B.male.age);
-    if (span) out.push({ id: m.id, name: m.name, kind: "名馬", fee: raised(firstFee(world, m.id), book.of(m.id, span.from)), ...span });
+    if (span && !world.kai?.[`${m.id}|${m.born + span.from - m.breed[0]}`]) out.push({ id: m.id, name: m.name, kind: "名馬", fee: raised(firstFee(world, m.id), book.of(m.id, span.from)), ...span });
   }
   for (const [kind, list] of [["海外", SHUBOBA.kaigai], ["日本", SHUBOBA.nihon]] as const) for (const s of list) {
     const span = spanAt(year, s.from, s.to, undefined, B.male.age);
@@ -105,16 +108,22 @@ export function stallions(world: World, book = foalBook(world)): Stallion[] {
 }
 
 // ---- 借りる牝馬
-export interface Mare { id: string; name: string; tag: "名牝" | "名馬" | "繁殖"; rent: number; g1: string[]; from: number; to: number }
+export interface Mare { id: string; name: string; tag: "名牝" | "名馬" | "繁殖"; /** 査定の段（0銅 1銀 2金 3虹） */ dan: number; iru: Iru; rent: number; g1: string[]; from: number; to: number }
+/** 借りる牝馬の査定。走った馬は自分の能力、ほかの母は、これまでに重賞を勝った子の中でいちばん強い馬の能力（勝つ前は銅） */
+export function hinbaDan(id: string, book: FoalBook): number {
+  const m = MEIBA_BY_ID.get(id);
+  return danOf(m ? m.level : Math.max(0, ...book.of(id).filter(n => n.g > 0).map(n => MEIBA_BY_ID.get(n.id)?.level ?? 0)));
+}
 /** 今年借りられる牝馬。子が重賞を勝つまでは「名牝」と出さない。g1=GⅠを勝った子の名前 */
 export function mares(world: World, book = foalBook(world)): Mare[] {
   return HINBA.flatMap(h => {
     const m = h.id ? MEIBA_BY_ID.get(h.id) : undefined, from = h.from ?? m?.breed?.[0], to = h.to ?? m?.breed?.[1] ?? 0;
     const span = from === undefined ? undefined : spanAt(world.year, from, to, h.born ?? m?.born, B.female.age);
     if (!span) return [];
-    const id = damId(h), kids = book.of(id, span.from), won = kids.some(n => n.g > 0), first = h.rentFirst ?? h.rent ?? 0;
+    const id = damId(h), kids = book.of(id, span.from), won = kids.some(n => n.g > 0), dan = danOf(m ? m.level : Math.max(0, ...kids.filter(n => n.g > 0).map(n => MEIBA_BY_ID.get(n.id)?.level ?? 0)));
+    if (m && world.kai?.[`${m.id}|${m.born + span.from - from!}`]) return []; // 馬主が買った馬
     const g1 = kids.filter(n => n.g1 > 0).map(n => MEIBA_BY_ID.get(n.id)?.name ?? world.horses[n.id]?.name ?? "").filter(Boolean);
-    return [{ id, name: h.name, tag: won && h.meihin ? "名牝" : h.kind === "meiba" ? "名馬" : "繁殖", rent: won ? (h.rent ?? first) : first, g1, ...span }];
+    return [{ id, name: h.name, tag: won && h.meihin ? "名牝" : h.kind === "meiba" ? "名馬" : "繁殖", dan, iru: CONFIG.satei.rentIru[dan]!, rent: CONFIG.satei.rent[dan]!, g1, ...span }];
   });
 }
 /** 1頭につき1年に1人。希望が重なったら抽選。taken=もう借りられている牝馬。返すのは 牝馬 → 馬主 */

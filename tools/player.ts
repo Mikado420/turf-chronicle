@@ -1,4 +1,5 @@
 // 自動で遊ぶ4つの方針。テストと npm run sim で使う。「上手」は、牧場・スキル・休養まで、画面でできることを一通り使う
+import { iruOf, iruOfMare, tariru } from "../src/game/teitetsu";
 import { CONFIG } from "../src/config";
 import { betLimit } from "../src/core/money";
 import { riders } from "../src/game/aiba-view";
@@ -32,7 +33,7 @@ const nameFor = (world: World, k = 0): string => `テスト${"アイウエオカ
 function shop(world: World, play: Play): World {
   const o = ownerAt(world);
   if (mine(world, o).length + (o.colts?.filter(c => c.horse.name).length ?? 0) >= slotsOf(o)) return world;
-  const can = o.market.slice(0, 3).map((x, i) => ({ i, price: x.price })).filter(x => x.price <= free(o)).sort((a, b) => (play === "上手" ? b.price - a.price : a.price - b.price))[0];
+  const can = o.market.map((x, i) => ({ i, price: x.price, two: world.year - x.horse.birthYear === 2, ok: tariru(o, iruOf(x.price)) })).filter(x => x.two && x.ok && x.price <= Math.min(3500, free(o))).sort((a, b) => (play === "上手" ? b.price - a.price : a.price - b.price))[0];
   return can ? apply(world, { type: "buy", offer: can.i, name: nameFor(world) }) : world;
 }
 
@@ -40,7 +41,7 @@ function shop(world: World, play: Play): World {
 function breeding(world: World): World {
   const o = ownerAt(world), plans = (o.plans ?? []).filter(p => p.year === world.year);
   const dams = o.mares.filter(id => (world.horses[id]?.breed?.from ?? Infinity) <= world.year && !plans.some(p => p.dam === id)).map(id => ({ id, rent: 0 }));
-  if (!o.mares.length && !plans.length) dams.push(...mares(world).filter(m => m.rent <= free(o) / 8).slice(0, 1).map(m => ({ id: m.id, rent: m.rent })));
+  if (!o.mares.length && !plans.length) dams.push(...mares(world).filter(m => m.rent <= free(o) / 8 && tariru(o, m.iru)).slice(0, 1).map(m => ({ id: m.id, rent: m.rent })));
   for (const dam of dams) {
     const studs = stallions(world).filter(s => s.fee + dam.rent <= free(ownerAt(world)) / 4).sort((a, b) => b.fee - a.fee).slice(0, 5);
     const mark = (id: string) => haigoView(world, id, dam.id).mark, best = studs.find(s => "★◎".includes(mark(s.id))) ?? studs[0];
@@ -55,9 +56,9 @@ function ranch(world: World): World {
   (me().colts ?? []).filter(c => !c.horse.name).forEach((c, k) => { world = attempt(world, { type: "name", id: c.horse.id, name: nameFor(world, k + 1) }); });
   world = shop(world, "上手");
   if (isFirstWeek(world)) {
-    const colt = me().market.findIndex((x, i) => i >= 3 && x.price === CONFIG.bokujo.prices[1]);
+    const colt = me().market.findIndex(x => world.year - x.horse.birthYear === 1 && x.price >= 900 && x.price <= 1600);
     if (colt >= 0 && waiting(me()) < 4 && rich(me().market[colt]!.price)) world = attempt(world, { type: "buy", offer: colt, name: "" });
-    const mare = me().ranchMares?.[0];
+    const mare = me().ranchMares?.find(m => m.ranchPrice! >= 2000 && !iruOfMare(m.ranchPrice!));
     if (mare && me().mares.length < 2 && rich(mare.ranchPrice!)) world = attempt(world, { type: "buyMare", id: mare.id });
     const next = [...FACILITIES].sort((a, b) => me().facilities[a] - me().facilities[b])[0]!, cost = CONFIG.bokujo.facility.cost[me().facilities[next]];
     if (cost !== undefined && rich(cost)) world = attempt(world, { type: "build", facility: next });

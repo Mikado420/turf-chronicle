@@ -24,7 +24,7 @@ export class Hito {
     const { state } = this.p, week = state!.week, first = week === 1 || monthAt(week) !== monthAt(week - 1), free = () => this.p.me!.free;
     for (const c of this.p.farm!.waiting.filter(x => !x.name)) await this.act({ type: "name", id: c.id, name: this.name() });
     if (this.p.stable!.length + this.p.farm!.waiting.filter(c => c.name).length < this.p.me!.slots) {
-      const list = this.p.market!.list.slice(0, 3).map((h, i) => ({ i, price: h.price! })).filter(x => x.price <= free()).sort((a, b) => a.price - b.price);
+      const list = this.p.market!.offers.filter(x => x.age === 2 && !x.iru).map(x => ({ i: x.index, price: x.price })).filter(x => x.price <= free()).sort((a, b) => a.price - b.price);
       if (list[0]) await this.act({ type: "buy", offer: list[0].i, name: this.name() });
     }
     for (const h of [...this.p.stable!]) await this.sewa(h.id, first);
@@ -52,7 +52,7 @@ export class Hito {
     if (this.p.state!.week === 51 && h()!.age >= 5 && h()!.roads?.[0]) await this.act({ type: "retire", horseId: id, road: h()!.roads![0]! });
   }
   private async bokujo(week: number): Promise<void> {
-    const me = () => this.p.me!, colt = this.p.market!.offers.find(o => o.age === 1 && o.price * 3 <= me().free), mare = this.p.farm!.ranchMares[0];
+    const me = () => this.p.me!, colt = this.p.market!.offers.find(o => o.age === 1 && !o.iru && o.price * 3 <= me().free), mare = this.p.farm!.ranchMares.find(m => !m.iru);
     if (colt) await this.act({ type: "buy", offer: colt.index, name: "" });
     if (mare && this.p.farm!.mares.length < 2 && mare.price * 3 <= me().free) await this.act({ type: "buyMare", id: mare.id });
     const least = Object.entries(me().facilities).sort((a, b) => a[1] - b[1])[0]!;

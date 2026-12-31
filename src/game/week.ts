@@ -21,6 +21,9 @@ import { choices } from "./next";
 import { mine } from "./owner";
 export { mine };
 import { makeFictional, newYear } from "./rivals";
+import { chusen } from "./shijitsu";
+import { morau } from "./teitetsu";
+import { foalBook, stallions } from "./hanshoku";
 import { finishRace, runRace, stepWorld } from "./run";
 import { absWeek, seeded } from "./seed";
 import { ageNow, giveRoad } from "./sewa";
@@ -43,6 +46,7 @@ export function startWeek(world: World, allowance = true): void {
   const inMonth = Array.from({ length: 52 }, (_, i) => i + 1).filter(w => monthAt(w) === month);
   const k = inMonth.indexOf(world.week), n = inMonth.length, fee = CONFIG.medal.keepPerMonth;
   const due = Math.floor((fee * (k + 1)) / n) - Math.floor((fee * k) / n);
+  const book = foalBook(world), studs = stallions(world, book);
   for (const o of world.owners) {
     let given = 0, topUp = 0;
     if (allowance && !o.away) {
@@ -51,8 +55,8 @@ export function startWeek(world: World, allowance = true): void {
     }
     for (const h of mine(world, o)) if (!h.paused) o.keep[h.id] = (o.keep[h.id] ?? 0) + due;
     o.marks = {}; o.bets = {};
-    if (k === 0) refreshMarket(world, o);
-    if (world.week === 1 && allowance) refreshMares(world, o);
+    if (k === 0 || o.market.some(x => x.ranch === undefined)) refreshMarket(world, o, book, studs); // 前の作り方の馬が残っていたら、すぐ入れ替える
+    if ((world.week === 1 && allowance) || o.ranchMares?.some(h => !h.ichi)) refreshMares(world, o);
     birth(world, o);
     joinReady(world, o);
     o.ledger = { prize: [], bets: [], allowance: given, topUp, before: o.medals, after: o.medals };
@@ -196,6 +200,7 @@ function closeRace(world: World, w: WeekRace): void {
 }
 
 export function payOut(world: World): void {
+  morau(world);
   for (const o of world.owners) {
     o.medals = o.ledger!.after;
     o.earned += o.ledger!.prize.reduce((a, p) => a + p.net, 0); // 枠の数はこれで決まる
@@ -209,6 +214,7 @@ export function endWeek(world: World): void {
   const month = monthAt(world.week);
   const running = Object.values(world.horses).filter(h => h.kind === "legend" && !h.retired);
   const last = { year: world.year, week: world.week, races: world.races, odds: world.races.map(w => oddsNow(world, w)), ledgers: world.owners.map(o => ({ owner: o.id, ledger: o.ledger! })) };
+  if (world.week >= 52 || monthAt(world.week + 1) !== month) chusen(world);
   closeKoyomi(world);
   stepWorld(world);
   const retired = running.filter(h => h.retired).map(h => h.id);

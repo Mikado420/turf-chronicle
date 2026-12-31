@@ -1,9 +1,9 @@
 // 長い名前を、欄に入るまで字を横に縮めて1行で見せる（切らない）。欄に入る名前はそのまま
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import "./chijimu.css";
 
 /** 名前。className・style は外の箱に付く */
-export function Chijimu({ children, className = "", style }: { children: string; className?: string; style?: CSSProperties }) {
+export function Chijimu({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const e = box.current!, s = e.firstElementChild as HTMLElement;
@@ -11,7 +11,7 @@ export function Chijimu({ children, className = "", style }: { children: string;
     f();
     const ro = new ResizeObserver(f); ro.observe(e); ro.observe(s); // 書体があとから届いて、字の幅が変わることもある
     return () => ro.disconnect();
-  }, [children]);
+  }, [typeof children === "string" ? children : ""]); // 部品のときは、大きさの変化だけを見る
   return <span className={`chijimu ${className}`} style={style} ref={box}><span>{children}</span></span>;
 }
 

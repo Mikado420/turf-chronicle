@@ -14,6 +14,7 @@ import { absWeek, mix } from "./seed";
 import { ageNow, clockOf, roadsOf, sodanOf } from "./sewa";
 import { kuzureView, yoteiKun } from "./yotei";
 import { giOf, inaOf, nushiOf } from "./mon";
+import { soshitsuView } from "./soshitsu";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
@@ -48,6 +49,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const force = traitValues(h);
   view.known = h.traitsKnown.map(key => ({ text: pick(lines.trait[key][((force[key] ?? 0) > 0) !== (key === "temper") ? 0 : 1]!, h.id, key) }));
   if (mine) {
+    view.soshitsu = soshitsuView(world, h, starts);
     view.trainer = trainerName(h.trainerId ?? "");
     view.report = report(world, h);
     view.policy = h.policy;

@@ -4,6 +4,9 @@ import { CONFIG } from "../../../config";
 import { coatOf, foalBook, haigoView, kettoView, koView, mareView, mares as famous, stallions, type HaigoView, type Stallion } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { free, waiting } from "../../../game/owner";
+import { IRO, tariru } from "../../../game/teitetsu";
+import type { Iru } from "../../../game/types";
+import { iruText } from "../../Teitetsu";
 import { dispatch, useStore } from "../../store";
 import { Aisho, AISHO } from "./Aisho";
 import { Confirm, num, owner, type Ask, type BP } from "./parts";
@@ -33,7 +36,7 @@ export function Haigo({ world, left, go, dam: first }: BP & { dam?: string }) {
   useStore();
   const book = useMemo(() => foalBook(world), [world]), studs = stallions(world, book), rented = famous(world, book);
   // 持っている牝馬のあとに、選んで来た名牝
-  const dams = [...mareView(world).map(m => ({ id: m.id, name: m.name, sub: `${m.age}歳`, rent: 0 })), ...rented.filter(m => m.id === first).map(m => ({ id: m.id, name: m.name, sub: m.tag, rent: m.rent }))];
+  const dams = [...mareView(world).map(m => ({ id: m.id, name: m.name, sub: `${m.age}歳`, rent: 0, iru: undefined as Iru | undefined })), ...rented.filter(m => m.id === first).map(m => ({ id: m.id, name: m.name, sub: m.tag, rent: m.rent, iru: m.iru as Iru | undefined }))];
   const [at, setAt] = useState(() => Math.max(0, dams.findIndex(d => d.id === first)));
   const [tab, setTab] = useState(0), [hoshi, setHoshi] = useState<Hoshi>({}), [sort, setSort] = useState<Sort>("mark"), [sel, setSel] = useState(""), [miru, setMiru] = useState(-1), [ask, setAsk] = useState<Ask | null>(null);
   const dam = dams[at % Math.max(1, dams.length)];
@@ -50,11 +53,11 @@ export function Haigo({ world, left, go, dam: first }: BP & { dam?: string }) {
   const planned = !!dam && (me.plans ?? []).some(p => p.dam === dam.id && p.year === world.year);
   const cost = x && dam ? (x.s.ownerId === me.id ? 0 : x.s.fee) + dam.rent : 0;
   const why = !dam ? "繁殖牝馬がいません" : !x ? "" : monthAt(world.week) !== MONTH ? `種付けは${MONTH}月です` : planned ? "今年の相手は決まっています"
-    : waiting(me) >= CONFIG.bokujo.colts ? "これ以上は若駒を待たせられません" : free(me) < cost ? "メダルが足りません" : "";
+    : waiting(me) >= CONFIG.bokujo.colts ? "これ以上は若駒を待たせられません" : free(me) < cost ? "メダルが足りません" : dam && !tariru(me, dam.iru) ? `${IRO[dam.iru![0]]}の蹄鉄が足りません` : "";
   const kids = (id: string) => book.of(id).length + (me.colts ?? []).filter(c => c.horse.damId === id).length;
   const move = (d: -1 | 1) => setAt((at + d + dams.length) % dams.length), next = (d: -1 | 1) => setSel(list[(no + d + list.length) % list.length]!.s.id);
-  const haha = dam && <Uma iro="haha" role="母" note={dam.rent ? <>{dam.sub}　借り賃 <b className="n">{num(dam.rent)}</b>枚</> : `${dam.sub}　${kids(dam.id) ? `子${kids(dam.id)}頭` : "子はまだ"}`} name={dam.name} keiro={coatOf(world, dam.id)} ketto={kettoView(world, dam.id)} sub="得意は分かりません" onMove={dams.length > 1 ? move : undefined} />;
-  const yes = <button type="button" className="aka" disabled={!!why || !x} onClick={() => x && dam && setAsk({ text: <><b>{dam.name}に{x.s.name}を種付けする</b><span className="f12 g">{num(cost)}枚{dam.rent ? "（借り賃こみ。重なったら抽選）" : ""}</span></>, ok: "種付けする", run: () => dispatch({ type: "breed", sire: x.s.id, dam: dam.id }) })}>この配合にする　<b className="n">{num(cost)}</b>枚</button>;
+  const haha = dam && <Uma iro="haha" role="母" note={dam.rent ? <>{dam.sub}　借り賃 <b className="n">{num(dam.rent)}</b>枚{iruText(dam.iru)}</> : `${dam.sub}　${kids(dam.id) ? `子${kids(dam.id)}頭` : "子はまだ"}`} name={dam.name} keiro={coatOf(world, dam.id)} ketto={kettoView(world, dam.id)} sub="得意は分かりません" onMove={dams.length > 1 ? move : undefined} />;
+  const yes = <button type="button" className="aka" disabled={!!why || !x} onClick={() => x && dam && setAsk({ text: <><b>{dam.name}に{x.s.name}を種付けする</b><span className="f12 g">{num(cost)}枚{iruText(dam.iru)}{dam.rent ? "（借り賃こみ。重なったら抽選）" : ""}</span></>, ok: "種付けする", run: () => dispatch({ type: "breed", sire: x.s.id, dam: dam.id }) })}>この配合にする　<b className="n">{num(cost)}</b>枚</button>;
 
   if (miru >= 0 && x && dam) {
     const ketto = kettoView(world, x.s.id), v = x.v;

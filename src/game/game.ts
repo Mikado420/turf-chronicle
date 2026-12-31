@@ -13,6 +13,8 @@ import { makeWorld } from "./rivals";
 import { absWeek } from "./seed";
 import { breed, build, buyMare, refreshMares, sellMare } from "./seisan";
 import { bid, consign, setLimit } from "./seri";
+import { moshikomu } from "./shijitsu";
+import { kaeru } from "./teitetsu";
 import { need, pause, rest, resume, retire } from "./sewa";
 import { useSkill } from "./skill";
 import type { Action, Owner, World } from "./types";
@@ -71,6 +73,8 @@ export function apply(world: World, action: Action): World {
     case "sellMare": phase("prep"); sellMare(next, me, action.id); break;
     case "build": phase("prep"); build(me, action.facility, next); break;
     case "breed": phase("prep"); breed(next, me, action.sire, action.dam); break;
+    case "moshi": phase("prep"); moshikomu(next, me, action.id); break;
+    case "kaeru": phase("prep"); kaeru(me, action.k); break;
     case "limit": phase("prep"); setLimit(next, me, action.lot, action.max); break;
     case "consign": phase("prep"); consign(next, me, action.id); break;
     case "bid": phase("prep"); bid(next, me, action.up, action.drop); break;

@@ -13,6 +13,11 @@ import "./bokujo.css";
 export type BokuView = "top" | "kau" | "waka" | "nyukyu" | "hinba" | "ranch" | "meihin" | "haigo" | "shitami" | "seri" | "shisetsu" | "intai";
 export interface BP { world: World; left: number; go: (v: BokuView, dam?: string) => void; aiba: (horseId: string, view?: "intai") => void }
 
+/** 牧場の上の札 */
+export const BOKU_TABS = ["生産", "馬を買う", "セリ", "施設"] as const;
+export const bokuTab = (go: BP["go"]) => (i: number): void => go((["top", "kau", "shitami", "shisetsu"] as const)[i]!);
+export const Sei = ({ s }: { s: string }) => <b className={s === "牝" ? "mesu" : "osu_"}>{s}</b>;
+
 export const num = (n: number): string => n.toLocaleString("ja-JP");
 export const owner = (world: World) => world.owners[0]!;
 

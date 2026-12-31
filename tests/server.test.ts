@@ -1,7 +1,7 @@
 // 共通の競馬界のサーバー。本物の通信を使わず、部品（server/room.ts）に直接つなぐ
 import { expect, test } from "vitest";
 import "../tools/files";
-import { all, buy, cheap, Heya, keyOf, reach, savedOf, silk, type Tel } from "../tools/heya";
+import { all, buy, cheap, wakai, Heya, keyOf, reach, savedOf, silk, type Tel } from "../tools/heya";
 import { playWeek, start } from "../tools/player";
 import { CONFIG } from "../src/config";
 import { apply } from "../src/game/game";
@@ -149,7 +149,7 @@ test("準備OKは、馬を持っていなくても押せて、印や買い目を
 });
 test("同じ週を二重に進めない。操作の送り直しも1回だけ効く", async () => {
   const { heya, a, b } = await pair(), old = heya.at;
-  const free = a.parts.me!.free, msg = { t: "act", id: "same", action: buy(3, "") }, colts = () => heya.world.owners[0]!.colts!.length, had = colts(); // 1歳の馬
+  const free = a.parts.me!.free, msg = { t: "act", id: "same", action: buy(wakai(a), "") }, colts = () => heya.world.owners[0]!.colts!.length, had = colts(); // 1歳の馬
   await a.send(msg); await a.send(msg); await a.send(msg);
   expect(colts()).toBe(had + 1);
   expect(a.parts.me!.free).toBeLessThan(free);
@@ -182,7 +182,7 @@ test("他人の馬を動かせない。端末が書いた持ち主や段階は�
   }
   expect(JSON.stringify([heya.world.horses[id], heya.world.owners[1]])).toBe(before);
   for (const type of ["close", "run", "shown", "next", "watch", "newGame"]) expect(await a.act({ type }), type).not.toBe(""); // 進行はサーバーだけ
-  expect(await a.act({ ...buy(3, ""), owner: 1, sec: 999 })).toBe(""); // 書いてあっても、自分の分になる
+  expect(await a.act({ ...buy(wakai(a), ""), owner: 1, sec: 999 })).toBe(""); // 書いてあっても、自分の分になる
   expect(heya.world.owners[1]!.medals).toBe(b.parts.me!.medals);
   for (const name of ["recommend", "schedule", "nextRows", "picks", "planned", "outlook", "titles", "trainers"]) await expect(a.ask(name, id), name).rejects.toThrow();
   const seen = await heya.enter("アリス"); // 同じ鍵なら、前の接続は切れる

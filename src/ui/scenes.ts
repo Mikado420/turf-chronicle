@@ -35,7 +35,7 @@ function firstWeek(): World {
   for (const h of Object.values(world.horses)) if (h.name === name) h.name = "アサギリコード";
   world.week = weekOf(6, 1); // 2歳がその場で入厩できる月
   planWeek(world);
-  return apply(world, { type: "buy", offer: 0, name });
+  return apply(world, { type: "buy", offer: ownerAt(world).market.findIndex(x => world.year - x.horse.birthYear === 2 && x.price <= 3000), name });
 }
 
 /** 重賞が多く、18頭立てのGⅠがある週で、愛馬が出ている状態 */
@@ -218,5 +218,6 @@ function afterClose(name: string, world: World): Scene {
   w = apply(w, { type: "shown" });
   if (name === "ニュース") return { screen: "game", world: apply(w, { type: "next" }), start: { left: 130, news: true } };
   if (name === "結果-愛馬") sampleTitle(w);
+  if (new URLSearchParams(location.search).has("tei")) { const me = ownerAt(w); me.tei = [4, 2, 0, 0]; me.ledger!.tei = [{ race: "桜花賞", g1: true }]; } // 蹄鉄をもらった知らせの確認用
   return { screen: "game", world: w, result: name === "結果-レース" ? { race: w.races.length - 1 } : name === "結果" ? { page: "week" } : {} };
 }

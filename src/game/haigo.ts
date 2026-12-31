@@ -4,7 +4,7 @@ import { growthLine, makeStats, pickGrowth, pickTemper, styleOf, total } from ".
 import { normal } from "../core/sim";
 import type { GrowthType, Horse, StatKey, Stats, Temper } from "../core/types";
 import { blank, bodyOf } from "./blank";
-import { firstFee, foalBook, hinbaOf, kodashiOf, stallions, type FoalBook } from "./hanshoku";
+import { firstFee, foalBook, hinbaDan, hinbaOf, kodashiOf, stallions, type FoalBook } from "./hanshoku";
 import { count, g1Count, gr } from "./imyo/kata";
 import { crossesOf, famousNicks, horseOf, knownBoth, katachiOf, koseiOf, lookupOf, MEIBA_BY_ID, STATS, yomi, type Cross, type Katachi, type Kosei, type Lookup } from "./kettou";
 import { calendarOf } from "./koyomi";
@@ -37,6 +37,7 @@ function lineOf(damId: string, look: Lookup, book: FoalBook): number {
 }
 /** 愛馬の母の成績の点。名馬と名牝は基礎の点だけ */
 function damRecord(h: Horse): number {
+  if (h.ichi) { const { w, g, g1, kids } = h.ichi, D = H.dam; return g1 ? D.g1 : g || kids?.[1] ? D.graded : w >= D.manyWins ? D.many : w ? D.few : D.none; } // 牧場で買った牝馬
   const D = H.dam, wins = h.records.filter(r => r.place === 1);
   return g1Count(wins) ? D.g1 : wins.some(gr) ? D.graded : wins.length >= D.manyWins ? D.many : wins.length ? D.few : D.none;
 }
@@ -53,8 +54,8 @@ export function evaluate(world: World, sireId: string, damId: string, book = foa
   const nicks = !!bmsId && nicksOf(sireId, bmsId, look, book), line = lineOf(damId, look, book) >= H.lineG1;
   const main = parts[0]?.size, dam = world.horses[damId];
   let mean = H.sire.find(([fee]) => firstFee(world, sireId) >= fee)![1] + H.kodashi[kodashiOf(world, sireId)]! + H.kodashi[kodashiOf(world, damId)]! * H.damKodashi;
-  if (hinbaOf(damId) || MEIBA_BY_ID.has(damId)) mean += H.famous;
-  else if (dam?.kind === "player" && dam.ranchPrice === undefined) mean += damRecord(dam); // 牧場の牝馬は、走っていないので0
+  if (hinbaOf(damId) || MEIBA_BY_ID.has(damId)) mean += CONFIG.satei.ko[hinbaDan(damId, book)]!;
+  else if (dam?.kind === "player" && (dam.ichi || dam.ranchPrice === undefined)) mean += damRecord(dam); // 前の決まりで買った牧場の牝馬は0
   for (const p of parts) mean += P[p.size];
   if (nicks) mean += P.nicks;
   if (fill.length) mean += P.bms;
@@ -96,9 +97,9 @@ function aptOf(shapes: Katachi[], kosei: Kosei | undefined, off: number): Omit<K
 const formOf = (shapes: Katachi[], e: Haigo, k: StatKey): number => (shapes.length ? mid(shapes.map(s => s.form[k])) * H.shape : 0) + (e.lean[k] ?? 0);
 
 /** 配合で生まれる仔。名前は入厩のときに付ける。born=生まれる年 */
-export function makeFoal(world: World, sireId: string, damId: string, foal: { id: string; born: number; ownerId?: string }): Horse {
-  const r = seeded(world.seed, "foal", foal.id, foal.born, sireId, damId), e = evaluate(world, sireId, damId), sire = horseOf(world, sireId), dam = horseOf(world, damId), known = [sire, dam].filter((h): h is Horse => !!h), shapes = shapesOf(world, sireId, damId);
-  const main = e.parts[0], kosei = main?.kosei, level = e.mean + e.sd * normal(r), sex = r() < 0.5 ? "female" : "male";
+export function makeFoal(world: World, sireId: string, damId: string, foal: { id: string; born: number; ownerId?: string }, opt: { book?: FoalBook; level?: { mean: number; sd: number } } = {}): Horse {
+  const r = seeded(world.seed, "foal", foal.id, foal.born, sireId, damId), e = evaluate(world, sireId, damId, opt.book), sire = horseOf(world, sireId), dam = horseOf(world, damId), known = [sire, dam].filter((h): h is Horse => !!h), shapes = shapesOf(world, sireId, damId);
+  const main = e.parts[0], kosei = main?.kosei, level = (opt.level?.mean ?? e.mean) + (opt.level?.sd ?? e.sd) * normal(r), sex = r() < 0.5 ? "female" : "male";
   // 適性：分かる親の真ん中。得意なほうの馬場を1にそろえる
   const g = aptOf(shapes, kosei, H.offSurface[0]! + r() * (H.offSurface[1]! - H.offSurface[0]!)), shift = normal(r) * H.distanceSd;
   const far = (v: number, i: number) => Math.max(1000 + i * 200, Math.round((v + shift) / 100) * 100);

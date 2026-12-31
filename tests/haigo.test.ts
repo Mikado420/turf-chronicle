@@ -4,7 +4,7 @@ import { total } from "../src/core/horse";
 import type { Horse, Kin, RunRecord } from "../src/core/types";
 import { HINBA, MEIBA, toHorse } from "../src/game/data";
 import { evaluate, growthRate, haigoView, makeFoal } from "../src/game/haigo";
-import { damId, drawRents, endBreeding, endRate, feeOf, foalBook, keepNote, kodashiOf, mares, stallions } from "../src/game/hanshoku";
+import { danOf, damId, drawRents, endBreeding, endRate, feeOf, foalBook, keepNote, kodashiOf, mares, stallions } from "../src/game/hanshoku";
 import { crossesOf, kosaOf } from "../src/game/kettou";
 import type { World } from "../src/game/types";
 
@@ -63,14 +63,14 @@ describe("種付け料と借り賃", () => {
     expect(fee([kid(1, [win("Jpn1"), win("G1", "東京大賞典")])])).toBe(2500);
     expect(fee(Array.from({ length: 9 }, (_, i) => kid(i, [win("G1")])))).toBe(6000);
   });
-  it("キャットクイルは、子が重賞を勝つまで札「繁殖」5,000枚", () => {
+  it("キャットクイルは、子が重賞を勝つまで札「繁殖」、査定は銅", () => {
     const h = HINBA.find(x => x.name === "キャットクイル")!, id = damId(h), foal = MEIBA.filter(m => m.name in h.foals).sort((a, b) => a.born - b.born)[0]!;
     const year = Math.max(h.from!, foal.born + 2), at = (records: RunRecord[]) => mares(world(year, [{ ...toHorse(foal), records }])).find(m => m.id === id)!;
-    expect(at([])).toMatchObject({ tag: "繁殖", rent: 5000, g1: [] });
-    expect(at([win("G1")])).toMatchObject({ tag: h.meihin ? "名牝" : "繁殖", rent: h.rent, g1: [foal.name] });
+    expect(at([])).toMatchObject({ tag: "繁殖", dan: 0, rent: CONFIG.satei.rent[0], iru: [0, 3], g1: [] });
+    expect(at([win("G1")])).toMatchObject({ tag: h.meihin ? "名牝" : "繁殖", dan: danOf(foal.level), rent: CONFIG.satei.rent[danOf(foal.level)], g1: [foal.name] });
     const later = world(year); // 引退して外れても、勝った記録は残る
     keepNote(later, { ...toHorse(foal), records: [win("G1")] });
-    expect(mares(later).find(m => m.id === id)!.rent).toBe(h.rent);
+    expect(mares(later).find(m => m.id === id)!.dan).toBe(danOf(foal.level));
   });
   it("子が重賞を勝つ前の牝馬に「名牝」と出ない", () => {
     for (const y of [1976, 1990, 2005, 2023]) {
@@ -110,7 +110,7 @@ describe("子の素質", () => {
     const base = H.sire.find(([f]) => f === 3000)![1] + 2 * H.point.nicks;
     expect(Math.abs(base - 66.6)).toBeLessThan(0.5);
     expect(Math.abs(base + level(5) - 68.8)).toBeLessThan(0.5);
-    expect(Math.abs(base + level(5) + H.famous + level(5) * H.damKodashi - 70.6)).toBeLessThan(0.5);
+    expect(Math.abs(base + level(5) + CONFIG.satei.ko[1]! + level(5) * H.damKodashi - 70.6)).toBeLessThan(0.5);
   });
   it("仔の素質の平均とばらつきが、計算どおりになる", () => {
     const w = world(1990, [mine("S"), mine("D", { sex: "female", road: "mare" })]), e = evaluate(w, "S", "D");

@@ -46,3 +46,9 @@
   & .afudas i { flex: none; padding: 0 6px; font-size: 12px; line-height: 18px; color: #fff; border-radius: 2px; }
   & .abig { position: absolute; left: 44px; top: 298px; font-size: 26px; white-space: nowrap; }
 }
+
+/* 調教師の見立てた素質（能力の右上） */
+.sc.sc .qso { margin: 3px 0 7px; padding: 6px 10px; display: flex; align-items: center; gap: 9px; color: #fff; background: linear-gradient(#2b333c, #12171d); box-shadow: inset 0 0 0 1.5px #c79a3c; }
+.sc.sc .qso p { min-width: 0; margin: 0; font-size: 13px; line-height: 17px; white-space: nowrap; }
+.sc.sc .qso p b { display: block; font-size: 14.5px; line-height: 20px; }
+.sc.sc .qso p i { font-style: normal; font-size: 12.5px; color: #ffe08a; }

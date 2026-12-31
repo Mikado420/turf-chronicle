@@ -18,7 +18,7 @@ import { isCondition, morenaoshi, omakase, rosenView, susumeYotei, yoteiView } f
 import { openScene } from "../src/ui/scenes";
 
 const start = (): { w: World; id: string } => {
-  const w = openScene("愛馬")!.world!, h = Object.values(w.horses).find(x => x.ownerId === ownerAt(w).id && x.records.some(r => r.place === 1))!;
+  const w = openScene("愛馬")!.world!, h = Object.values(w.horses).find(x => x.ownerId === ownerAt(w).id && x.kind === "player" && x.records.some(r => r.place === 1))!;
   return { w, id: h.id };
 };
 /** n週あとから先で、間を gap 週以上あけて count 個の重賞 */

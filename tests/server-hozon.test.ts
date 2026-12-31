@@ -1,7 +1,7 @@
 // 共通の競馬界のサーバーの、保存・控え・やり直し・種・接続元（週の進行と通信は server.test.ts）
 import { expect, test } from "vitest";
 import "../tools/files";
-import { all, buy, cheap, Heya, keyOf, reach, savedOf, silk } from "../tools/heya";
+import { all, buy, cheap, wakai, Heya, keyOf, reach, savedOf, silk } from "../tools/heya";
 import { playWeek, start } from "../tools/player";
 import { CONFIG } from "../src/config";
 import links from "../src/data/links.json";
@@ -41,13 +41,13 @@ test("1日1回の控えを7日ぶん残し、控えから戻せる。いまの�
   const days = [...heya.boxes.keys()].sort();
   expect(days).toHaveLength(S.keep);
   const from = days[days.length - 1]!, medals = heya.world.owners[0]!.medals;
-  await a.act(buy(3, ""));
+  await a.act(buy(wakai(a), ""));
   expect(heya.world.owners[0]!.medals).toBeLessThan(medals);
   heya.reopen({ restore: from });
   await a.send({ t: "touch" });
   expect(heya.world.owners[0]!.medals).toBe(medals);
   expect([...heya.boxes.keys()].filter(k => k.startsWith("main-mae/"))).toHaveLength(1); // 戻す前の状態も残る
-  await a.act(buy(3, ""));
+  await a.act(buy(wakai(a), ""));
   heya.reopen();
   await a.send({ t: "touch" });
   expect(heya.world.owners[0]!.medals).toBeLessThan(medals); // 起き直しても、もう戻らない

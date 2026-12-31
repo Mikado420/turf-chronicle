@@ -103,7 +103,9 @@ export async function savedOf(world: World, names: string[], now: number): Promi
 
 // ---- テストでよく使う手
 export const buy = (offer: number, name: string) => ({ type: "buy", offer, name });
-export const cheap = (t: Tel): number => { const l = t.parts.market!.list; return l.indexOf([...l.slice(0, 3)].sort((a, b) => a.price! - b.price!)[0]!); };
+export const cheap = (t: Tel): number => { const l = t.parts.market!.list; return l.indexOf(l.filter(h => h.age === 2).sort((a, b) => a.price! - b.price!)[0]!); };
+/** いちばん安い、まだ走れない若い馬（1歳か当歳） */
+export const wakai = (t: Tel): number => { const l = t.parts.market!.list; return l.indexOf(l.filter(h => h.age < 2).sort((a, b) => a.price! - b.price!)[0]!); };
 /** 全員が今の段階を終える */
 export const all = async (heya: Heya, ...tels: Tel[]) => { const at = heya.at; for (const t of tels) await t.send(at.endsWith("prep") ? { t: "ready", at, on: true } : { t: "done", at }); };
 export const reach = (heya: Heya, phase: string) => heya.until(() => heya.at.endsWith(phase));

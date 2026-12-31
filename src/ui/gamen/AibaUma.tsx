@@ -130,8 +130,7 @@ function TNoryoku({ h, text, fuda, kyori, high, l, r }: { h: HorseView; text: st
         ); })}
       </div>
       <div className="qmi">
-        <small>合う距離</small>{kyori ? <Kyori min={kyori[0]} max={kyori[1]} /> : <p>{text}</p>}
-        <small>厩舎の見立てと、走って分かったこと</small>
+        <small>調教師の見立て</small>{h.soshitsu ? <div className="qso"><Dan j={h.soshitsu.j} s={44} /><p><b>{h.soshitsu.t}</b><i>{h.soshitsu.toki}</i></p></div> : <p>{text}</p>}
         <span className="qfu">{fuda.map(([t, c]) => <i key={t} style={{ backgroundColor: c }}>{t}</i>)}<i style={{ backgroundColor: "#4a545f" }}>{h.style}</i></span>
         {!hikui && <p className="qhi">{(h.known ?? []).length ? "癖は、同じ条件で3走すると分かります" : "癖は、まだ分かっていません"}</p>}
       </div>

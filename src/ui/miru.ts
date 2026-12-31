@@ -122,6 +122,7 @@ export const ranchMareView = (w: World) => { const m = motoOf(w); return m ? m.p
 export const seriView = (w: World) => { const m = motoOf(w); return m ? m.parts.seri ?? undefined : bokujo.seriView(w); };
 export const waitingView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.waiting ?? [] : gamen.waitingView(w); };
 export const offerView = (w: World) => { const m = motoOf(w); return m ? m.parts.market?.offers ?? [] : gamen.offerView(w); };
+export const shijitsuView = (w: World) => { const m = motoOf(w); return m ? m.parts.market?.shijitsu ?? [] : gamen.shijitsuView(w); };
 export const retiredView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.retired ?? [] : gamen.retiredView(w); };
 export const trainerChoice = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.trainers ?? [] : gamen.trainerChoice(w); };
 export const trainerCards = (w: World, id: string) => (motoOf(w) ? kiku<ReturnType<typeof gamen.trainerCards>>("trainers", [id]) ?? { current: "", rec: [], all: [] } : gamen.trainerCards(w, id));

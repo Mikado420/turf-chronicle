@@ -1,3 +1,4 @@
+import { ownerAt } from "../src/game/owner";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
 import { eligible, racesOfWeek } from "../src/core/calendar";
@@ -103,7 +104,7 @@ describe("騎手と調教師", () => {
   it("入厩した馬にはすすめの調教師が付き、走る前だけ替えられる", () => {
     let world = apply(newWorld(7), { type: "newGame", name: "テスト", silk: { pattern: 0, base: 0, accent: 1 } });
     world.week = monthWeek(6, 1); // 2歳がその場で入厩するのは6月から
-    world = apply(world, { type: "buy", offer: 0, name: "テストホース" });
+    world = apply(world, { type: "buy", offer: ownerAt(world).market.findIndex(x => world.year - x.horse.birthYear === 2 && x.price <= 3000), name: "テストホース" });
     const h = Object.values(world.horses).find(x => x.kind === "player")!;
     expect(h.trainerId).toBeTruthy();
     const three = recommendTrainers(world, h);

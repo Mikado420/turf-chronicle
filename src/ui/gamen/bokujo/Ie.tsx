@@ -5,13 +5,14 @@ import { coatOf, foalBook, kettoView, kyusha, mareView, retiredView, waitingView
 import { monthAt } from "../../../game/koyomi";
 import { useStore } from "../../store";
 import { tanetsuke } from "./Haha";
-import { owner, type BP } from "./parts";
+import { TeiMoti } from "../../Teitetsu";
+import { BOKU_TABS, bokuTab, owner, type BP } from "./parts";
 import { Kao, Waku } from "./Seisan";
 import { canEnter, yotei } from "./Waka";
 import { Chijimu } from "../../Chijimu";
 
 type Colt = ReturnType<typeof waitingView>[number];
-const B = CONFIG.bokujo, TABS = ["生産", "馬を買う", "セリ", "施設"] as const;
+const B = CONFIG.bokujo;
 
 export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
   const me = owner(world), mares = mareView(world), colts = waitingView(world), month = monthAt(world.week), book = foalBook(world);
@@ -50,7 +51,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
     );
   };
   return (
-    <Waku title="牧場" tabs={TABS} tab={0} onTab={i => (i === 1 ? go("kau") : i === 2 ? go("shitami") : i === 3 && go("shisetsu"))} onBack={onBack} left={left} medals={me.medals} narabi why={`厩舎 ${waku.now}／${waku.max}頭　繁殖牝馬 ${mares.length}／${CONFIG.stable.mares}頭`}
+    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={0} onTab={bokuTab(go)} onBack={onBack} left={left} medals={me.medals} narabi why={`厩舎 ${waku.now}／${waku.max}頭　繁殖牝馬 ${mares.length}／${CONFIG.stable.mares}頭`}
       foot={<><button type="button" onClick={() => go("ranch")}>牝馬を買う</button><button type="button" onClick={() => go("meihin")}>名牝を借りる</button><button type="button" disabled={!retiredView(world).length} onClick={() => go("intai")}>引退した愛馬</button></>}>
       <div className="k-kami">
         <div className="k-ie th">

@@ -1,0 +1,74 @@
+/* 蹄鉄（Teitetsu.tsx） */
+.tei { flex: none; vertical-align: -4px; filter: drop-shadow(0 1px 1.5px #0009); }
+.sc.sc {
+  .tei-moti { position: relative; height: 32px; margin-left: 14px; padding: 0 10px; display: inline-flex; align-items: center; background: #0b0f13; box-shadow: inset 0 0 0 1px #59636f; }
+  button.tei-moti::after { content: ""; position: absolute; inset: -6px 0; }
+  .tei-moti > span { display: inline-flex; align-items: center; gap: 4px; margin-right: 9px; }
+  .tei-moti > span:last-child { margin: 0; }
+  .tei-moti b { font-size: 20px; color: #fff; }
+  .tei-iru { display: inline-flex; align-items: center; gap: 2px; }
+  .tei-iru b { font-size: 17px; }
+  .tei-iru.ng b { color: #c01820; }
+  .tei-nashi { color: #7e8891; }
+  .tei-maku { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #000a; }
+  .tei-ita { width: 560px; padding: 13px 22px 12px; text-align: left; color: #fff; background: linear-gradient(#2a323b, #0d1115); box-shadow: 0 0 0 1.5px #c79a3c, 0 10px 40px #000; }
+  .tei-ue { display: flex; align-items: center; margin-bottom: 10px; font-size: 19px; }
+  .tei-ue .tei-moti { margin-left: auto; }
+  .tei-x { position: relative; width: 34px; height: 34px; margin: 0 -10px 0 10px; font-size: 24px; text-align: center; color: #fff; }
+  .tei-x::after { content: ""; position: absolute; inset: -6px; }
+  .tei-gyo { height: 50px; margin-top: 7px; padding: 0 14px; display: flex; align-items: center; gap: 12px; background: #0b0f13; box-shadow: inset 0 0 0 1px #59636f; }
+  .tei-gyo b { font-size: 23px; }
+  .tei-gyo i { font-size: 20px; color: #c8d1d9; }
+  .tei-gyo small { margin-left: auto; font-size: 13px; color: #c8d1d9; }
+  .tei-gyo button { position: relative; height: 34px; padding: 0 18px; font-size: 14px; color: #fff; background: linear-gradient(#f0604f, #c8211d 46%, #9c0f12 54%, #c9231f); }
+  .tei-gyo button::after { content: ""; position: absolute; inset: -5px 0; }
+  .tei-gyo button:disabled { opacity: 1; color: #8b96a0; background: #2a323b; }
+  .tei-ita p { margin: 10px 0 0; font-size: 13.5px; color: #e6ebef; }
+  .tei-ita p b { color: #ffe08a; }
+  .tei-ita p.ng { color: #ff9a8c; }
+  .tei-ita.morau { width: auto; min-width: 440px; max-width: 700px; padding: 18px 28px; display: flex; align-items: center; gap: 24px; }
+  .morau small, .morau em { display: block; font-size: 13px; font-style: normal; color: #d3d9df; }
+  .morau em { margin-bottom: 11px; color: #ffe08a; }
+  .morau > span > b { display: block; margin: 4px 0 8px; font-size: 23px; white-space: nowrap; }
+  .morau .tei-moti { margin: 0; }
+
+  /* 売り物の一覧（Kau・Hinba・Seri） */
+  .u-kami { flex: 1 1 0; min-height: 0; }
+  .u-r { width: 100%; height: 38px; padding: 0 10px 0 6px; display: grid; align-items: center; column-gap: 8px; text-align: left; font-size: 13px; white-space: nowrap; border-bottom: 1px solid #a9b2bb; box-shadow: inset 0 1px 0 #ffffffc0; }
+  .u-r > * { min-width: 0; overflow: hidden; }
+  .u-r.th { flex: none; height: 24px; font-size: 12.5px; box-shadow: none; }
+  .u-r.on { background: linear-gradient(90deg, #ffe07a, #fff0b8 60%, #ffe9a0); box-shadow: inset 0 0 0 1.5px var(--y-kin); }
+  .u-r b { font-size: 14px; }
+  .u-r .ne { text-align: right; font-size: 20px; }
+  .u-r.th .ne { font-size: 12.5px; }
+  .u-r small { font-size: 12px; color: #3c4652; }
+  .u-r .k-ba { height: 21px; padding: 0 6px; line-height: 21px; }
+  .u-fu { justify-self: start; display: inline-block; height: 21px; padding: 0 7px; font-size: 12px; line-height: 21px; font-weight: 700; color: #fff; }
+  .u-dan { display: inline-block; width: 28px; height: 21px; font-size: 13px; line-height: 21px; font-weight: 700; text-align: center; color: #fff; text-shadow: 0 1px 1px #0008; }
+  .u-dan.d0 { background: linear-gradient(#c97f4a, #7a3a14); }
+  .u-dan.d1 { background: linear-gradient(#a9b6c1, #5f6d79); }
+  .u-dan.d2 { background: linear-gradient(#f3cd58, #a8700a); }
+  .u-dan.d3 { background: linear-gradient(90deg, #e0463c, #e89a1c 28%, #3fa34d 52%, #2b7fd0 76%, #7a4bb8); }
+  .u-chips { flex: none; height: 32px; display: flex; align-items: center; gap: 5px; }
+  .k-migi > .u-chips { flex: none; }
+  .u-chips button { position: relative; height: 30px; padding: 0 11px; font-size: 13px; white-space: nowrap; background: linear-gradient(#2b333c, #1a2027); color: #d3d9df; box-shadow: 0 1px 4px #0008; }
+  .u-chips button::after { content: ""; position: absolute; inset: -5px 0; }
+  .u-chips button.on { background: var(--y-gin); color: #14181d; }
+  .u-chips i { width: 8px; }
+  .u-chips .migi { margin-left: auto; }
+  .u-bo { min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .u-bo button { flex: 1 1 0; min-height: 0; padding: 0 10px; display: flex; align-items: center; gap: 8px; text-align: left; color: #fff; background: var(--y-kuro); box-shadow: 0 2px 6px #0009; white-space: nowrap; }
+  .u-bo button.si { box-shadow: inset 0 0 0 1.5px #c79a3c, 0 2px 6px #0009; }
+  .u-bo button.on { color: #171c26; text-shadow: none; background: linear-gradient(#ffe9a8, #ffd873); }
+  .u-bo b { display: block; font-size: 14.5px; line-height: 19px; }
+  .u-bo small { display: block; font-size: 12px; line-height: 15px; color: #c9d2da; }
+  .u-bo .on small { color: #4a3a10; }
+  .u-bo em { margin-left: auto; font-style: normal; font-size: 14px; }
+  .u-bo em b { display: inline; font-size: 18px; }
+  .k-why.ni { font-size: 12px; line-height: 16px; }
+  .k-why.ni span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .u-age { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #d3d9df; }
+  .u-age b { min-width: 62px; font-size: 21px; text-align: center; color: #fff; }
+  .k-ashi .u-age button { position: relative; width: 38px; height: 34px; font-size: 22px; line-height: 32px; text-align: center; color: #fff; background: var(--y-kuro); box-shadow: inset 0 1px 0 #fff5, 0 1px 3px #0008; }
+  .k-ashi .u-age button:disabled { color: #6c7680; }
+}

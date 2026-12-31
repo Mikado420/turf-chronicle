@@ -35,7 +35,7 @@ export function ranchKin(world: World, no: number): { kin: Record<string, KinVie
   const o = world.owners[no]!, book = foalBook(world);
   const own = Object.values(world.horses).filter(h => h.ownerId === o.id || o.mares.includes(h.id));
   return {
-    kin: kin(world, [...own, ...(o.ranchMares ?? []), ...(o.colts ?? []).map(c => c.horse), ...o.market.map(m => m.horse)]),
+    kin: kin(world, [...own, ...(o.ranchMares ?? []), ...(o.colts ?? []).map(c => c.horse)]),
     foals: Object.fromEntries(o.mares.map(id => [id, book.of(id).map(({ id: foal, born, sireId, damId, g, g1 }) => ({ id: foal, born, ...(sireId && { sireId }), ...(damId && { damId }), g, g1 }))])),
   };
 }

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { years } from "../tools/files";
 import { playWeek, start } from "../tools/player";
 import { riders, searchRiders, titlesOf } from "../src/game/aiba-view";
-import { offerView, retiredView, trainerCards, trainerChoice, waitingView } from "../src/game/bokujo-gamen";
+import { offerView, retiredView, shijitsuView, trainerCards, trainerChoice, waitingView } from "../src/game/bokujo-gamen";
 import { coltView, mareView, ranchMareView, seriView } from "../src/game/bokujo-view";
 import { MEIJIKKYO, needsOf } from "../src/game/bond";
 import { captions } from "../src/game/captions";
@@ -40,7 +40,7 @@ type Leak<T, D extends 0[] = []> = D["length"] extends 7 ? never
 type Out<F extends (...a: never[]) => unknown> = NonNullable<ReturnType<F>>;
 type Views = [
   Out<typeof horseView>, Out<typeof weekView>, Out<typeof marketView>, Out<typeof stableView>, Out<typeof recommend>, Out<typeof schedule>,
-  Out<typeof coltView>, Out<typeof mareView>, Out<typeof ranchMareView>, Out<typeof seriView>, Out<typeof offerView>, Out<typeof waitingView>,
+  Out<typeof coltView>, Out<typeof mareView>, Out<typeof ranchMareView>, Out<typeof seriView>, Out<typeof offerView>, Out<typeof shijitsuView>, Out<typeof waitingView>,
   Out<typeof trainerChoice>, Out<typeof trainerCards>, Out<typeof retiredView>, Out<typeof riders>, Out<typeof searchRiders>, Out<typeof titlesOf>,
   Out<typeof haigoView>, Out<typeof kettoView>, Out<typeof koView>, Out<typeof stallions>, Out<typeof mares>, Out<typeof nextRows>, Out<typeof picks>, Out<typeof planned>,
   Out<typeof seiha>, Out<typeof dendoView>, Out<typeof award>, Out<typeof yosoSeiseki>, Out<typeof yearRecord>, Out<typeof cmOf>, Out<typeof tvRace>, Out<typeof captions>, NewsIssue,
@@ -66,7 +66,7 @@ function views(world: World): Record<string, unknown> {
     recommend: each(id => recommend(world, id)), schedule: each(id => schedule(world, id)), next: each(id => [nextRows(world, id), picks(world, id), planned(world, id), outlook(world, id)]),
     aite: each(id => { const n = world.horses[id]!.nextRace, r = n ? raceById(n) : undefined; return r ? shutsuba(world, r.id, (r.week - world.week + 52) % 52, 0) : null; }),
     riders: each(id => [riders(world, id, world.horses[id]!.nextRace), titlesOf(world, id), trainerCards(world, id)]),
-    farm: [coltView(world), mareView(world), ranchMareView(world), seriView(world), offerView(world), waitingView(world), trainerChoice(world), retiredView(world)],
+    farm: [coltView(world), mareView(world), ranchMareView(world), seriView(world), offerView(world), shijitsuView(world), waitingView(world), trainerChoice(world), retiredView(world)],
     breed: [studs, dams, studs.slice(0, 6).map(s => haigoView(world, s.id, dams[0]!.id)), studs.slice(0, 6).map(s => [kettoView(world, s.id), koView(world, s.id)]), each(id => kettoView(world, id))],
     record: [seiha(world, o.id, 1), hall.map(h => dendoView(world, h, [])), award(world), yosoSeiseki(world, o.id, world.year), yearRecord(world, world.year)],
     news: world.news, notices: world.notices,

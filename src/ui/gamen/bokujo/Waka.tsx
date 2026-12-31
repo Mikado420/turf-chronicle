@@ -28,7 +28,7 @@ export function Waka({ world, left, go, uma }: BP & { uma?: string }) {
     <Waku title="若駒" tabs={MIRU} tab={miru} onTab={setMiru} onBack={() => go("top")} left={left} medals={me.medals} why={tomaru ? "厩舎がいっぱいで入厩できません" : onSeri ? "7月のセリに出しています" : x.age === 1 && !sellable ? "セリは7月2週です" : ""}
       foot={<>
         <button type="button" disabled={onSeri} onClick={() => setAsk({ text: <b>{name}を手放す</b>, ok: "手放す", run: () => { dispatch({ type: "release", id: x.id }); setAt(0); } })}>手放す</button>
-        {x.age === 1 && <button type="button" disabled={!sellable} onClick={() => dispatch({ type: "consign", id: x.id })}>{onSeri ? "セリに出した" : "セリに出す"}</button>}
+        {x.age === 1 && !x.id.startsWith("kai") && <button type="button" disabled={!sellable} onClick={() => dispatch({ type: "consign", id: x.id })}>{onSeri ? "セリに出した" : "セリに出す"}</button>}
         {tomaru ? <button type="button" className="aka" onClick={() => go("nyukyu")}>厩舎を空ける</button> : enter ? <button type="button" className="aka" onClick={() => go("nyukyu")}>調教師を選んで入厩</button> : <button type="button" onClick={() => go("top")}>牧場の一覧</button>}
       </>}>
       <div className="k-hidari">

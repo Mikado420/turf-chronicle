@@ -3,50 +3,49 @@ import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "../../../config";
 import { seriView } from "../../miru";
 import { free } from "../../../game/owner";
-import { Aka, Ita, Wa } from "../../bu";
+import { Aka, Ita } from "../../bu";
 import { faceOf } from "../../bu/keiro";
 import { oto } from "../../sound/oto";
 import { dispatch, useStore } from "../../store";
-import { Red, Row, Sub } from "../aiba-bu";
-import { Mai, num, owner, Screen, Telop, useBasho, type BP } from "./parts";
+import { Sub } from "../aiba-bu";
+import { Chijimu } from "../../Chijimu";
+import { IruMark, TeiMoti } from "../../Teitetsu";
+import { stepOf } from "../../../game/seri";
+import { tariru, teiOf } from "../../../game/teitetsu";
+import { BOKU_TABS, bokuTab, Mai, num, owner, Screen, Sei, Telop, useBasho, type BP } from "./parts";
+import { Kao, Waku } from "./Seisan";
 
 const S = CONFIG.bokujo.seri;
 const closed = `セリは${S.month}月${S.weekNo}週に開かれます`;
 
 export function Shitami({ world, left, go }: BP) {
-  const me = owner(world), seri = seriView(world);
+  const me = owner(world), seri = seriView(world), lots = seri?.lots ?? [];
   useStore();
-  const [sel, setSel] = useState(() => seri?.at ?? 0);
-  const x = seri?.lots[sel] ?? seri?.lots[0];
-  const i = x ? seri!.lots.indexOf(x) : 0;
-  const locked = !x || x.own || x.done;
-  const sum = seri?.lots.reduce((n, l) => n + (l.done ? 0 : l.limit), 0) ?? 0;
-  const set = (max: number) => dispatch({ type: "limit", lot: i, max });
-  const next = x ? (x.limit ? x.limit + S.step * 2 : x.start) : 0;
-  const prev = x ? (x.limit - S.step * 2 < x.start ? 0 : x.limit - S.step * 2) : 0;
-  const bg = useBasho("./gamen/bg_shitami.jpg", world, "shitami", "鹿毛", "栗毛", "黒鹿毛");
+  const [sel, setSel] = useState(() => seri?.at ?? 0), x = lots[sel] ?? lots[0], i = x ? lots.indexOf(x) : 0;
+  const locked = !x || x.own || x.done, sum = lots.reduce((n, l) => n + (l.done ? 0 : l.limit), 0), dou = lots.reduce((n, l) => n + (!l.done && l.limit && l !== x ? l.iru?.[1] ?? 0 : 0), x?.iru?.[1] ?? 0);
+  const set = (max: number) => dispatch({ type: "limit", lot: i, max }), step = x ? stepOf(x.limit || x.start) * 2 : 0;
+  const next = x ? (x.limit ? x.limit + step : x.start) : 0, prev = x ? (x.limit - step < x.start ? 0 : x.limit - step) : 0;
+  const tei = dou <= teiOf(me)[0]!, rich = sum - (x?.limit ?? 0) + next <= free(me);
+  const G = { gridTemplateColumns: "28px 190px 146px 84px 44px 76px 70px minmax(0, 1fr)" };
   return (
-    <Screen bg={bg} kurai title="セリの下見" sub={seri ? `1歳馬 ${seri.lots.length}頭` : undefined} titleW={252} onBack={() => go("top")} medals={me.medals} left={left}>
-      {!seri && <Ita x={222} y={170} w={400} h={45} className="asub">{closed}</Ita>}
-      {seri && <Ita x={44} y={58} w={400} h={22} line={0} className="kline f12"><span style={{ width: 172 }}>馬</span><span>始まり</span><span className="sp">自分の上限</span></Ita>}
-      {seri?.lots.map((l, n) => (
-        <Row key={n} on={n === i} x={44} y={84 + n * 36.4} w={400} h={32} className="kline" onClick={() => setSel(n)}>
-          <b className="n" style={{ width: 14, fontSize: 18 }}>{n + 1}</b><b style={{ width: 156, fontSize: 13 }}>{l.label}</b><span className="f12" style={{ width: 20 }}>{l.sex}</span>
-          <b className="n" style={{ width: 48, fontSize: 18 }}>{num(l.start)}</b><span className="sp">{l.own ? "出した馬" : l.done ? "終了" : l.limit ? <Mai n={l.limit} /> : "なし"}</span>
-        </Row>
-      ))}
-      {x && <>
-        <Ita x={462} y={196} w={338} h={122} line={0} className="kblock">
-          <b style={{ fontSize: 18 }}>{x.label}</b><span className="f12">{x.sex}　父 {x.sire}　母父 {x.bms || "不明"}</span>
-          <span className="f12">馬体の評価 <b style={{ fontSize: 22 }}>{x.grade}</b>　{x.cross.length ? `クロス ${x.cross.join("、")}` : "クロス なし"}</span>
-          <span className="f12 g">牧場長から　{x.opinion}</span>
-        </Ita>
-        <Ita x={462} y={330} w={190} h={44} line={0} className="kmid"><span><span className="f12">上限 </span>{x.limit ? <Mai n={x.limit} s={26} /> : "なし"}</span></Ita>
-        <Wa x={448} y={332} r={40} d="hiku" label="下げる" disabled={locked || !x.limit} onClick={() => set(prev)} />
-        <Wa x={620} y={332} r={40} d="tasu" label="上げる" disabled={locked || sum - x.limit + next > free(me)} onClick={() => set(next)} />
-        <Red x={670} y={330} w={174} h={44} onClick={() => go("seri")}>競りへ</Red>
-      </>}
-    </Screen>
+    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={2} onTab={bokuTab(go)} onBack={() => go("top")} left={left} medals={me.medals} narabi
+      why={!x || locked ? "" : !tei ? "銅の蹄鉄が足りません" : !rich ? "手持ちが足りません" : `${x.opinion}`}
+      foot={x && <>
+        <span className="u-age">上限 <button type="button" aria-label="下げる" disabled={locked || !x.limit} onClick={() => set(prev)}>−</button><b className="n">{x.limit ? num(x.limit) : "なし"}</b><button type="button" aria-label="上げる" disabled={locked || !tei || !rich} onClick={() => set(next)}>＋</button></span>
+        <button type="button" className="aka" onClick={() => go("seri")}>競りへ</button></>}>
+      <div className="k-kami">
+        <div className="u-r th" style={G}><span /><span>馬</span><span>父</span><span>母の成績</span><span>馬体</span><span>いる蹄鉄</span><span className="ne">始まり</span><span className="ne">自分の上限</span></div>
+        <div className="k-suberu">
+          {lots.map((l, n) => (
+            <button type="button" key={n} className={`u-r${l === x ? " on" : ""}`} style={G} aria-pressed={l === x} onClick={() => setSel(n)}>
+              <Kao keiro={l.coat} w={28} h={34} /><Chijimu><b>{l.label}</b> <Sei s={l.sex} /></Chijimu><Chijimu><b>{l.sire}</b></Chijimu><span>{l.rec || "－"}</span><b className="n" style={{ fontSize: 19 }}>{l.grade}</b>
+              <IruMark iru={l.iru} ok={tariru(me, l.iru)} /><b className="n ne">{num(l.start)}</b><span className="ne" style={{ fontSize: 14 }}>{l.own ? "出した馬" : l.done ? (l.leader ? `${l.leader}が落札` : "買い手なし") : l.limit ? <b className="n" style={{ fontSize: 19 }}>{num(l.limit)}</b> : "なし"}</span>
+            </button>))}
+          {!seri && <p className="k-none">{closed}。1歳馬が8頭、最高級は6万枚ほどです</p>}
+        </div>
+        {seri && <p className="k-su">値段は血統で決まり、本当の強さは走るまで分かりません。高い馬は、大馬主も競ってきます</p>}
+      </div>
+    </Waku>
   );
 }
 
@@ -76,8 +75,8 @@ export function Seri({ world, left, go }: BP) {
   const now = price || x?.start || 0;
   const mine = !!x && x.leader === me.name;
   const leftRate = Math.max(0, Math.min(1, until === undefined ? 1 - tick / (S.stepSec * 10) : (until - Date.now()) / (S.stepSec * 1000)));
-  const can = (up: number) => !!x && !x.own && !mine && now + up <= free(me);
-  const face = faceOf("栗毛"), bg = useBasho("./gamen/bg_seri.jpg", world, "seri", "栗毛");
+  const can = (up: number) => !!x && !x.own && !mine && now + up <= free(me) && (!!x.limit || (seri?.lots ?? []).reduce((n, l) => n + (l === x || (!l.done && l.limit) ? l.iru?.[1] ?? 0 : 0), 0) <= teiOf(me)[0]!);
+  const face = faceOf(x?.coat ?? "栗毛"), bg = useBasho("./gamen/bg_seri.jpg", world, "seri", x?.coat ?? "栗毛");
   return (
     <Screen bg={bg} title="セリ" sub={x ? `${at + 1}番 / ${seri!.lots.length}頭` : undefined} titleW={236} onBack={() => go("shitami")} medals={me.medals} left={left}>
       {!x && <Ita x={222} y={170} w={400} h={45} className="asub">{seri ? "今年のセリは終わりました" : closed}</Ita>}
@@ -88,7 +87,7 @@ export function Seri({ world, left, go }: BP) {
         </Ita>
         <Ita x={454} y={172} w={346} h={32} className="kline"><b>{me.name}</b><span className="sp f12">{x.own ? "自分の出した馬" : x.limit ? (now >= x.limit && !mine ? "上限に届きました" : `上限 ${num(x.limit)}枚`) : "降りています"}</span></Ita>
         {last && <Ita x={454} y={210} w={346} h={32} line={0} className="kline f12"><span>{at}番　{last.leader ? `${last.leader}が${num(last.price)}枚で落札` : "買い手なし"}</span></Ita>}
-        {S.raise.map((up, k) => <Aka key={up} x={454 + k * 138} y={296} w={128} h={46} go={false} disabled={!can(up)} onClick={() => dispatch({ type: "bid", up })}><Mai n={now + up} /></Aka>)}
+        {x && [x.step, x.step * 2].map((up, k) => <Aka key={up} x={454 + k * 138} y={296} w={128} h={46} go={false} disabled={!can(up)} onClick={() => dispatch({ type: "bid", up })}><Mai n={now + up} /></Aka>)}
         <Sub x={730} y={299} w={70} h={40} disabled={!x.limit} onClick={() => dispatch({ type: "bid", drop: true })}>降りる</Sub>
         <Ita x={454} y={358} w={346} h={12} line={0}><i className="kbar" style={{ width: 342 * leftRate }} /></Ita>
         <Telop name={x.label} right={`${x.sex}　馬体 ${x.grade}`} under={`父 ${x.sire}　母父 ${x.bms || "不明"}`} im={face.im} src={face.src} />

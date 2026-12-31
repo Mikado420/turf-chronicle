@@ -2,12 +2,16 @@
 import { CONFIG } from "../config";
 import { calendarOf } from "./koyomi";
 import type { Horse } from "../core/types";
-import { foalBook, stallions } from "./hanshoku";
+import { danOf, foalBook, stallions } from "./hanshoku";
+import { coatOf as coatName } from "./keiro";
+import { toHorse } from "./data";
+import { shijitsuUma } from "./shijitsu";
+import { iruOf } from "./teitetsu";
 import { goodsOf, recommendTrainers, trainerGood, trainersOf } from "./hito";
-import { lookupOf } from "./kettou";
+import { lookupOf, yomi } from "./kettou";
 import { mitateText } from "./kotoba";
 import { ME } from "./owner";
-import type { World } from "./types";
+import type { Iru, World } from "./types";
 import type { Hito } from "./data";
 import type { HorseView } from "./types";
 import { horseView } from "./view";
@@ -21,16 +25,29 @@ const labelOf = (world: World, h: Horse, sire: string): string => {
 };
 
 /** 売っている馬・待っている馬の1頭。index は買うときの番号 */
-export interface YoungView { index: number; id: string; label: string; sire: string; bms: string; sex: string; age: number; coat: 1 | 2 | 3; coatName: string; price: number; opinion: string }
+export interface YoungView { index: number; id: string; label: string; sire: string; bms: string; sex: string; age: number; coat: 1 | 2 | 3; coatName: string; price: number; opinion: string; name: string; /** 牧場の番号、母の名前と成績、向く馬場、要る蹄鉄 */ ranch?: number; dam?: string; rec?: string; muki?: "芝" | "ダ"; iru?: Iru }
 
 const young = (world: World, h: Horse, sire: string, price: number, opinion: string, index: number, no: number): YoungView => {
   const v = horseView(world, h, true, no);
   return { index, id: h.id, label: labelOf(world, h, sire), sire, bms: nameOfHorse(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined),
-    sex: h.sex === "female" ? "牝" : "牡", age: world.year - h.birthYear, coat: v.coat, coatName: v.coatName, price, opinion };
+    sex: h.sex === "female" ? "牝" : "牡", age: world.year - h.birthYear, coat: v.coat, coatName: v.coatName, price, opinion, name: h.name };
 };
 
 export const offerView = (world: World, no = ME): YoungView[] =>
-  (world.owners[no]?.market ?? []).map((x, i) => young(world, x.horse, x.sire, x.price, x.comment, i, no));
+  (world.owners[no]?.market ?? []).map((x, i) => {
+    const iru = iruOf(x.price), a = x.horse.aptitude;
+    return { ...young(world, x.horse, x.sire, x.price, x.comment, i, no), ranch: x.ranch ?? CONFIG.bokujo.ranch.length - 1, dam: nameOfHorse(world, x.horse.damId), ...(x.rec && { rec: x.rec }), muki: a.dirt > a.turf ? "ダ" as const : "芝" as const, ...(iru && { iru }) };
+  });
+
+/** 買える史実の幼駒。dan=査定の段（0銅 1銀 2金 3虹）、moshi=自分が申し込んでいる */
+export interface ShijitsuView { id: string; name: string; sex: string; age: number; sire: string; dam: string; coatName: string; dan: number; price: number; iru: Iru; moshi: boolean }
+export function shijitsuView(world: World, no = ME): ShijitsuView[] {
+  const S = CONFIG.satei, o = world.owners[no];
+  return shijitsuUma(world).map(({ m, born }) => {
+    const h = toHorse(m), dan = danOf(m.level);
+    return { id: m.id, name: m.name, sex: h.sex === "female" ? "牝" : "牡", age: world.year - born, sire: yomi(nameOfHorse(world, h.sireId)), dam: yomi(nameOfHorse(world, h.damId)), coatName: coatName(h), dan, price: S.price[dan]!, iru: S.iru[dan]!, moshi: o?.moshi?.id === m.id };
+  }).sort((a, b) => b.dan - a.dan || b.age - a.age);
+}
 
 /** 入厩を待つ馬。ready=6月以降で入厩できる */
 export const waitingView = (world: World, no = ME): (YoungView & { name: string; year: number })[] =>
@@ -65,8 +82,6 @@ export function retiredView(world: World, no = ME): RetiredView[] {
       covered: kids.filter(n => n.born === world.year).length, foals: kids.length, stakes: kids.filter(n => n.g > 0).length };
   });
 }
-
-export const RACE_STEPS = CONFIG.bokujo.seri.raise;
 
 /** 写真に使う毛色。競馬界にいない馬は鹿毛にする */
 export const coatOf = (world: World, id: string, no = ME): string => (world.horses[id] ? horseView(world, world.horses[id]!, true, no).coatName : "鹿毛");

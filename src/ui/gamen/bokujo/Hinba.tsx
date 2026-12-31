@@ -1,87 +1,68 @@
 // 繁殖牝馬を増やす：牧場で買う・名牝を借りる（持っている牝馬は Haha.tsx）
 import { useMemo, useState } from "react";
-import { nameOfHorse } from "../../../game/bokujo-gamen";
-import { foalBook, mares as famous, ranchMareView, type Mare } from "../../miru";
-import { lookupOf } from "../../../game/kettou";
+import { CONFIG } from "../../../config";
+import { coatOf, coltView, foalBook, kettoView, mareView, mares as famous, ranchMareView } from "../../miru";
 import { free } from "../../../game/owner";
-import { mareCount } from "../../../game/seisan";
-import type { World } from "../../../game/types";
-import { Gin, Ita, Tile } from "../../bu";
+import { monthAt } from "../../../game/koyomi";
+import { IRO, tariru } from "../../../game/teitetsu";
+import { Chijimu } from "../../Chijimu";
 import { dispatch, useStore } from "../../store";
-import { Red, Row, Sub } from "../aiba-bu";
-import { Mai, num, owner, Screen, type BP } from "./parts";
+import { IruMark, iruText, TeiMoti } from "../../Teitetsu";
+import { BOKU_TABS, bokuTab, Confirm, num, owner, type Ask, type BP } from "./parts";
+import { Kao, Waku } from "./Seisan";
 
-const TABS = [["hinba", "持っている"], ["ranch", "牧場で買う"], ["meihin", "名牝を借りる"]] as const;
-type Tab = (typeof TABS)[number][0];
-
-/** 父と母父の名前 */
-const blood = (world: World, id: string): { sire: string; bms: string } => {
-  const look = lookupOf(world), x = look(id);
-  return { sire: nameOfHorse(world, x?.sireId), bms: nameOfHorse(world, x?.damId ? look(x.damId)?.sireId : undefined) };
-};
+type Tab = "ranch" | "meihin";
+/** 牧場の牝馬の種類：札の言葉と色 */
+const KIND: Record<string, [string, string]> = { 現役: ["現役を引退", "#1d5fa8"], 子: ["お腹に子", "#b23a6c"], 海外: ["海外から", "#6a3a94"], 活躍: ["子が活躍", "#8d6414"], 未出走: ["未出走", "#5b6670"] };
+const KINDS = ["現役", "子", "海外"] as const, MONTH = CONFIG.bokujo.breedMonth;
 
 export function Hinba({ world, left, go, tab }: BP & { tab: Tab }) {
-  const me = owner(world);
+  const me = owner(world), ranch = ranchMareView(world), all = useMemo(() => famous(world, foalBook(world)), [world]);
   useStore();
-  const [sel, setSel] = useState(0);
-  const pick = (v: Tab) => { setSel(0); go(v); };
-  const full = mareCount(me) <= me.mares.length;
+  const [sel, setSel] = useState(""), [kind, setKind] = useState(""), [dan, setDan] = useState(-1), [yasui, setYasui] = useState(false), [ask, setAsk] = useState<Ask | null>(null);
+  const sort = <T,>(a: T[], f: (x: T) => number) => [...a].sort((p, q) => (yasui ? f(p) - f(q) : f(q) - f(p)));
+  const uri = sort(ranch.filter(m => !kind || m.kind === kind), m => m.price), kari = sort(all.filter(m => dan < 0 || m.dan === dan), m => m.dan * 100 + m.g1.length);
+  const x = tab === "ranch" ? uri.find(m => m.id === sel) ?? uri[0] : undefined, y = tab === "meihin" ? kari.find(m => m.id === sel) ?? kari[0] : undefined, blood = y && kettoView(world, y.id);
+  const full = mareView(world).length >= CONFIG.stable.mares, crowded = coltView(world).length + (me.plans?.length ?? 0) >= CONFIG.bokujo.colts;
+  const why = x ? (full ? "繁殖牝馬は6頭までです" : x.ko && crowded ? "これ以上は若駒を待たせられません" : free(me) < x.price ? "メダルが足りません" : !tariru(me, x.iru) ? "銅の蹄鉄が足りません" : "") : "";
+  const pick = (v: Tab | "hinba") => { setSel(""); go(v); };
+  const G = { gridTemplateColumns: "28px 148px 76px 124px 112px 112px minmax(0, 1fr) 56px" }, K = { gridTemplateColumns: "28px 32px 160px 44px 150px 176px minmax(0, 1fr) 62px" };
+  const umare = monthAt(world.week) >= MONTH ? "来年4月" : "今年4月";
   return (
-    <Screen bg="./gamen/bgb_boku.jpg" kurai title="繁殖牝馬" titleW={206} onBack={() => go("top")} medals={me.medals} left={left}>
-      {TABS.map(([v, label], i) => tab === v
-        ? <Gin key={v} x={218 + i * 104} y={17} w={98} h={30} className="asub">{label}</Gin>
-        : <Ita key={v} x={218 + i * 104} y={17} w={98} h={30} line={0.8} className="asub" onClick={() => pick(v)}>{label}</Ita>)}
-      {tab === "ranch" && <Ranch world={world} sel={sel} setSel={setSel} full={full} />}
-      {tab === "meihin" && <Meihin world={world} sel={sel} setSel={setSel} go={go} />}
-    </Screen>
-  );
-}
-
-interface Body { world: World; sel: number; setSel: (n: number) => void }
-
-function Ranch({ world, sel, setSel, full }: Body & { full: boolean }) {
-  const me = owner(world), list = ranchMareView(world), x = list[sel] ?? list[0];
-  const why = !x ? "" : full ? "繁殖厩舎に空きがありません" : free(me) < x.price ? "メダルが足りません" : "";
-  return (
-    <>
-      {list.slice(0, 12).map((m, i) => (
-        <Row key={m.id} on={m.id === x?.id} x={44 + (i % 2) * 382} y={58 + Math.floor(i / 2) * 43} w={374} h={38} className="kline" onClick={() => setSel(i)}>
-          <b style={{ width: 146, fontSize: 14 }}>{m.name}</b><span className="f12" style={{ width: 26 }}>{m.age}歳</span>
-          <span className="f12">父 {m.sire || "不明"}</span><span className="sp"><Mai n={m.price} /></span>
-        </Row>
-      ))}
-      {!x && <Ita x={44} y={58} w={756} h={38} className="asub">今は売っている牝馬がいません</Ita>}
-      {x && <Ita x={44} y={326} w={512} h={44} line={0} className="kblock"><span>{x.name}　{x.age}歳</span>{why && <span className="f12 g">{why}</span>}</Ita>}
-      {x && <Red x={574} y={326} w={270} h={46} disabled={!!why} onClick={() => { dispatch({ type: "buyMare", id: x.id }); setSel(0); }}>{num(x.price)}枚で買う</Red>}
-    </>
-  );
-}
-
-const best = (m: Mare): boolean => m.tag === "名牝";
-
-function Meihin({ world, sel, setSel, go }: Body & { go: BP["go"] }) {
-  const all = useMemo(() => famous(world, foalBook(world)), [world]);
-  const [top, setTop] = useState(0), [order, setOrder] = useState<"price" | "best" | "rest">("price");
-  const list = (order === "price" ? [...all].sort((a, b) => b.rent - a.rent) : all.filter(m => best(m) === (order === "best")));
-  const page = Math.min(top, Math.max(0, Math.ceil(list.length / 5) - 1));
-  const shown = list.slice(page * 5, page * 5 + 5), x = shown.find((_, i) => i === sel) ?? shown[0];
-  const orders = [["price", "値段の高い順"], ["best", "名牝"], ["rest", "名馬の牝馬"]] as const;
-  const detail = (m: Mare) => m.g1.length ? `子のGⅠ馬 ${m.g1.length}頭　${m.g1.slice(0, 2).join("、")}` : "自分の成績で選ばれた牝馬";
-  return (
-    <>
-      {orders.map(([v, label], i) => order === v
-        ? <Gin key={v} x={44 + i * 104} y={60} w={98} h={27} className="asub f12">{label}</Gin>
-        : <Ita key={v} x={44 + i * 104} y={60} w={98} h={27} line={0.8} className="asub f12" onClick={() => { setOrder(v); setTop(0); setSel(0); }}>{label}</Ita>)}
-      <Ita x={430} y={60} w={370} h={27} line={0} className="asub f12">1年に1人だけ借りられる。重なったら抽選</Ita>
-      {shown.map((m, i) => (
-        <Row key={m.id} on={m.id === x?.id} x={44} y={96 + i * 45} w={756} h={39} className="kline" onClick={() => setSel(i)}>
-          <span style={{ width: 62 }} /><b style={{ width: 162 }}>{m.name}</b><span className="f12">{detail(m)}</span><span className="sp"><Mai n={m.rent} s={22} /></span>
-        </Row>
-      ))}
-      {shown.map((m, i) => <Tile key={m.id} x={56} y={105 + i * 45} w={52} h={20} iro={best(m) ? "#7d5312" : "#2f4660"}>{m.tag}</Tile>)}
-      {x && <Ita x={44} y={328} w={412} h={42} line={0} className="kblock"><span className="f12">{x.name}　父 {blood(world, x.id).sire || "不明"}　母父 {blood(world, x.id).bms || "不明"}</span></Ita>}
-      <Sub x={464} y={328} w={66} h={42} disabled={list.length <= 5} onClick={() => { setTop((page + 1) % Math.ceil(list.length / 5)); setSel(0); }}>次へ</Sub>
-      {x && <Red x={540} y={326} w={304} h={46} onClick={() => go("haigo", x.id)}>{num(x.rent)}枚で配合を組む</Red>}
-    </>
+    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={0} onTab={bokuTab(go)} onBack={() => go("top")} left={left} medals={me.medals} narabi
+      why={why || (x ? `母の父 ${x.bms || "不明"}${x.ko ? `　${umare}に、${x.ko}の子が生まれる` : ""}` : y ? `父 ${blood?.s?.name || "不明"}　1年に1人だけ。重なったら抽選` : "")}
+      foot={x ? <button type="button" className="aka" disabled={!!why} onClick={() => setAsk({ text: <><b>{x.name}を{num(x.price)}枚{iruText(x.iru)}で買う</b><span className="f12 g">{x.ko ? `${umare}に、${x.ko}の子も生まれます` : `種付けは${MONTH}月です`}</span></>, ok: "買う", run: () => { dispatch({ type: "buyMare", id: x.id }); setSel(""); } })}>買う　{num(x.price)}枚{iruText(x.iru)}</button>
+        : y && <button type="button" className="aka" onClick={() => go("haigo", y.id)}>配合を組む　{num(y.rent)}枚{iruText(y.iru)}</button>}>
+      <div className="k-migi">
+        <div className="u-chips">
+          <button type="button" onClick={() => pick("hinba")}>持っている</button>
+          <button type="button" className={tab === "ranch" ? "on" : ""} onClick={() => pick("ranch")}>牧場で買う　{ranch.length}頭</button>
+          <button type="button" className={tab === "meihin" ? "on" : ""} onClick={() => pick("meihin")}>名牝を借りる　{all.length}頭</button><i />
+          {tab === "ranch" ? KINDS.map(k => <button type="button" key={k} className={kind === k ? "on" : ""} aria-pressed={kind === k} onClick={() => { setKind(kind === k ? "" : k); setSel(""); }}>{KIND[k]![0]}</button>)
+            : [3, 2, 1, 0].map(d => <button type="button" key={d} className={dan === d ? "on" : ""} aria-pressed={dan === d} onClick={() => { setDan(dan === d ? -1 : d); setSel(""); }}>{IRO[d]}</button>)}
+          <button type="button" className="migi" onClick={() => setYasui(!yasui)}>{yasui ? "安い順" : "高い順"}</button>
+        </div>
+        <div className="k-kami u-kami">
+          {tab === "ranch" ? <>
+            <div className="u-r th" style={G}><span /><span>馬</span><span>種類</span><span>成績</span><span>父</span><span>お腹の子の父</span><span>いる蹄鉄</span><span className="ne">値段</span></div>
+            <div className="k-suberu">{uri.map(m => (
+              <button type="button" key={m.id} className={`u-r${m === x ? " on" : ""}`} style={G} aria-pressed={m === x} onClick={() => setSel(m.id)}>
+                <Kao keiro={m.coat} w={28} h={34} /><Chijimu><b>{m.name}</b> {m.age}歳</Chijimu><span className="u-fu" style={{ background: KIND[m.kind]?.[1] }}>{KIND[m.kind]?.[0]}</span><Chijimu>{m.rec}</Chijimu><Chijimu>{m.sire || "不明"}</Chijimu><Chijimu>{m.ko || "なし"}</Chijimu>
+                <IruMark iru={m.iru} ok={tariru(me, m.iru)} /><b className="n ne">{num(m.price)}</b>
+              </button>))}
+              {!uri.length && <p className="k-none">いまは売っている牝馬がいません</p>}</div>
+          </> : <>
+            <div className="u-r th" style={K}><span /><span>査定</span><span>母</span><span>種類</span><span>史実の子・成績</span><span /><span>いる蹄鉄</span><span className="ne">借り賃</span></div>
+            <div className="k-suberu">{kari.map(m => (
+              <button type="button" key={m.id} className={`u-r${m === y ? " on" : ""}`} style={K} aria-pressed={m === y} onClick={() => setSel(m.id)}>
+                <Kao keiro={coatOf(world, m.id)} w={28} h={34} /><i className={`u-dan d${m.dan}`}>{IRO[m.dan]}</i><Chijimu><b>{m.name}</b></Chijimu><span>{m.tag}</span><span style={{ gridColumn: "span 2" }}><Chijimu>{m.g1.length ? `子のGⅠ馬 ${m.g1.length}頭　${m.g1.slice(0, 2).join("、")}` : m.tag === "繁殖" ? "子は、まだ活躍していません" : "自分の成績で選ばれた牝馬"}</Chijimu></span>
+                <IruMark iru={m.iru} ok={tariru(me, m.iru)} /><b className="n ne">{num(m.rent)}</b>
+              </button>))}
+              {!kari.length && <p className="k-none">{all.length ? "この査定の牝馬はいません" : "読み込んでいます"}</p>}</div>
+          </>}
+        </div>
+      </div>
+      {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
+    </Waku>
   );
 }

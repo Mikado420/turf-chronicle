@@ -46,11 +46,24 @@ export const CONFIG = {
   market: { price: [[500, 65], [1000, 67], [2000, 69.5], [3000, 71.5], [8000, 74]] as [number, number][], sd: 3.5 }, // price=値段と素質の古い物差し、sd=牧場の若い馬の素質のばらつき
   // 牧場（kimari 4・5）。level は素質の平均。2歳は1歳の同じ値段＋young2
   bokujo: {
-    prices: [500, 1000, 3000], level: [57.5, 59.5, 63], young2: -0.7, colts: 12, // colts=入厩を待てる頭数
+    // 値段と素質の平均の物差し（1歳）。牧場もセリも同じ。本当の強さは sd だけ散らばるので、高い馬でも外れ、安い馬から大物も出る
+    curve: [[300, 57], [1000, 59], [3000, 61.3], [8000, 62.8], [15000, 64.5], [30000, 66.2], [60000, 68.5]] as [number, number][], sd: 4,
+    young2: -0.7, toLate: 0.8, colts: 12, // young2=2歳の素質の差、toLate=当歳の値引き（長く待つ分）、colts=入厩を待てる頭数
     breedMonth: 5, birthMonth: 4, // 配合する月、翌年に仔が生まれる月
-    mare: { count: [12, 15, 18], price: [2000, 5000], ages: [4, 8], level: 63, sell: { g1: 3000, graded: 2000, win: 500, none: 100 }, boughtRate: 0.5, oldAge: 10, oldRate: 0.5 },
-    // セリ：7月の2週目。price と level は対、share はその組が出る割合、start は開始価格の割合、cpu は CPU の上限の幅
-    seri: { month: 7, weekNo: 2, lots: 8, price: [3000, 8000, 15000, 30000], level: [62.8, 65.7, 67.4, 68.8], share: [0.4, 0.3, 0.2, 0.1], sd: 1.5, start: 0.6, grade: [64, 66.5], gradeSd: 1.5, step: 500, raise: [500, 1000], stepSec: 4, cpu: [0.7, 1.3], sellRate: 0.6 },
+    // 5つの牧場。n=頭数、price=値段の幅、sd・low=素質の散らばりと平均の差、health=丈夫さの上乗せ
+    ranch: [
+      { name: "白樺ファーム", say: "血統が良い。値段は高め", n: 8, price: [5000, 30000] },
+      { name: "日の出牧場", say: "丈夫で、よく走る馬が多い", n: 6, price: [1500, 9000], health: 8 },
+      { name: "砂丘ステーブル", say: "ダートと短い距離が得意", n: 6, price: [1200, 12000], dirt: true },
+      { name: "北斗インターナショナル", say: "海外の父の子", n: 5, price: [3000, 20000], kaigai: true },
+      { name: "大川さんの牧場", say: "安い。たまに大物が出る", n: 7, price: [300, 1500], sd: 5.5, low: -1 },
+    ] as { name: string; say: string; n: number; price: [number, number]; health?: number; dirt?: true; kaigai?: true; sd?: number; low?: number }[],
+    ages: [2, 1, 2, 1, 0, 1, 2, 0], // 牧場に並ぶ年齢の順。当歳は生まれる月から
+    mare: { count: [30, 35, 40], ages: [4, 8], sell: { g1: 3000, graded: 2000, win: 500, none: 100 }, boughtRate: 0.5, oldAge: 10, oldRate: 0.5,
+      kinds: ["現役", "子", "未出走", "現役", "海外", "子", "現役", "活躍", "未出走", "子"] as const, // 売っている牝馬の種類の並び
+      price: { none: 700, few: 1500, win: 700, many: 4500, more: 800, graded: 10000, graded2: 4000, g1: 26000, kids: 8000 }, abroad: 1.15, aged: 0.06, spread: [0.75, 1.25] }, // 成績から決まる値段、海外の上乗せ、1歳ごとの値引き、ばらつき
+    // セリ：7月の2週目。price と share は対（その組が出る割合）、start は開始価格の割合、cpu は CPU の上限の幅。step=[この値段から, 刻み]、big=大馬主が競る値段
+    seri: { month: 7, weekNo: 2, lots: 8, price: [3000, 8000, 15000, 30000, 60000], share: [0.28, 0.28, 0.22, 0.14, 0.08], jitter: [0.85, 1], start: 0.6, grade: [61.5, 66], gradeSd: 4, step: [[30000, 2000], [10000, 1000], [0, 500]] as [number, number][], stepSec: 4, cpu: [0.75, 1.2], sellRate: 0.6, big: 9000, consign: [64, 0.5, 0.5] },
     // 施設：0・1・2段の効き目。walk=休養の疲れの抜けの倍率、clinic=ケガの休みが短くなる週、pasture=丈夫になる割合の倍率、miss=見立てが外れる割合
     facility: { cost: [10000, 30000], walk: [1, 1.2, 1.4], clinic: [0, 2, 4], pasture: [1, 1.3, 1.6], miss: [0.2, 1 / 7, 0.1] },
   },
@@ -79,11 +92,17 @@ export const CONFIG = {
   // 騎手と調教師（kimari 3）。jockey・trainer=力1点の効き目、good=得意、combo=[乗った回数, 効き目]、usual=すすめのままのコンビの平均、finish=仕上げ1点（GⅠの日）、teach=調教した月に近づく点
   hito: { jockey: 0.2, trainer: 0.13, good: 0.3, combo: [[10, 0.3], [6, 0.2], [3, 0.1]] as [number, number][], usual: 0.18, finish: 0.1, teach: 0.15 },
   // 配合（kimari 4・5）。素質の平均＝父の成績＋父の子出し＋母の基礎＋母の子出し＋母の成績＋配合の点
+  // 蹄鉄（銅・銀・金・虹）。graded・g1=勝つともらえる色、kaeru=1つ上の色1個に要る数、nedan=架空の幼駒に要る銅の数 [この値段から, 個数]、mare=牧場の牝馬
+  tei: { graded: 0, g1: 1, kaeru: [10, 5, 2], nedan: [[45000, 5], [25000, 3], [9000, 1]] as [number, number][], mare: [9000, 2] },
+  // 史実馬の査定。dan=銅・銀・金・虹の境目（能力の平均）、price・iru=幼駒の値段と蹄鉄 [色, 個数]、rent・rentIru=牝馬を1年借りる、ko=その牝馬の子の素質の上乗せ
+  satei: { dan: [74, 76, 78], price: [10000, 20000, 40000, 60000], iru: [[1, 1], [1, 3], [2, 1], [3, 1]] as [number, number][], rent: [7000, 12000, 20000, 30000], rentIru: [[0, 3], [1, 1], [1, 3], [2, 1]] as [number, number][], ko: [0.5, 1, 1.5, 2] },
+  // 調教師の見立てる素質。dan=S〜Eの境目（強くなりきったときの平均）、sd=走った回数ごとの、見立てのずれ
+  soshitsu: { dan: [[78, "S"], [72, "A"], [68, "B"], [64, "C"], [60, "D"], [56, "E"], [-99, "F"]] as [number, string][], sd: [[6, 0], [3, 0.7], [0, 1.5]] as [number, number][] },
   haigo: {
     sd: 4, denseSd: 5.5, // 濃いクロスは当たり外れが大きい
     sire: [[5000, 65], [3000, 64.5], [1500, 64], [500, 63.5], [0, 62.5]] as [number, number][], // 始まりの種付け料がこの枚数以上の父
     kodashi: [0, -1, -0.5, 0, 1, 2], damKodashi: 0.5, kodashiRandom: [0.05, 0.15, 0.6, 0.15, 0.05], kodashiShift: 0.2, // 子出しの段（1低い〜5とても高い）の点、母の効き目、ランダムの割合、名馬を1段ずらす割合
-    famous: 1, dam: { none: -1, few: -0.5, many: 0, graded: 0.7, g1: 1, manyWins: 4 }, // 母の基礎（名馬の牝馬・名牝）と、愛馬の母の成績
+    dam: { none: -1, few: -0.5, many: 0, graded: 0.7, g1: 1, manyWins: 4 }, // 愛馬と、牧場で買った母の成績（名馬の牝馬・名牝は satei.ko）
     point: { nicks: 1, bms: 1, line: 1, thin: 1, miracle: 1.5, dense: 0 }, lineG1: 2, // 札1つの点、牝系の札に要るGⅠ馬の頭数
     blood: { miracle: 18.7, dense: 18.8 }, depth: 5, // 血量%の境目
     lean: { thin: 1.5, miracle: 3, dense: 1, bms: 1.5 }, strong: 2, // 伸びる力の寄り、平均よりこの点だけ高い力を「得意」とする

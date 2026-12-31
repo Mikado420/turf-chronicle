@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
 import { apply } from "../src/game/game";
 import { weekOf } from "../src/game/koyomi";
-import { join, levelOf, refreshMarket } from "../src/game/market";
+import { MEIBA, toHorse } from "../src/game/data";
+import { shijitsuView } from "../src/game/bokujo-gamen";
+import { join, joinReady, levelOf, refreshMarket, release } from "../src/game/market";
+import { newYear } from "../src/game/rivals";
+import { chusen, moshikomu } from "../src/game/shijitsu";
+import { iruOf } from "../src/game/teitetsu";
 import { free } from "../src/game/owner";
 import { stepWorld } from "../src/game/run";
 import { absWeek } from "../src/game/seed";
-import { clinic, mareCount } from "../src/game/seisan";
+import { birth, clinic, mareCount } from "../src/game/seisan";
 import { finishSeri, makeSeri, setLimit } from "../src/game/seri";
 import type { Facility, World } from "../src/game/types";
 import { planWeek } from "../src/game/entries";
@@ -19,18 +24,87 @@ const june = (world: World): World => { const w = structuredClone(world); w.week
 
 describe("牧場の若い馬", () => {
   it("2歳の素質は、同じ値段の1歳より0.7低い", () => {
-    for (const price of B.prices) expect(levelOf(2, price)).toBeCloseTo(levelOf(1, price) - 0.7);
+    for (const price of [500, 1000, 3000, 30000]) expect(levelOf(2, price)).toBeCloseTo(levelOf(1, price) - 0.7);
   });
   it("同じ馬は2回売れない。手持ちは0より下にならない", () => {
     let w = june(two());
-    const sold = w.owners[0]!.market[2]!.horse.id;
-    w = apply(w, { type: "buy", offer: 2, name: "テストウマ" });
+    const o = w.owners[0]!, at = o.market.findIndex(x => w.year - x.horse.birthYear === 2 && x.price <= 3000), sold = o.market[at]!.horse.id;
+    o.medals = o.market[at]!.price;
+    w = apply(w, { type: "buy", offer: at, name: "テストウマ" });
     expect(w.owners[0]!.medals).toBe(0);
-    expect(w.owners[0]!.market[2]!.horse.id).not.toBe(sold);
+    expect(w.owners[0]!.market[at]!.horse.id).not.toBe(sold);
     expect(w.owners[1]!.market.some(x => x.horse.id === sold)).toBe(false);
     expect(w.horses[sold]!.ownerId).toBe(w.owners[0]!.id);
-    expect(() => apply(w, { type: "buy", offer: 0, name: "テストニ" })).toThrow();
+    expect(() => apply(w, { type: "buy", offer: at, name: "テストニ" })).toThrow();
     expect(w.owners[0]!.medals).toBe(0);
+  });
+  it("牧場ごとの値段の幅と得意が決まりどおり。血統があり、9,000枚以上は銅の蹄鉄が要る", () => {
+    const w = june(two()), o = w.owners[0]!;
+    o.medals = 1e6;
+    for (const x of o.market) {
+      const [lo, hi] = B.ranch[x.ranch!]!.price;
+      expect(x.price).toBeGreaterThanOrEqual(lo * 0.95); expect(x.price).toBeLessThanOrEqual(hi * 1.05);
+      expect(x.horse.sireId && x.horse.damId && x.sire && x.rec).toBeTruthy();
+      if (B.ranch[x.ranch!]!.dirt) expect(x.horse.aptitude.dirt).toBeGreaterThanOrEqual(x.horse.aptitude.turf);
+    }
+    const at = o.market.findIndex(x => x.price >= 9000 && w.year - x.horse.birthYear < 2);
+    expect(() => apply(w, { type: "buy", offer: at, name: "" })).toThrow("銅の蹄鉄");
+    o.tei = [5, 0, 0, 0];
+    expect(apply(w, { type: "buy", offer: at, name: "" }).owners[0]!.tei![0]).toBe(5 - iruOf(o.market[at]!.price)![1]);
+  });
+});
+
+describe("蹄鉄", () => {
+  it("下の色を集めて上の色に替える。足りなければ替えられない", () => {
+    const w = two();
+    w.owners[0]!.tei = [10, 4, 2, 0];
+    const a = apply(w, { type: "kaeru", k: 0 }), b = apply(a, { type: "kaeru", k: 1 }), c = apply(b, { type: "kaeru", k: 2 });
+    expect(a.owners[0]!.tei).toEqual([0, 5, 2, 0]); expect(b.owners[0]!.tei).toEqual([0, 0, 3, 0]); expect(c.owners[0]!.tei).toEqual([0, 0, 1, 1]);
+    expect(() => apply(a, { type: "kaeru", k: 0 })).toThrow();
+    expect(() => apply(c, { type: "kaeru", k: 3 })).toThrow();
+  });
+});
+
+describe("史実の幼駒", () => {
+  it("申し込むとお金と蹄鉄を払い、月の終わりに1人だけが手に入れる。外れた人には戻る。ライバルにはもう出てこない", () => {
+    let w = june(two());
+    for (const o of w.owners) { o.medals = 100000; o.tei = [0, 9, 9, 9]; }
+    const x = shijitsuView(w)[0]!;
+    for (const owner of [0, 1]) w = apply(w, { type: "moshi", id: x.id, owner });
+    expect(w.owners.map(o => o.medals)).toEqual([100000 - x.price, 100000 - x.price]);
+    expect(() => apply(w, { type: "moshi", id: shijitsuView(w)[1]!.id })).toThrow();
+    expect(apply(w, { type: "moshi", id: "" }).owners[0]).toMatchObject({ medals: 100000, tei: [0, 9, 9, 9] });
+    chusen(w);
+    const won = w.owners.filter(o => o.colts?.some(c => c.horse.name === x.name)), lost = w.owners.find(o => o !== won[0])!;
+    expect(won).toHaveLength(1);
+    expect(lost).toMatchObject({ medals: 100000, tei: [0, 9, 9, 9] });
+    expect(shijitsuView(w).some(y => y.id === x.id)).toBe(false);
+    expect(() => apply(w, { type: "moshi", id: shijitsuView(w)[0]!.id, owner: w.owners.indexOf(won[0]!) })).toThrow("1年に1頭");
+    const colt = won[0]!.colts!.find(c => c.horse.name === x.name)!, born = colt.horse.birthYear;
+    while (w.year < born + 2) newYear(w);
+    expect(w.horses[x.id]).toBeUndefined();
+    w.week = weekOf(6, 1); joinReady(w, won[0]!);
+    expect(w.horses[colt.horse.id]).toMatchObject({ name: x.name, ownerId: won[0]!.id, kind: "player", peak: toHorse(MEIBA.find(m => m.id === x.id)!).peak });
+  });
+  it("手放すと、ふつうの名馬として出てくる", () => {
+    const w = june(two()), o = w.owners[0]!;
+    o.medals = 100000; o.tei = [0, 9, 9, 9];
+    const x = shijitsuView(w)[0]!;
+    moshikomu(w, o, x.id); chusen(w);
+    release(w, o, o.colts!.find(c => c.horse.name === x.name)!.horse.id);
+    expect(shijitsuView(w).some(y => y.id === x.id)).toBe(true);
+  });
+});
+
+describe("牧場の牝馬", () => {
+  it("お腹に子のいる牝馬を買うと、4月に子が生まれる", () => {
+    const w = two(), o = w.owners[0]!;
+    o.medals = 1e6; o.tei = [9, 0, 0, 0];
+    const m = o.ranchMares!.find(h => h.ichi!.ko)!;
+    const a = apply(w, { type: "buyMare", id: m.id }), me = a.owners[0]!;
+    expect(me.plans).toHaveLength(1);
+    a.week = weekOf(4, 1); birth(a, me);
+    expect(me.colts!.find(c => c.horse.damId === m.id)?.horse.sireId).toBe(m.ichi!.ko);
   });
 });
 
@@ -43,10 +117,11 @@ describe("セリ", () => {
     expect(w.seri!.at).toBe(w.seri!.lots.length);
     expect(w.seri!.lots.every(l => l.sold !== undefined)).toBe(true);
     expect(w.owners.map(o => o.medals)).toEqual([3000, 3000]);
+    expect(Math.max(...w.seri!.lots.map(l => l.price))).toBeLessThanOrEqual(76000);
   });
   it("同じ馬は1人にしか売れない。上限の合計は手持ちを超えず、手持ちは0より下にならない", () => {
     const w = open(), [a, b] = [w.owners[0]!, w.owners[1]!];
-    for (const lot of w.seri!.lots) lot.cpu = 0;
+    for (const lot of w.seri!.lots) { lot.cpu = 0; lot.start = 500; }
     w.seri!.lots[0]!.start = w.seri!.lots[1]!.start = 500;
     for (const o of [a, b]) { setLimit(w, o, 0, 2000); setLimit(w, o, 1, 1000); expect(() => setLimit(w, o, 2, 500)).toThrow(); }
     finishSeri(w);

@@ -62,6 +62,8 @@ const make: { [K in Move]: (a: Raw) => Extract<Action, { type: K }> } = {
   sellMare: a => ({ type: "sellMare", id: str(a.id) }),
   build: a => ({ type: "build", facility: one(a.facility, FACILITIES) }),
   breed: a => ({ type: "breed", sire: str(a.sire), dam: str(a.dam) }),
+  moshi: a => ({ type: "moshi", id: str(a.id) }),
+  kaeru: a => ({ type: "kaeru", k: int(a.k, 0, 2) }),
   limit: a => ({ type: "limit", lot: int(a.lot, 0, 999), max: int(a.max, 0, 1e8) }),
   consign: a => ({ type: "consign", id: str(a.id) }),
   bid: a => ({ type: "bid", ...(a.up !== undefined && { up: int(a.up, 1, 1e6) }), ...(a.drop !== undefined && { drop: flag(a.drop) }) }),
