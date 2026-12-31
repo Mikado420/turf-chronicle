@@ -66,7 +66,7 @@ describe("種付け料と借り賃", () => {
   it("キャットクイルは、子が重賞を勝つまで札「繁殖」、査定は銅", () => {
     const h = HINBA.find(x => x.name === "キャットクイル")!, id = damId(h), foal = MEIBA.filter(m => m.name in h.foals).sort((a, b) => a.born - b.born)[0]!;
     const year = Math.max(h.from!, foal.born + 2), at = (records: RunRecord[]) => mares(world(year, [{ ...toHorse(foal), records }])).find(m => m.id === id)!;
-    expect(at([])).toMatchObject({ tag: "繁殖", dan: 0, rent: CONFIG.satei.rent[0], iru: [0, 3], g1: [] });
+    expect(at([])).toMatchObject({ tag: "繁殖", dan: 0, rent: CONFIG.satei.rent[0], iru: [0, 1], g1: [] });
     expect(at([win("G1")])).toMatchObject({ tag: h.meihin ? "名牝" : "繁殖", dan: danOf(foal.level), rent: CONFIG.satei.rent[danOf(foal.level)], g1: [foal.name] });
     const later = world(year); // 引退して外れても、勝った記録は残る
     keepNote(later, { ...toHorse(foal), records: [win("G1")] });

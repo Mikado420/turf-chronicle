@@ -24,10 +24,12 @@ const cpuMax = (world: World, id: string, value: number): number => round(value 
 /** 下見の8頭をそろえる */
 export function makeSeri(world: World): Seri {
   const used = usedNames(world), book = foalBook(world), studs = stallions(world, book);
+  const medama = Math.floor(seeded(world.seed, "seriMedama", world.year)() * S.lots); // 最高級の馬が、毎年かならず出る
   const lots: Lot[] = Array.from({ length: S.lots }, (_, i) => {
     const id = `s${world.year}-${i}`, r = seeded(world.seed, "seri", id);
     let u = r(), tier = 0;
     while (tier < S.share.length - 1 && u >= S.share[tier]!) u -= S.share[tier++]!;
+    if ((i - medama + S.lots) % S.lots < S.medama) tier = S.price.length - 1;
     const price = round(S.price[tier]! * (S.jitter[0]! + r() * (S.jitter[1]! - S.jitter[0]!)));
     const x = urimono(world, { id, age: 1, price, used }, book, studs, r);
     return { horse: x.horse, sire: x.sire, bms: x.bms, rec: x.rec, ko: x.ko, start: round(price * S.start), cpu: cpuMax(world, id, price), price: 0, limits: {} };
@@ -60,7 +62,7 @@ export function consign(world: World, o: Owner, id: string): void {
   const colt = (o.colts ?? []).find(c => c.horse.id === id && c.horse.birthYear === world.year - 1);
   need(colt, "出せるのは1歳馬だけです");
   // 本当の強さは出さない。見た目（ずれのある評価）から、控えめに値を付ける
-  const h = colt!.horse, [mid, keep, rate] = S.consign as [number, number, number], value = round(worth(mid + keep * (mitame(world, h) - mid)) * rate);
+  const h = colt!.horse, [mid, keep, rate] = S.consign as [number, number, number], value = round(worth(mid + keep * (mitame(world, h, S.gradeSd) - mid)) * rate);
   seri!.lots.push({ horse: h, sire: colt!.sire, bms: "", start: round(value * S.start), cpu: cpuMax(world, `${id}-${world.year}`, value), price: 0, consignor: o.id, limits: {} });
 }
 

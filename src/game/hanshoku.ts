@@ -9,7 +9,9 @@ import { calendarOf } from "./koyomi";
 import { pickIndex, seeded } from "./seed";
 import type { FoalNote, Iru, World } from "./types";
 
-/** 査定の段。0銅 1銀 2金 3虹 */
+/** 史実の幼駒の段（0〜6）。値段と蹄鉄が決まる */
+export const komaDan = (level: number): number => CONFIG.satei.koma.filter(x => level >= x).length;
+/** 牝馬の査定の段。0銅 1銀 2金 3虹 */
 export const danOf = (level: number): number => CONFIG.satei.dan.filter(x => level >= x).length;
 
 const H = CONFIG.haigo, B = H.breed, LAP = CONFIG.koyomi.lap;

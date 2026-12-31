@@ -1,10 +1,17 @@
 // 記録の画面：表彰と予想の成績
 import { useState } from "react";
+import { CONFIG } from "../../config";
 import { yosoSeiseki } from "../miru";
 import { ownerAt } from "../../game/owner";
-import type { World } from "../../game/types";
-import { Ita, Kin, Wa } from "../bu";
+import type { Award, World } from "../../game/types";
+import { Ita } from "../bu";
 import { BET_LABEL } from "../bets";
+import { Chijimu, mijika } from "../Chijimu";
+import { motoOf } from "../kage";
+import { Medal } from "../Mon";
+import { IruMark } from "../Teitetsu";
+
+const SEXJ = { male: "牡", female: "牝", gelding: "セ" } as const;
 
 /** 右上の年の切り替え */
 function Nen({ years, year, onPick }: { years: number[]; year: number; onPick: (y: number) => void }) {
@@ -18,23 +25,33 @@ export function Hyosho({ world }: { world: World }) {
   const awards = world.awards ?? [], [pick, setYear] = useState<number>();
   const a = awards.find(x => x.year === pick) ?? awards[awards.length - 1];
   if (!a) return <Ita x={220} y={170} w={404} h={60} style={{ justifyContent: "center" }}>表彰は、1年の終わりに決まります</Ita>;
-  const h = a.horse;
-  const rows = [["最優秀馬主", a.owner?.name, "賞金", a.owner?.medals.toLocaleString(), "枚"], ["最優秀予想家", a.tipster?.name, "回収率", a.tipster?.rate, "%"]] as const;
+  const h = a.horse, me = motoOf(world)?.no ?? 0, S = CONFIG.tei.sho;
+  const mark = (n: Award["nushi"]) => n && <Medal me={n.no === me} no={n.no} name={n.name} s={20} />;
+  const seirei = (sex: keyof typeof SEXJ, age?: number) => `${SEXJ[sex]}${age ?? ""}`;
   return <>
     <Nen years={awards.map(x => x.year)} year={a.year} onPick={setYear} />
-    <Kin x={44} y={66} w={372} h={154} style={{ display: "block" }}>
-      <img className="a" src="./gamen/nendo.png" alt="年度代表馬" style={{ left: 18, top: 8, height: 58, filter: "brightness(1.3)" }} />
-      <i className="a" style={{ left: 16, right: 16, top: 68, height: 1, background: "linear-gradient(90deg,transparent,rgba(255,226,150,.8),transparent)" }} />
-      <div className="a t" style={{ left: 24, top: 76, fontSize: 27 }}>{h ? h.name : "該当する馬はいません"}</div>
-      {h && <div className="a" style={{ left: 24, top: 114, right: 16, fontSize: 12, lineHeight: 1.5, color: "#f0dfb4" }}>GⅠ <b className="n kin" style={{ fontSize: 20 }}>{h.g1.length}</b> 勝　{h.g1.join("　")}</div>}
-    </Kin>
-    {rows.map(([t, name, c, v, unit], i) => <div key={t}>
-      <Ita x={60} y={238 + i * 52} w={356} h={42} m="kin" style={{ padding: "0 16px 0 36px" }}>
-        <span className="f12" style={{ color: "#f3d27c", width: 86 }}>{t}</span><b className="f16 t">{name ?? "なし"}</b>
-        {name && <><span className="f12 g sp">{c}</span><b className="n" style={{ fontSize: 22, marginLeft: 8 }}>{v}</b><span className="f12" style={{ marginLeft: 3 }}>{unit}</span></>}
-      </Ita>
-      <Wa x={44} y={238 + i * 52} r={42} m="kin" d="hai" />
-    </div>)}
+    <div className="hy" style={a.bumon ? undefined : { gridTemplateColumns: "400px" }}>
+      <div className="hy-l">
+        <div className="hy-n">
+          <img src="./gamen/nendo.png" alt="年度代表馬" />
+          <div className="na">{mark(a.nushi)}<Chijimu>{h ? h.name : "該当なし"}</Chijimu></div>
+          {h && <p>{seirei(h.sex, a.age)}　GⅠ {h.g1.length}勝<br />{h.g1.join("、")}</p>}
+          {a.nushi && <div className="mo">{a.nushi.name}{a.seisan && "の生産馬"}<IruMark iru={[S.nendo[0], S.nendo[1] + (a.seisan ? S.nendoS[1] : 0)]} /></div>}
+        </div>
+        <div className="hy-m"><span>賞金1位</span><Chijimu>{a.owner?.name ?? "なし"}</Chijimu>{a.owner && <em className="n">{a.owner.medals.toLocaleString()}枚</em>}</div>
+        <div className="hy-m"><span>回収率1位</span><Chijimu>{a.tipster?.name ?? "なし"}</Chijimu>{a.tipster && <em className="n">{a.tipster.rate.toLocaleString()}%</em>}</div>
+      </div>
+      {a.bumon && <div className="u-hyo">
+        <div className="u-r th"><span>最優秀</span><span>馬</span><span>おもな勝ち</span><span style={{ textAlign: "right" }}>蹄鉄</span></div>
+        {a.bumon.map(b => <div key={b.sho} className={`u-r${"id" in b && b.nushi?.no === me ? " on" : ""}`}>
+          <b>{b.sho}</b>
+          {"id" in b ? <><span style={{ display: "flex", alignItems: "center", gap: 5 }}>{mark(b.nushi)}<Chijimu style={{ flex: "0 1 auto", minWidth: 0, fontWeight: 700 }}>{b.name}</Chijimu><small style={{ flex: "none", color: "#46515c" }}>{seirei(b.sex, b.age)}</small></span>
+            <Chijimu>{b.wins.slice(0, 3).map(mijika).join("、")}{b.wins.length > 3 ? ` ほか${b.wins.length - 3}勝` : ""}</Chijimu>
+            <span style={{ display: "flex", justifyContent: "flex-end" }}>{b.nushi && <IruMark iru={[S.bumon[0], S.bumon[1] + (b.seisan ? S.bumonS[1] : 0)]} />}</span></>
+            : <><span style={{ color: "#6c7883" }}>該当なし</span><span /><span /></>}
+        </div>)}
+      </div>}
+    </div>
   </>;
 }
 

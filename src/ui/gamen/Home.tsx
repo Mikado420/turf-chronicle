@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { ownerAt, slotsOf } from "../../game/owner";
 import { marketWeeks } from "../../game/stable";
+import { TeiSho } from "../Teitetsu";
 import type { HorseView, Notice, World } from "../../game/types";
 import { canClose, coltView, hitRate, needsAnswer, planned, stableView, waiting, weekView, type RaceView } from "../miru";
 import { Aka, Gamen, Ita, Kin, Wa, kakuText, ookii } from "../bu";
@@ -60,6 +61,7 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
 
   return (
     <Gamen bg={big.bg} kiri={big.kiri} medals={me.medals} left={left}>
+      <TeiSho world={world} />
       <Ita x={0} y={14} w={218} h={38} cut={16} style={{ paddingLeft: lap ? 14 : 44 }}>
         {lap && <span className="f12 g" style={{ marginRight: 5 }}>{lap}</span>}
         <b className="n g" style={{ fontSize: 19, marginRight: 16 }}>{year}</b>

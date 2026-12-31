@@ -11,6 +11,7 @@ import { iruText, TeiMoti } from "../../Teitetsu";
 import { Nazuke } from "../Nazuke";
 import { BOKU_TABS, bokuTab, Confirm, num, owner, type Ask, type BP } from "./parts";
 import { Waku } from "./Seisan";
+import { Kuwashiku, miruRows, zanText } from "./Kuwashiku";
 import { Batai, Dan2, Muki, MUKI_TH, Ne, Satei, Uma2 } from "./Uri";
 
 const RANCH = CONFIG.bokujo.ranch, SHI = -1;
@@ -22,7 +23,7 @@ export function Kau({ world, left, go }: BP) {
   useStore();
   // はじめは、いま買える馬のいる牧場を開く
   const [at, setAt] = useState(() => { const x = offers.find(o => o.price <= free(me) && tariru(me, o.iru)); return x?.ranch ?? RANCH.length - 1; });
-  const [sel, setSel] = useState(""), [naming, setNaming] = useState(false), [ask, setAsk] = useState<Ask | null>(null);
+  const [sel, setSel] = useState(""), [ku, setKu] = useState(false), [naming, setNaming] = useState(false), [ask, setAsk] = useState<Ask | null>(null);
   const full = stableView(world).length + colts.filter(c => c.name && c.year <= world.year).length >= slotsOf(me), crowded = colts.length + (me.plans?.length ?? 0) >= CONFIG.bokujo.colts;
   const list = offers.filter(o => o.ranch === at), x = at === SHI ? undefined : list.find(o => o.id === sel) ?? list[0], y = at === SHI ? shi.find(o => o.id === sel) ?? shi.find(o => o.moshi) ?? shi[0] : undefined;
   const pay = (price: number, iru?: Iru): string => (free(me) < price ? "メダルが足りません" : !tariru(me, iru) ? `${IRO[iru![0]]}の蹄鉄が足りません` : "");
@@ -35,12 +36,14 @@ export function Kau({ world, left, go }: BP) {
   };
   if (naming && x) return <Nazuke horse={`${x.label}　${x.sex}`} medals={me.medals} price={x.price} used={n => Object.values(world.horses).some(h => h.name === n) || colts.some(c => c.name === n)}
     onBack={() => setNaming(false)} onDone={name => { setNaming(false); dispatch({ type: "buy", offer: x.index, name }); if (ready) go("nyukyu"); }} />;
-  const pick = (n: number) => { setAt(n); setSel(""); };
-  const G = { gridTemplateColumns: "38px 172px 130px 32px 140px 50px 46px 46px minmax(0, 1fr)" };
+  const pick = (n: number) => { setAt(n); setSel(""); setKu(false); };
+  /** 選んでいる馬をもう一度押すと、くわしい板 */
+  const osu = (id: string, on: boolean) => { setSel(id); setKu(on); };
+  const G = { gridTemplateColumns: "38px 180px 138px 32px 144px 50px minmax(0, 1fr)" };
   const th = (shi: boolean) => <div className="u-r th" style={G}><span /><span>馬・父</span><span>{shi ? "母・母の父" : "母の成績"}</span><span>{shi ? "査定" : "馬体"}</span>{MUKI_TH}<span className="ne">値段</span></div>;
   return (
-    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={1} onTab={bokuTab(go)} onBack={() => go("top")} left={left} medals={me.medals} narabi
-      why={why || (x ? <><span>牧場長　{x.opinion}</span><span>{x.age === 2 ? (ready ? "すぐ入厩できる" : "今年の6月に入厩") : nyukyu(world.year, x.age)}</span></> : y ? (me.moshi ? `${me.moshi.name}に申し込んでいます。月の終わりに決まります` : <><span>重なったら、月の終わりに抽選</span><span>{nyukyu(world.year, y.age)}</span></>) : "")}
+    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={1} onTab={bokuTab(go)} onBack={() => (ku ? setKu(false) : go("top"))} left={left} medals={me.medals} narabi
+      why={why || (x ? <><span>{ku ? "牧場の馬は、月の始めに入れ替わる" : `牧場長　${x.opinion}`}</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></> : y ? (me.moshi ? `${me.moshi.name}に申し込んでいます。月の終わりに決まります` : <><span>重なったら、月の終わりに抽選</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></>) : "")}
       foot={x ? <button type="button" className="aka" disabled={!!why} onClick={buy}>買う　{num(x.price)}枚{iruText(x.iru)}</button>
         : me.moshi ? <button type="button" onClick={() => dispatch({ type: "moshi", id: "" })}>申し込みをやめる</button>
           : y && <button type="button" className="aka" disabled={!!why} onClick={buy}>申し込む　{num(y.price)}枚{iruText(y.iru)}</button>}>
@@ -53,16 +56,22 @@ export function Kau({ world, left, go }: BP) {
           {th(at === SHI)}
           <div className="k-suberu" key={at}>
             {at === SHI ? shi.map(o => (
-              <button type="button" key={o.id} className={`u-r${o === y ? " on" : ""}`} style={G} aria-pressed={o === y} onClick={() => setSel(o.id)}>
-                <Uma2 coat={o.coatName} name={o.name} after={` ${toshi(o.age)}`} sei={o.sex} sub={`父 ${o.sire || "不明"}`} /><Dan2 a={o.dam || "不明"} b={`母の父 ${o.bms || "不明"}`} /><Satei dan={o.dan} /><Muki m={o.miru} />
+              <button type="button" key={o.id} className={`u-r${o === y ? " on" : ""}`} style={G} aria-pressed={o === y} onClick={() => osu(o.id, o === y)}>
+                <Uma2 coat={o.coatName} name={o.name} after={` ${toshi(o.age)}`} sei={o.sex} sub={`父 ${o.sire || "不明"}`} /><Dan2 a={o.dam || "不明"} b={`母の父 ${o.bms || "不明"}`} /><Satei dan={o.iru[0]} /><Muki m={o.miru} />
                 {o.moshi ? <span className="u-fu" style={{ background: "#c8262e", justifySelf: "end" }}>申込み中</span> : <Ne n={o.price} iru={o.iru} ok={tariru(me, o.iru)} />}
               </button>))
               : list.map(o => (
-                <button type="button" key={o.id} className={`u-r${o === x ? " on" : ""}`} style={G} aria-pressed={o === x} onClick={() => setSel(o.id)}>
+                <button type="button" key={o.id} className={`u-r${o === x ? " on" : ""}`} style={G} aria-pressed={o === x} onClick={() => osu(o.id, o === x)}>
                   <Uma2 coat={o.coatName} name={`${o.dam || o.sire}の${toshi(o.age)}`} sei={o.sex} sub={`父 ${o.sire}`} /><Dan2 a={o.rec || "不明"} b={`母の父 ${o.bms || "不明"}`} /><Batai g={o.miru!.grade} /><Muki m={o.miru!} /><Ne n={o.price} iru={o.iru} ok={tariru(me, o.iru)} />
                 </button>))}
             {at === SHI && !shi.length && <p className="k-none">いまは、買える史実馬がいません</p>}
           </div>
+          {ku && x && <Kuwashiku world={world} name={x.label} sei={x.sex} sub={`${RANCH[at]?.name}　${x.coatName}`} coat={x.coatName} say={x.opinion} onClose={() => setKu(false)} price={x.price} iru={x.iru} ok={tariru(me, x.iru)} zan={zanText(free(me), x.price)}
+            itsu={x.age === 2 ? (ready ? "すぐ入厩できる" : "今年の6月に入厩") : nyukyu(world.year, x.age)} rows={[["母の成績", <b>{x.rec || "不明"}</b>], ...miruRows(x.miru!, { tashika: false })]}
+            chi={[["父", x.sire, { id: x.oya?.[0] }], ["母", x.dam || "", x.rec || "記録なし"], ["母の父", x.bms, { id: x.oya?.[1] }]]} />}
+          {ku && y && <Kuwashiku world={world} name={y.name} sei={y.sex} sub={`${toshi(y.age)}　${y.coatName}`} coat={y.coatName} say="史実の馬。強さは決まっていて、素質のぶれは無い" onClose={() => setKu(false)} price={y.price} iru={y.iru} ok={y.moshi || tariru(me, y.iru)} zan={y.moshi ? "申し込んでいます" : zanText(free(me), y.price).replace("買うと", "申し込むと")}
+            itsu={nyukyu(world.year, y.age)} rows={[["査定", <><Satei dan={y.iru[0]} /><small>能力で決まる（{y.dan + 1}段目／{CONFIG.satei.price.length}段）</small></>], ...miruRows(y.miru)]}
+            chi={[["父", y.sire, { id: y.oya[0] }], ["母", y.dam, ""], ["母の父", y.bms, { id: y.oya[1] }]]} />}
         </div>
       </div>
       {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}

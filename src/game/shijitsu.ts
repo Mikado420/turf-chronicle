@@ -2,7 +2,7 @@
 import { CONFIG } from "../config";
 import { MEIBA, toHorse, type Meiba } from "./data";
 import { calendarOf, monthAt } from "./koyomi";
-import { danOf } from "./hanshoku";
+import { komaDan } from "./hanshoku";
 import { lookupOf, MEIBA_BY_ID, yomi } from "./kettou";
 import { free, waiting } from "./owner";
 import { seeded } from "./seed";
@@ -36,7 +36,7 @@ export function moshikomu(world: World, o: Owner, id: string): void {
   need(!o.moshi, "申し込めるのは1頭です");
   need(o.kaiYear !== world.year, "史実馬を買えるのは1年に1頭です");
   need(waiting(o) < B.colts, "これ以上は待たせられません");
-  const dan = danOf(x!.m.level), price = S.price[dan]!, iru: Iru = [...S.iru[dan]!];
+  const dan = komaDan(x!.m.level), price = S.price[dan]!, iru: Iru = [...S.iru[dan]!];
   need(free(o) >= price, "メダルが足りません");
   harau(o, iru);
   o.medals -= price;

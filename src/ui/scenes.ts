@@ -218,6 +218,6 @@ function afterClose(name: string, world: World): Scene {
   w = apply(w, { type: "shown" });
   if (name === "ニュース") return { screen: "game", world: apply(w, { type: "next" }), start: { left: 130, news: true } };
   if (name === "結果-愛馬") sampleTitle(w);
-  if (new URLSearchParams(location.search).has("tei")) { const me = ownerAt(w); me.tei = [4, 2, 0, 0]; me.ledger!.tei = [{ race: "桜花賞", g1: true }]; } // 蹄鉄をもらった知らせの確認用
+  if (new URLSearchParams(location.search).has("tei")) { const me = ownerAt(w); me.tei = [4, 2, 0, 0]; me.ledger!.tei = [{ race: "桜花賞", g1: true }, ...(new URLSearchParams(location.search).get("tei") === "waza" ? [{ race: "秋華賞", g1: true }, { race: "エンドレスガーデンが牝馬三冠を達成", g1: true, iru: [2, 5] as [number, number] }, { race: "エンドレスガーデンが1年でGⅠを3勝", g1: true, iru: [1, 5] as [number, number] }] : [])]; } // 蹄鉄をもらった知らせの確認用
   return { screen: "game", world: w, result: name === "結果-レース" ? { race: w.races.length - 1 } : name === "結果" ? { page: "week" } : {} };
 }

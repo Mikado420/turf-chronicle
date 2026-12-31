@@ -2,7 +2,7 @@
 import { CONFIG } from "../config";
 import { calendarOf } from "./koyomi";
 import type { Horse } from "../core/types";
-import { danOf, foalBook, stallions, tsutawaru } from "./hanshoku";
+import { komaDan, foalBook, stallions, tsutawaru } from "./hanshoku";
 import { miruOf } from "./mitate";
 import { coatOf as coatName } from "./keiro";
 import { toHorse } from "./data";
@@ -26,7 +26,7 @@ const labelOf = (world: World, h: Horse, sire: string): string => {
 };
 
 /** 売っている馬・待っている馬の1頭。index は買うときの番号 */
-export interface YoungView { index: number; id: string; label: string; sire: string; bms: string; sex: string; age: number; coat: 1 | 2 | 3; coatName: string; price: number; opinion: string; name: string; /** 牧場の番号、母の名前と成績、向く馬場、要る蹄鉄 */ ranch?: number; dam?: string; rec?: string; miru?: Miru; iru?: Iru }
+export interface YoungView { index: number; id: string; label: string; sire: string; bms: string; sex: string; age: number; coat: 1 | 2 | 3; coatName: string; price: number; opinion: string; name: string; /** 牧場の番号、母の名前と成績、向く馬場、要る蹄鉄 */ ranch?: number; dam?: string; rec?: string; miru?: Miru; iru?: Iru; /** 父と母の父の番号（子の活躍を調べる） */ oya?: (string | undefined)[] }
 
 const young = (world: World, h: Horse, sire: string, price: number, opinion: string, index: number, no: number): YoungView => {
   const v = horseView(world, h, true, no);
@@ -34,20 +34,21 @@ const young = (world: World, h: Horse, sire: string, price: number, opinion: str
     sex: h.sex === "female" ? "牝" : "牡", age: world.year - h.birthYear, coat: v.coat, coatName: v.coatName, price, opinion, name: h.name };
 };
 
+const oyaOf = (world: World, h: Horse): (string | undefined)[] => [h.sireId, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined];
 const missOf = (world: World, no: number): number => CONFIG.bokujo.facility.miss[world.owners[no]?.facilities.育成厩舎 ?? 0]!;
 export const offerView = (world: World, no = ME): YoungView[] =>
   (world.owners[no]?.market ?? []).map((x, i) => {
     const iru = iruOf(x.price);
-    return { ...young(world, x.horse, x.sire, x.price, x.comment, i, no), ranch: x.ranch ?? CONFIG.bokujo.ranch.length - 1, dam: nameOfHorse(world, x.horse.damId), ...(x.rec && { rec: x.rec }), miru: miruOf(world, x.horse, x.ko, missOf(world, no)), ...(iru && { iru }) };
+    return { ...young(world, x.horse, x.sire, x.price, x.comment, i, no), ranch: x.ranch ?? CONFIG.bokujo.ranch.length - 1, dam: nameOfHorse(world, x.horse.damId), ...(x.rec && { rec: x.rec }), miru: miruOf(world, x.horse, x.ko, missOf(world, no)), oya: oyaOf(world, x.horse), ...(iru && { iru }) };
   });
 
-/** 買える史実の幼駒。dan=査定の段（0銅 1銀 2金 3虹）、moshi=自分が申し込んでいる */
-export interface ShijitsuView { id: string; name: string; sex: string; age: number; sire: string; dam: string; coatName: string; dan: number; price: number; iru: Iru; moshi: boolean; miru: Miru; /** 母の父 */ bms: string }
+/** 買える史実の幼駒。dan=査定の段（0〜6。色は iru[0]）、moshi=自分が申し込んでいる */
+export interface ShijitsuView { id: string; name: string; sex: string; age: number; sire: string; dam: string; coatName: string; dan: number; price: number; iru: Iru; moshi: boolean; miru: Miru; /** 母の父 */ bms: string; oya: (string | undefined)[] }
 export function shijitsuView(world: World, no = ME): ShijitsuView[] {
   const S = CONFIG.satei, o = world.owners[no];
   return shijitsuUma(world).map(({ m, born }) => {
-    const h = toHorse(m), dan = danOf(m.level);
-    return { id: m.id, name: m.name, sex: h.sex === "female" ? "牝" : "牡", age: world.year - born, sire: yomi(nameOfHorse(world, h.sireId)), dam: yomi(nameOfHorse(world, h.damId)), coatName: coatName(h), dan, price: S.price[dan]!, iru: S.iru[dan]!, moshi: o?.moshi?.id === m.id, bms: yomi(nameOfHorse(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined)),
+    const h = toHorse(m), dan = komaDan(m.level);
+    return { id: m.id, name: m.name, sex: h.sex === "female" ? "牝" : "牡", age: world.year - born, sire: yomi(nameOfHorse(world, h.sireId)), dam: yomi(nameOfHorse(world, h.damId)), coatName: coatName(h), dan, price: S.price[dan]!, iru: S.iru[dan]!, moshi: o?.moshi?.id === m.id, oya: oyaOf(world, h), bms: yomi(nameOfHorse(world, h.damId ? lookupOf(world)(h.damId)?.sireId : undefined)),
       miru: miruOf(world, { ...h, id: `${KAI}${born}-${m.id}` }, { min: m.min, max: m.max, up: h.sireId ? tsutawaru(world, h.sireId) : [] }, missOf(world, no)) };
   }).sort((a, b) => b.dan - a.dan || b.age - a.age);
 }

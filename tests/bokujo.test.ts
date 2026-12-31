@@ -1,6 +1,7 @@
 import { total } from "../src/core/horse";
 import { ranchMareView } from "../src/game/bokujo-view";
-import { miruOf } from "../src/game/mitate";
+import { miruOf, mitame } from "../src/game/mitate";
+import { komaDan } from "../src/game/hanshoku";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../src/config";
 import { apply } from "../src/game/game";
@@ -134,6 +135,27 @@ describe("セリ", () => {
     }
     expect(w.seri!.lots[0]!.sold).toBeTruthy();
     for (const o of w.owners) expect(free(o)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("セリと牧場の役割", () => {
+  it("牧場は15,000枚まで。セリには45,000枚以上の馬が毎年1頭は出る", () => {
+    const w = two();
+    expect(Math.max(...B.ranch.map(r => r.price[1]))).toBe(15000);
+    for (let i = 0; i < 40; i++) { w.year = 1980 + i; const s = makeSeri(w); expect(s.lots).toHaveLength(8); expect(Math.max(...s.lots.map(l => l.start / B.seri.start))).toBeGreaterThanOrEqual(45000); }
+  });
+  it("馬体の見立ては、セリのほうが当たりやすい", () => {
+    const w = june(two()), list = Array.from({ length: 12 }, () => { refreshMarket(w, w.owners[0]!); return w.owners[0]!.market.map(x => x.horse); }).flat();
+    const off = (sd?: number) => list.reduce((a, h) => a + Math.abs(mitame(w, h, sd) - total(h.peak)), 0) / list.length;
+    expect(off(B.seri.gradeSd)).toBeLessThan(off() / 2);
+  });
+  it("史実の幼駒は7段。銀1から虹1まで。名牝は銅1から銀1まで", () => {
+    const w = june(two()), S = CONFIG.satei;
+    expect(S.iru).toEqual([[1, 1], [1, 3], [1, 5], [2, 1], [2, 3], [2, 5], [3, 1]]);
+    expect([S.price.length, S.koma.length + 1]).toEqual([7, 7]);
+    expect([66, 72.4, 72.5, 74, 75, 76, 77, 78, 81].map(komaDan)).toEqual([0, 0, 1, 2, 3, 4, 5, 6, 6]);
+    for (const x of shijitsuView(w)) { const m = MEIBA.find(a => a.id === x.id)!; expect([x.price, x.iru]).toEqual([S.price[komaDan(m.level)], S.iru[komaDan(m.level)]]); }
+    expect(S.rentIru).toEqual([[0, 1], [0, 3], [0, 5], [1, 1]]);
   });
 });
 

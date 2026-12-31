@@ -22,6 +22,7 @@ async function three(world: World): Promise<{ heya: Heya; tels: Tel[] }> {
 test("3人でセリをして、1頭が1人だけに売れる", async () => {
   let world = start(5);
   while (!world.seri) world = playWeek(world, "何もしない");
+  world.seri.lots[0]!.cpu = 0; // 友達どうしの競りを見る。コンピューターは降りている
   const { heya, tels } = await three(world);
   expect(tels.map(t => t.no)).toEqual([0, 1, 2]);
   const lot = () => heya.world.seri!.lots[0]!;

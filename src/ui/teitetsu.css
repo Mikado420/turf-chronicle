@@ -31,6 +31,30 @@
   .morau em { margin-bottom: 11px; color: #ffe08a; }
   .morau > span > b { display: block; margin: 4px 0 8px; font-size: 23px; white-space: nowrap; }
   .morau .tei-moti { margin: 0; }
+  .mo-r { display: block; }
+  .mo-r > span { height: 27px; display: flex; align-items: center; justify-content: space-between; gap: 22px; font-size: 14.5px; white-space: nowrap; border-top: 1px solid #ffffff2b; }
+  .tei-tab { display: flex; gap: 6px; }
+  .tei-tab button { position: relative; height: 32px; padding: 0 16px; font-size: 15px; font-weight: 700; color: #c8d1d9; background: #0b0f13; box-shadow: inset 0 0 0 1px #59636f; }
+  .tei-tab button::after { content: ""; position: absolute; inset: -6px 0; }
+  .tei-tab button.on { color: #241a04; background: linear-gradient(#ffe9a8, #d8a63a); box-shadow: none; }
+  .tei-kata { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .tei-kata h4 { margin: 0 0 3px; font-size: 13.5px; color: #ffe08a; }
+  .tei-kata > div > div { height: 33px; display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; white-space: nowrap; border-top: 1px solid #ffffff2b; }
+
+  /* 年の終わりの表彰（KirokuHyo.tsx） */
+  .hy { position: absolute; left: 44px; right: 24px; top: 62px; bottom: 12px; display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 12px; }
+  .hy .u-hyo > .u-r { flex: 1 1 0; height: auto; min-height: 0; grid-template-columns: 90px 166px minmax(0, 1fr) 46px; }
+  .hy .u-hyo > .u-r.th { flex: none; height: 26px; }
+  .hy .u-r b, .hy .u-r .chijimu { font-size: 15px; }
+  .hy-l { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .hy-n { flex: 1; min-height: 0; position: relative; padding: 10px 14px; display: flex; flex-direction: column; background: linear-gradient(150deg, #4a3608, #1d1503 55%, #3a2a06); box-shadow: inset 0 0 0 1.5px #d8a63a, 0 3px 12px #000a; }
+  .hy-n > img { width: 170px; height: auto; align-self: center; filter: brightness(1.3); }
+  .hy-n > .na { margin-top: 6px; display: flex; align-items: center; gap: 7px; font-size: 23px; }
+  .hy-n > p { margin: 5px 0 0; font-size: 13px; line-height: 1.55; color: #f0dfb4; }
+  .hy-n > .mo { margin-top: auto; padding-top: 7px; display: flex; align-items: center; gap: 7px; font-size: 13.5px; border-top: 1px solid #d8a63a88; }
+  .hy-n .mo .tei-iru { margin-left: auto; }
+  .hy-m { flex: none; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; background: #0b0f13e0; box-shadow: inset 0 0 0 1px #59636f; }
+  .hy-m span { font-size: 12.5px; color: #f3d27c; } .hy-m em { margin-left: auto; font-style: normal; font-size: 17px; }
 
   /* 売り物の表（Kau・Hinba・Seri）。白地に2行、1行おきに薄い色 */
   .u-hyo { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; color: #14181d; background: #fff; box-shadow: 0 2px 8px #0009; }
@@ -45,10 +69,13 @@
   .u-r div > .chijimu, .u-r div > b { display: block; line-height: 21px; }
   .u-r .ne { text-align: right; }
   .u-r .ne > b { font-size: 22px; line-height: 24px; }
-  .u-r .ne .tei-iru, .u-r .ne .tei-nashi { display: flex; justify-content: flex-end; font-size: 12.5px; line-height: 17px; color: #46515c; }
-  .u-r .ne .tei-iru b { font-size: 16px; line-height: 17px; color: #14181d; }
+  /* 値段：1行に、蹄鉄と大きい数字 */
+  .u-r .ne.ichi { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .u-r .ne.ichi > b { font-size: 25px; line-height: 30px; }
+  .u-r .ne .tei { width: 24px; height: 23px; vertical-align: 0; }
+  .u-r .ne .tei-iru { gap: 1px; }
+  .u-r .ne .tei-iru b { font-size: 18px; }
   .u-r .ne .tei-iru.ng b { color: #c01820; }
-  .u-r .ne .tei { width: 18px; height: 17px; }
   .u-r .k-ba { height: 22px; padding: 0 6px; margin-right: 6px; line-height: 22px; }
   .u-r .u-ky { display: flex; align-items: center; }
   .u-r .u-ky b { font-size: 17px; }
@@ -63,6 +90,53 @@
   .u-dan.d1 { background: linear-gradient(#a9b6c1, #5f6d79); }
   .u-dan.d2 { background: linear-gradient(#f3cd58, #a8700a); }
   .u-dan.d3 { background: linear-gradient(90deg, #e0463c, #e89a1c 28%, #3fa34d 52%, #2b7fd0 76%, #7a4bb8); }
+  /* もう一度押したときの、くわしい板（Kuwashiku.tsx）。表の上にかぶせる */
+  .u-hyo { position: relative; }
+  .u-ku { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; color: #14181d; background: #fff; }
+  .ku-ue { flex: none; height: 48px; padding: 0 12px 0 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; white-space: nowrap; }
+  .ku-ue > b:first-child { flex: 0 1 auto; min-width: 0; font-size: 21px; }
+  .ku-ue > span:not(.u-fu) { font-size: 13px; color: #46515c; }
+  .ku-ue button { position: relative; flex: none; height: 34px; margin-left: auto; padding: 0 14px; font-size: 14px; color: #fff; background: #1b222a; }
+  .ku-ue button::after { content: ""; position: absolute; inset: -6px -8px; }
+  .ku-naka { flex: 1; min-height: 0; padding: 0 14px 6px; display: grid; grid-template-columns: 196px minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; overflow: hidden auto; scrollbar-width: none; }
+  .ku-e i { display: block; height: 146px; background-size: cover; background-position: 62% 50%; box-shadow: inset 0 0 0 1px #0003; }
+  .ku-e p { margin: 7px 0 0; padding: 6px 9px; font-size: 13px; line-height: 18px; background: #f3ead2; }
+  .u-ku dl { margin: 0; }
+  .u-ku dl > div { min-height: 32px; display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; border-top: 1px solid #d3d9df; }
+  .u-ku dt { font-size: 12.5px; color: #46515c; }
+  .u-ku dd { min-width: 0; margin: 0; display: flex; align-items: center; gap: 7px; font-size: 14px; white-space: nowrap; }
+  .u-ku dd b { min-width: 0; font-size: 15px; }
+  .u-ku dd small { font-size: 12.5px; color: #46515c; }
+  .u-ku .k-ba { margin: 0; }
+  .ku-tk { display: inline-flex; align-items: center; gap: 4px; }
+  .u-ku .u-ho b { font-size: 15px; color: #e09a00; }
+  .u-ku h5 { margin: 0 0 3px; font-size: 12.5px; color: #46515c; }
+  .ku-chi { border: 1px solid #c4ccd3; border-bottom: 0; }
+  .ku-chi > div { min-height: 38px; display: grid; grid-template-columns: 56px minmax(0, 1fr); border-bottom: 1px solid #c4ccd3; }
+  .ku-chi em { padding: 0 8px; display: flex; align-items: center; font-size: 13px; font-style: normal; background: #e9eef3; }
+  .ku-chi div > span { min-width: 0; padding: 3px 9px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; line-height: 17px; }
+  .ku-chi small { font-size: 12px; line-height: 15px; color: #46515c; }
+  .ku-ai { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .ku-ai + h5, .ku-chi + h5 { margin-top: 6px; }
+  .ku-ai span { padding: 3px 8px; font-size: 13px; line-height: 18px; white-space: nowrap; background: #e9eef3; }
+  .ku-ai b { margin-right: 4px; color: #a8700a; }
+  .ku-ne { flex: none; height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #fff; background: #1b222a; }
+  .ku-ne > b { font-size: 29px; color: #ffe08a; }
+  .ku-ne > b small { margin-left: 2px; font-size: 16px; }
+  .ku-ne .tei { width: 27px; height: 26px; }
+  .ku-ne .tei-iru b { font-size: 21px; }
+  .ku-ne .tei-iru.ng b { color: #ff9a8c; }
+  .ku-ne > span:last-child { margin-left: auto; font-size: 13px; line-height: 18px; text-align: right; color: #d3d9df; }
+  .ku-ne i { display: block; font-style: normal; }
+  /* 低い画面では、上の札にもかぶせて広く使う */
+  .hikui .u-hyo:has(.u-ku) { overflow: visible; }
+  .hikui .k-migi .u-ku { top: -40px; }
+  .hikui .ku-ue { height: 42px; }
+  .hikui .ku-e i { height: 108px; }
+  .hikui .u-ku dl > div { min-height: 30px; }
+  .hikui .ku-ne { height: 40px; }
+  .hikui .ku-chi > div { min-height: 33px; }
+
   .k-migi > .u-chips { flex: none; }
   .u-chips { height: 40px; display: flex; gap: 5px; }
   .hikui .u-chips { height: 34px; }

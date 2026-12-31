@@ -25,7 +25,7 @@
   .k-migi { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
   .k-migi > * { flex: 1 1 0; min-height: 0; }
   .k-kami { background: var(--y-kami); box-shadow: 0 2px 8px #0009; white-space: nowrap; overflow: hidden; display: flex; flex-direction: column; }
-  .k-suberu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;  scrollbar-width: none; }
+  .k-suberu { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain;  scrollbar-width: none; }
   .k-none { padding: 22px 12px; text-align: center; color: #3c4652; }
   .th { background: var(--y-kuro); color: #fff; font-size: 12.5px; text-shadow: 0 1px 2px #000; }
 

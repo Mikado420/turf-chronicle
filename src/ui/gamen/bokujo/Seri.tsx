@@ -14,6 +14,7 @@ import { stepOf } from "../../../game/seri";
 import { tariru, teiOf } from "../../../game/teitetsu";
 import { BOKU_TABS, bokuTab, Mai, num, owner, Screen, Telop, useBasho, type BP } from "./parts";
 import { Waku } from "./Seisan";
+import { Kuwashiku, miruRows, zanText } from "./Kuwashiku";
 import { Batai, Dan2, Muki, MUKI_TH, Ne, Uma2 } from "./Uri";
 
 const S = CONFIG.bokujo.seri;
@@ -22,15 +23,15 @@ const closed = `セリは${S.month}月${S.weekNo}週に開かれます`;
 export function Shitami({ world, left, go }: BP) {
   const me = owner(world), seri = seriView(world), lots = seri?.lots ?? [];
   useStore();
-  const [sel, setSel] = useState(() => seri?.at ?? 0), x = lots[sel] ?? lots[0], i = x ? lots.indexOf(x) : 0;
+  const [sel, setSel] = useState(() => seri?.at ?? 0), [ku, setKu] = useState(false), x = lots[sel] ?? lots[0], i = x ? lots.indexOf(x) : 0;
   const locked = !x || x.own || x.done, sum = lots.reduce((n, l) => n + (l.done ? 0 : l.limit), 0), dou = lots.reduce((n, l) => n + (!l.done && l.limit && l !== x ? l.iru?.[1] ?? 0 : 0), x?.iru?.[1] ?? 0);
   const set = (max: number) => dispatch({ type: "limit", lot: i, max }), step = x ? stepOf(x.limit || x.start) * 2 : 0;
   const next = x ? (x.limit ? x.limit + step : x.start) : 0, prev = x ? (x.limit - step < x.start ? 0 : x.limit - step) : 0;
   const tei = dou <= teiOf(me)[0]!, rich = sum - (x?.limit ?? 0) + next <= free(me);
-  const G = { columnGap: 8, gridTemplateColumns: "38px 156px 112px 28px 128px 46px 44px 44px 62px minmax(0, 1fr)" };
+  const G = { columnGap: 8, gridTemplateColumns: "38px 166px 118px 30px 132px 46px 118px minmax(0, 1fr)" };
   return (
-    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={2} onTab={bokuTab(go)} onBack={() => go("top")} left={left} medals={me.medals} narabi
-      why={!x || locked ? "" : !tei ? "銅の蹄鉄が足りません" : !rich ? "手持ちが足りません" : `${x.opinion}`}
+    <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={2} onTab={bokuTab(go)} onBack={() => (ku ? setKu(false) : go("top"))} left={left} medals={me.medals} narabi
+      why={!x || locked ? "" : !tei ? "銅の蹄鉄が足りません" : !rich ? "手持ちが足りません" : <><span>{ku ? "落とすと、いまの値段と蹄鉄を払う" : x.opinion}</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></>}
       foot={x && <>
         <span className="u-age">上限 <button type="button" aria-label="下げる" disabled={locked || !x.limit} onClick={() => set(prev)}>−</button><b className="n">{x.limit ? num(x.limit) : "なし"}</b><button type="button" aria-label="上げる" disabled={locked || !tei || !rich} onClick={() => set(next)}>＋</button></span>
         <button type="button" className="aka" onClick={() => go("seri")}>競りへ</button></>}>
@@ -38,12 +39,14 @@ export function Shitami({ world, left, go }: BP) {
         <div className="u-r th" style={G}><span /><span>馬・父</span><span>母の成績</span><span>馬体</span>{MUKI_TH}<span className="ne">始まり</span><span className="ne">自分の上限</span></div>
         <div className="k-suberu">
           {lots.map((l, n) => (
-            <button type="button" key={n} className={`u-r${l === x ? " on" : ""}`} style={G} aria-pressed={l === x} onClick={() => setSel(n)}>
+            <button type="button" key={n} className={`u-r${l === x ? " on" : ""}`} style={G} aria-pressed={l === x} onClick={() => { setSel(n); setKu(l === x); }}>
               <Uma2 coat={l.coat} name={l.label} sei={l.sex} sub={`父 ${l.sire}`} /><Dan2 a={l.rec || "－"} b={`母の父 ${l.bms || "不明"}`} /><Batai g={l.miru.grade} /><Muki m={l.miru} /><Ne n={l.start} iru={l.iru} ok={tariru(me, l.iru)} />
               <div className="ne">{l.own ? "出した馬" : l.done ? <Chijimu>{l.leader ? `${l.leader}` : "買い手なし"}</Chijimu> : l.limit ? <b className="n">{num(l.limit)}</b> : "なし"}</div>
             </button>))}
           {!seri && <p className="k-none">{closed}。1歳馬が8頭、最高級は6万枚ほどです</p>}
         </div>
+        {ku && x && <Kuwashiku world={world} name={x.label} sei={x.sex} sub={x.coat} coat={x.coat} say={x.opinion} onClose={() => setKu(false)} price={x.start} tani="枚から" iru={x.iru} ok={tariru(me, x.iru)} zan={x.limit ? `自分の上限 ${num(x.limit)}枚` : zanText(free(me), x.start).replace("買うと", "始まりの値段なら")}
+          itsu="来年の6月に入厩" rows={[["母の成績", <b>{x.rec || "－"}</b>], ...miruRows(x.miru, { tashika: true })]} chi={[["父", x.sire, { id: x.oya?.[0] }], ["母", x.haha, x.rec], ["母の父", x.bms, { id: x.oya?.[1] }]]} />}
       </div>
     </Waku>
   );

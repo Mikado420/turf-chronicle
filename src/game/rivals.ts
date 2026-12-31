@@ -12,6 +12,7 @@ import { endBreeding, keepNote } from "./hanshoku";
 import { arrivals } from "./koyomi";
 import { award } from "./kiroku";
 import { forget } from "./saigen";
+import { shoTei } from "./teitetsu";
 import { absWeek, pickIndex, seeded } from "./seed";
 
 const C = CONFIG.rivals;
@@ -55,7 +56,8 @@ export function makeWorld(seed: number, year: number = CONFIG.koyomi.first): Wor
 
 /** 年を1つ進めて1週に戻し、引退した名馬と9歳になる架空馬を外して、2歳馬を足す */
 export function newYear(world: World): void {
-  (world.awards ??= []).push(award(world)); // 消す馬が出る前に決める
+  const sho = award(world); (world.awards ??= []).push(sho); // 消す馬が出る前に決める
+  shoTei(world, sho);
   oboeru(world);
   world.year++; world.week = 1;
   forget(world);
