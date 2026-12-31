@@ -13,6 +13,7 @@ import { stageHorse, tv } from "./stage3d";
 import { haba } from "./takasa";
 import { iti, keika, michi, saisho, susumu } from "./douki";
 import { Atama, InFuda, jirushiOf, ukaberu } from "./Shirushi";
+import { InaMie, inaAt, kachiOf } from "./Ina";
 import { online, useStore } from "./store";
 import { yominaosu } from "./update";
 
@@ -24,7 +25,7 @@ const NO = "第11競走"; // 重賞の番号。掲示板（chukei.js）と同じ
 interface TvProps { world: World; view: View; r: Replay; parts: [number, number][]; long: boolean; at?: At; notice: (t: number, over: boolean) => string[]; jimaku: (t: number) => string | undefined /* 実況の字幕 */; hear: (t: number) => void /* 実況の声 */; next: () => void; skip: () => void }
 
 export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next, skip }: TvProps) {
-  const ue = useRef<HTMLDivElement>(null), jirushi = useMemo(() => jirushiOf(view, r), [r]);
+  const ue = useRef<HTMLDivElement>(null), jirushi = useMemo(() => jirushiOf(view, r), [r]), kachi = useMemo(() => kachiOf(world, view), [r]);
   const film = useRef<HTMLDivElement>(null), show = useRef<Show | null>(null), air = useRef<ReturnType<typeof tvSound> | null>(null);
   const [t, setT] = useState<number | null>(null), [going, setGoing] = useState(false), [dark, setDark] = useState(false), [dame, setDame] = useState(false), { mute } = useSound();
   const mae = useStore().net?.mae?.[view.race.id], [mine, setMine] = useState(false), shown = t !== null;
@@ -79,10 +80,11 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
   const osita = () => { if (!minna) return void osu(); setMine(!mine); shirushi(!mine); };
   useEffect(() => { if (mine && (!minna || minna.on >= minna.n)) { setMine(false); void osu(); } }, [mine, minna?.on, minna?.n]);
   if (dame) return <Tomatta course={view.race.course} skip={skip} />;
-  const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over), sub = t === null ? undefined : jimaku(t);
+  const s = show.current, over = !!s && t !== null && t > r.end, news = t === null ? [] : notice(t, over), sub = t === null ? undefined : jimaku(t), ina = !s || t === null || going ? null : inaAt(s, view, r, kachi, t);
   return (
     <div className="live">
       <div ref={film} />
+      {ina && <InaMie key={ina.key} x={ina} />}
       <div className={dark ? "ma on" : "ma"} />
       {t === null && <div className="wait">{view.race.course}競馬場を準備しています</div>}
       <div className="ue" ref={ue}><Atama list={jirushi} /></div>
@@ -91,7 +93,7 @@ export function Tv({ world, view, r, parts, long, at, notice, jimaku, hear, next
         {news.length > 0 && <div className="news">{news.slice(0, 4).map(x => <div key={x}>{x}</div>)}</div>}
       </div>
       {s && t !== null && (going || t < s.near - 2) && <button className="osu" data-s={going ? "go" : ""} aria-label={going ? "発走へ進みます" : "発走へ進む"} aria-pressed={mine} onClick={osita}>{going ? "発走へ進みます" : <>発走へ<b>▶▶</b>{minna && `　${minna.on}/${minna.n}人`}</>}</button>}
-      {sub && <div className="sub" style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
+      {sub && <div className={ina?.kachi ? "sub yoke" : "sub"} style={{ bottom: s?.band ? 390 - s.band + 4 : 14 }}><span>{sub}</span></div>}
       <div className="tools">
         <button aria-pressed={!mute} onClick={() => setSound({ mute: !mute })}>{mute ? "音を出す" : "音を消す"}</button>
         <button onClick={skip}>結果へ</button>

@@ -56,6 +56,19 @@ function raceWeek(at?: number): { world: World; own: number } {
 
 const SILK = { pattern: 2, base: 3, accent: 4 };
 
+/** ?shirushi=1：友達の馬・名馬・史実馬・異名が混ざった状態（しるしの見え方の確認用） */
+function shirushi(world: World) {
+  const me = ownerAt(world); ["sakachan", "米津検死", "レジあいす"].forEach((name, k) => world.owners.push({ ...structuredClone(me), id: `o-t${k}`, name, silk: { pattern: k, base: k + 1, accent: 4 } }));
+  const kachi = (h: World["horses"][string], race: string) => { h.records = [...h.records, { ...h.records.at(-1)!, year: world.year - 1, week: 40, name: race, grade: "G1", place: 1, margin: 0 }]; };
+  world.races.forEach((w, r) => {
+    const put = (i: number, f: (h: World["horses"][string]) => void) => { const h = world.horses[w.entries[i]?.horseId ?? ""]; if (h && h.kind !== "player") f(h); };
+    const last = r === world.races.length - 1;
+    [1, 3, 11].forEach((i, k) => { if (last || k === r % 3 || (r === 1 && k)) put(i, h => { h.kind = "player"; h.ownerId = `o-t${k}`; h.title = ["春秋のグランプリ王", "重賞三連勝の主役", "春の電撃王"][k]!; }); });
+    put(2, h => { h.kind = "legend"; h.name = "トウショウボーイ"; kachi(h, "有馬記念"); h.title = "一年を支配した王"; }); put(4, h => { h.kind = "legend"; h.name = "グリーングラス"; delete h.title; });
+    put(7, h => { h.title = "千八の仕事人"; });
+  });
+}
+
 /** 6月の最初の週に、何度か走った愛馬がいる状態 */
 function stableWeek(): { world: World; horseId: string } {
   const world = firstWeek();
@@ -155,6 +168,7 @@ export function openScene(name: string): Scene | null {
     : name === "観戦の選択-7レース" ? RACES.reduce((a, b) => (count(b.week) > count(a.week) ? b : a)).week : undefined;
   const only = new URLSearchParams(location.search).get("race"), wk = only ? RACES.find(r => r.id === only)?.week ?? 0 : Number(new URLSearchParams(location.search).get("week")), { world, own } = raceWeek(wk || picked);
   if (only) world.races = world.races.filter(w => w.race.id === only); // ?race=番号 で、見たいレースだけにする
+  if (new URLSearchParams(location.search).get("shirushi")) shirushi(world);
   const main = world.races[world.races.length - 1]!, id = main.race.id;
   main.scratched = []; main.excluded = [];
   if (name === "CM") { // ?at=秒 で止める。?light=1 は絵と字だけの版

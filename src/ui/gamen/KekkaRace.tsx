@@ -7,6 +7,8 @@ import { oddsNow, weekView } from "../miru";
 import { Fuda, Gamen, Ita, Kami, Tile, Waku } from "../bu";
 import { BET_LABEL } from "../bets";
 import { GOING, frame, surfaceLabel, weekLabel } from "../format";
+import { Chijimu } from "../Chijimu";
+import { Mon } from "../Mon";
 import "./kekka.css";
 
 const time = (sec: number) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, "0")}`;
@@ -55,7 +57,7 @@ export function KekkaRace({ world, index, onBack }: { world: World; index: numbe
                   {place ? <b className={`kk-place n p${place < 4 ? place : 0}`}>{place}</b> : <span className="f12">{week.scratched.includes(i) ? "取消" : week.excluded.includes(i) ? "除外" : "中止"}</span>}
                   <span style={{ display: "flex", justifyContent: "center" }}>{chip(i, 25)}</span>
                   <span style={{ fontSize: e.mark === "○" ? 13.5 : 16, color: "#b8161e" }}>{e.mark}</span>
-                  <span style={{ textAlign: "left", fontSize: 13.5, fontWeight: e.horse.mine ? 700 : 500, overflow: "hidden" }}>{e.horse.name}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5, paddingRight: 2, textAlign: "left", fontSize: 13.5, fontWeight: e.horse.mine ? 700 : 500 }}><Chijimu>{e.horse.name}</Chijimu><Mon h={e.horse} s={20} /></span>
                   <span className="f12" style={{ overflow: "hidden" }}>{e.jockey ?? "－"}</span>
                   <b className="n" style={{ fontSize: 17 }}>{ok ? time(res.time[i]!) : ""}</b>
                   <span className="f12">{ok ? res.margin[i] : ""}</span>

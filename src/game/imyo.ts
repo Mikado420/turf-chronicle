@@ -15,6 +15,9 @@ const futatsuna = new Set(MEIBA.filter(m => m.futatsuna).map(m => m.id));
 let byName: Map<string, Imyo> | undefined;
 const find = (name: string) => (byName ??= new Map(IMYO.flatMap(x => [[x.name, x], ...(x.female.length > 1 ? [[x.female, x]] : [])] as [string, Imyo][]))).get(name);
 
+/** めずらしさ 0〜3 */
+export const rareOf = (name: string): number => find(name)?.rare ?? 0;
+
 /** その馬が呼ばれる形。牝馬に付かない異名は undefined */
 export function nameFor(x: Imyo, sex: Horse["sex"]): string | undefined {
   if (sex !== "female") return x.name;
@@ -36,8 +39,7 @@ export function award(world: World | undefined, h: Horse): void {
   if (!got.length) return;
   h.titles = [...h.titles, ...got];
   if (h.kind === "player") return;
-  const rare = (n: string) => find(n)?.rare ?? 0;
-  h.title = h.titles.reduce((a, b) => (rare(b) > rare(a) ? b : a));
+  h.title = h.titles.reduce((a, b) => (rareOf(b) > rareOf(a) ? b : a));
 }
 
 /** 引退したあとの5個。血統表、種牡馬、繁殖の画面だけで使う */

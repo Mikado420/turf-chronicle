@@ -5,12 +5,13 @@ import { styleOf } from "../core/horse";
 import type { Horse } from "../core/types";
 import { hasYear, planOf } from "./koyomi";
 import { ageNow } from "./sewa";
+import { giOf, type Gi } from "./mon";
 import { absWeek } from "./seed";
 import type { World } from "./types";
 import { isCondition, yoteiKun } from "./yotei";
 
 /** kind=名馬・馬主の馬・自分の馬・ほかの馬（今週だけ）、no=馬主の番号、recent=近3走の着順（null は中止など）、ato=このあとのレース */
-export interface ShutsubaUma { id: string; name: string; kind: "meiba" | "hito" | "jibun" | "hoka"; no?: number; owner?: string; sex: string; age: number; starts: number; wins: number; style: string; recent: (number | null)[]; ato?: string }
+export interface ShutsubaUma { id: string; name: string; kind: "meiba" | "hito" | "jibun" | "hoka"; no?: number; owner?: string; sex: string; age: number; starts: number; wins: number; style: string; recent: (number | null)[]; ato?: string; gi?: Gi }
 /** kimari=今週の出走馬（もう決まっている）、tooi=名馬の予定がまだ出ない先のレース */
 export interface Shutsuba { rows: ShutsubaUma[]; kimari: boolean; tooi: boolean }
 
@@ -28,8 +29,8 @@ export function shutsuba(world: World, raceId: string, ahead: number, no: number
   const sakiMeiba = new Map<string, string>(); // 名馬の、このレースのあとの予定
   for (let w = at + 1; w <= far; w++) for (const x of meiba(w)) for (const id of x.ids) if (!sakiMeiba.has(id)) sakiMeiba.set(id, x.race);
   const row = (h: Horse, kind: ShutsubaUma["kind"], ato?: string, owner?: number): ShutsubaUma => {
-    const ran = h.records.filter(r => r.status !== "scratch" && r.status !== "exclude"), next = ato && raceById(ato)?.name;
-    return { id: h.id, name: h.name, kind, ...(owner !== undefined && { no: owner, owner: world.owners[owner]!.name }), sex: SEX[h.sex], age: ageNow(world, h), starts: ran.length, wins: ran.filter(r => r.place === 1).length, style: styleOf(h), recent: ran.slice(-3).map(r => r.place ?? null), ...(next && { ato: next }) };
+    const gi = giOf(h), ran = h.records.filter(r => r.status !== "scratch" && r.status !== "exclude"), next = ato && raceById(ato)?.name;
+    return { id: h.id, name: h.name, kind, ...(owner !== undefined && { no: owner, owner: world.owners[owner]!.name }), sex: SEX[h.sex], age: ageNow(world, h), starts: ran.length, wins: ran.filter(r => r.place === 1).length, style: styleOf(h), recent: ran.slice(-3).map(r => r.place ?? null), ...(next && { ato: next }), ...(gi && { gi }) };
   };
   const nushi = (h: Horse): number => world.owners.findIndex(o => o.id === h.ownerId);
   const aiba = (h: Horse, i: number): ShutsubaUma => row(h, i === no ? "jibun" : "hito", yoteiKun(world, h).find(y => y.ahead > ahead)?.id, i);

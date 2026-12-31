@@ -115,7 +115,9 @@ export function finishRace(w: WeekRace, world: World, result: RaceResult): void 
       if (race.trial && place <= race.trial.top && !h.rights.includes(race.trial.race)) h.rights.push(race.trial.race);
     }
   });
-  for (const e of w.entries) award(world, world.horses[e.horseId]!); // 異名は、賞金とケガまで入れてから
+  w.entries.forEach((e, i) => { // 異名は、賞金とケガまで入れてから。このレースで変わった馬は、走る前の異名を残す（本馬場入場で先に見せない）
+    const h = world.horses[e.horseId]!, mae = h.title; award(world, h); if (h.title !== mae) (w.maeIna ??= {})[i] = mae ?? "";
+  });
 }
 /** 降着になった馬＝不利を与えた側 */
 const demotedHorse = (x: RaceResult) => x.inquiry!.by;

@@ -1,4 +1,5 @@
 // 右の表：選んだ馬の成績表、買い目、取消の知らせ
+import { Mon } from "../Mon";
 import { useState } from "react";
 import { CONFIG } from "../../config";
 import type { Bet, Note, RunRecord } from "../../core/types";
@@ -23,11 +24,12 @@ export function Seiseki({ entry: e, size, full, wide, onFull, near, onRun }: Sei
   const h = e.horse, face = faceOf(h.coatName), runs = runsOf(h).slice().reverse();
   return (
     <div className={`y-seiseki${full ? " full" : wide ? "" : " semai"}`}>
-      <div className="y-who" style={{ backgroundImage: `linear-gradient(90deg, #0000 66px, #12161bd8 104px, #1b222a), url(${face.im})`, backgroundPosition: `0 0, -318px ${-Math.round(face.src[1] * 0.355) + 6}px` }}>
+      <div className={`y-who${h.ina ? " ina" : ""}`} style={{ backgroundImage: `linear-gradient(90deg, #0000 66px, #12161bd8 104px, #1b222a), url(${face.im})`, backgroundPosition: `0 0, -318px ${-Math.round(face.src[1] * 0.355) + 6}px` }}>
         <Ban n={e.n} size={size} />
         <div>
-          <p><em>{h.name}</em>{h.sex}{h.age}　{full && `${h.style}　`}<span>{e.jockey ?? "－"}</span></p>
-          <p>{runs.length}戦{runs.filter(r => r.place === 1).length}勝　{h.body}kg({h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff})　<i>{e.hint?.text ? `パドック：${e.hint.text}` : ""}</i>{full && e.rider && <span>　騎手の腕前{e.rider.arm}・{e.rider.item}{e.rider.rank}</span>}{full && h.title && <span>　{h.title}</span>}{full && e.sub && <span>　{e.sub}</span>}</p>
+          {h.ina && <p className="y-ina">{h.ina[0]}</p>}
+          <p className="y-na"><em>{h.name}</em><Mon h={h} s={20} o />{h.sex}{h.age}　{full && `${h.style}　`}<span>{e.jockey ?? "－"}</span>{h.nushi && !h.mine && <span className="y-nu cut">{h.nushi.name}</span>}</p>
+          <p>{runs.length}戦{runs.filter(r => r.place === 1).length}勝　{h.body}kg({h.bodyDiff > 0 ? "+" : ""}{h.bodyDiff})　<i>{e.hint?.text ? `パドック：${e.hint.text}` : ""}</i>{full && e.rider && <span>　騎手の腕前{e.rider.arm}・{e.rider.item}{e.rider.rank}</span>}{full && e.sub && <span>　{e.sub}</span>}</p>
         </div>
         <button type="button" className={full ? "" : "hiro"} aria-label={full ? "戻す" : "広げる"} onClick={onFull}>{full ? "戻す" : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6" /></svg>}</button>
       </div>

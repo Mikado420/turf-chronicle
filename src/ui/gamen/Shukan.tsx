@@ -8,6 +8,7 @@ import { Aka, Fuda, Gamen, Gin, Ita, Kami, Tile, Waku } from "../bu";
 import { frame, weekLabel } from "../format";
 import { dispatch } from "../store";
 import { ownRuns } from "./Kekka";
+import { Mon, nushiTachi } from "../Mon";
 import "./kekka.css";
 
 export const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
@@ -40,12 +41,13 @@ export function Shukan({ world, onRace, onNext }: { world: World; onRace: (index
           {views.map((v, i) => {
             const res = world.races[i]!.result!, bets = balance(v.race.id), n = bets?.reduce((a, s) => a + s.pay - s.bet.amount, 0);
             const run = own.find(r => r.index === i);
+            const gone = (k: number) => world.races[i]!.scratched.includes(k) || world.races[i]!.excluded.includes(k), jun = (k: number) => (!gone(k) && res.status[k] === "ok" && res.place[k]) || 99;
             const top = res.order.filter(k => res.status[k] === "ok" && res.place[k] && res.place[k]! <= 3);
             return (
               <button type="button" key={v.race.id} className={`kk-row${run ? " on" : ""}`} onClick={() => onRace(i)}>
                 <div className="kk-head"><b style={{ fontSize: 16 }}>{v.race.name}</b><Fuda grade={v.race.grade} />
                   {bets?.some(s => s.pay > 0 && !s.refund) && <Tile iro="#c8262e" style={{ height: 18, padding: "0 6px", fontSize: 12 }}>的中</Tile>}
-                  {run && <Tile iro="#7d5312" style={{ height: 18, padding: "0 6px", fontSize: 12, color: "#fff" }}>愛馬 {run.place}{typeof run.place === "number" ? "着" : ""}</Tile>}
+                  {nushiTachi([...v.entries].sort((a, b) => jun(a.n - 1) - jun(b.n - 1))).map(e => <span key={e.n} className="kk-mon"><Mon h={e.horse} s={20} />{jun(e.n - 1) < 99 ? `${jun(e.n - 1)}着` : gone(e.n - 1) ? "取消" : "中止"}</span>)}
                   {n !== undefined && <b className="n sp" style={{ fontSize: 19, color: n < 0 ? "#23407f" : "#b8161e" }}>{signed(n)}</b>}
                   <span className={`kk-sum f12${n === undefined ? " sp" : ""}`}>›</span></div>
                 <div className="kk-top3">{top.map(k => <span key={k}>{res.place[k]}着<Waku waku={frame(k + 1, v.entries.length)} n={k + 1} s={18} z={12} />{v.entries[k]!.horse.name}</span>)}</div>

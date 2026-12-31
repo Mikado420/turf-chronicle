@@ -13,6 +13,7 @@ import { ME } from "./owner";
 import { absWeek, mix } from "./seed";
 import { ageNow, clockOf, roadsOf, sodanOf } from "./sewa";
 import { kuzureView, yoteiKun } from "./yotei";
+import { giOf, inaOf, nushiOf } from "./mon";
 import type { Entry, HorseView, Mark, OddsTable, Offer, World } from "./types";
 
 // 毛色。名馬は実際の色、ほかは実際の割合に近い抽選
@@ -36,9 +37,10 @@ function report(world: World, h: Horse): string {
 export function horseView(world: World, h: Horse, full = false, no = ME): HorseView {
   const starts = h.records.filter(r => r.status !== "scratch" && r.status !== "exclude").length;
   const mine = !!h.ownerId && world.owners[no]?.id === h.ownerId;
+  const ina = inaOf(h), gi = giOf(h), nushi = nushiOf(world, h);
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
-    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }), ...(mine && r.jockey && { nori: jockeyName(r.jockey) }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }),
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }), ...(mine && r.jockey && { nori: jockeyName(r.jockey) }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }), ...(ina && { ina }), ...(gi && { gi }), ...(nushi && { nushi }),
   };
   if (!full && !mine) return view;
   const s = statsNow(h, ...clockOf(world, h));
@@ -77,10 +79,14 @@ export function recommend(world: World, horseId: string, count = 3): Recommend[]
 export const schedule = (world: World, horseId: string): { race: Race; ahead: number }[] =>
   choices(world, world.horses[horseId]!).map(c => ({ race: c.race, ahead: c.ahead })).sort((a, b) => a.ahead - b.ahead);
 
-export interface EntryView { n: number; horse: HorseView; weight: number; hint?: Entry["hint"]; jockey?: string; rider?: ReturnType<typeof riderView>; sub?: string; mark: Mark; out: boolean; odds?: { win: number; place: number; pop: number } }
+export interface EntryView { n: number; horse: HorseView; weight: number; hint?: Entry["hint"]; jockey?: string; rider?: ReturnType<typeof riderView>; sub?: string; mark: Mark; out: boolean; /** 走る前に付いていた異名（レースが始まってから） */ mae?: [string, number]; odds?: { win: number; place: number; pop: number } }
 export interface RaceView { race: Race; going: number; watch: string; table?: OddsTable; /** 本馬場入場から見せる（だれの端末でも同じ） */ nyujo: boolean; entries: EntryView[] }
 /** 本馬場入場から見せるレース：GⅠと、だれかの愛馬が出るレース */
 export const nyujoAri = (world: World, w: Pick<World["races"][number], "race" | "entries">): boolean => /^(G|Jpn)1$/.test(w.race.grade) || w.entries.some(e => !!world.horses[e.horseId]?.ownerId);
+
+function maeIna(world: World, w: World["races"][number], i: number): { mae?: [string, number] } {
+  const h = world.horses[w.entries[i]!.horseId]!, mae = inaOf(h, w.maeIna?.[i] ?? h.title, h.records.filter(r => r.year !== world.year || r.week !== world.week)); return mae ? { mae } : {};
+}
 
 export function weekView(world: World, no = ME): RaceView[] {
   return world.races.map(w => {
@@ -90,7 +96,7 @@ export function weekView(world: World, no = ME): RaceView[] {
       race: w.race, going: w.going, watch: w.watch ?? "skip", table: od, nyujo: nyujoAri(world, w),
       entries: w.entries.map((e, i) => ({
         n: i + 1, horse: horseView(world, world.horses[e.horseId]!, false, no), weight: e.weight, hint: e.hint, ...(e.jockey && { jockey: jockeyName(e.jockey), rider: riderView(e.jockey, world.horses[e.horseId]!, w.race) }), ...(e.sub && { sub: e.sub }), mark:world.owners[no]?.marks[w.race.id]?.[i] ?? "",
-        out: late && (w.excluded.includes(i) || w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
+        ...(late && maeIna(world, w, i)), out: late && (w.excluded.includes(i) || w.scratched.includes(i)), ...(od && { odds: { win: od.win[i]!, place: od.place[i]!, pop: od.pop[i]! } }),
       })),
     };
   });

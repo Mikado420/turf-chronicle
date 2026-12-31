@@ -1,0 +1,20 @@
+/* 出走馬のしるし（Mon.tsx） */
+.mon { flex: none; display: block; }
+.gi { flex: none; display: inline-block; height: 14px; padding: 0 4px; font: 800 11px/14px "M PLUS 1p", "Noto Sans JP", sans-serif; letter-spacing: .04em; white-space: nowrap; text-shadow: none; color: #14181d; background: linear-gradient(#fff, #d5dce2 50%, #bcc6cf 52%, #eef1f4); box-shadow: 0 0 0 1px #5b6670, inset 0 0 0 1px #ffffff80; }
+.gi.mei { color: #3a2500; background: linear-gradient(#fff0b8, #f0c348 50%, #dca528 52%, #f7da84); box-shadow: 0 0 0 1px #7a4f00, inset 0 0 0 1px #ffffff80; }
+.gi.oo { height: 18px; padding: 0 5px; font-size: 12.5px; line-height: 18px; }
+/* レース中の異名（Ina.tsx）。名札や馬名より少し遅れて出る */
+.live .ina { position: absolute; inset: 0; pointer-events: none; transition: opacity .25s; font-family: "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; }
+.live .ina.kieru { opacity: 0; }
+.live .ina i { position: absolute; inset: 0; animation: ina-kage .3s both; }
+.live .ina svg { position: absolute; inset: 0; width: 844px; height: 390px; }
+.live .ina svg g { transform-box: fill-box; transform-origin: 0 60%; animation: ina-deru .4s cubic-bezier(.2, .8, .3, 1) both; }
+.live .ina svg .hikari { animation: ina-hikari .45s linear both; }
+.live .ina p { position: absolute; left: 44px; top: 292px; margin: 0; animation: ina-na .35s .1s cubic-bezier(.2, .8, .3, 1) both; text-shadow: 2px 2px 2px #000; }
+.live .ina p small { display: block; margin-left: 2px; font-size: 15px; line-height: 20px; }
+.live .ina p b { display: inline-block; margin-top: 3px; font-size: 31px; line-height: 42px; font-weight: 900; white-space: nowrap; border-bottom: 3px solid #d3202a; }
+.live .sub.yoke { left: 440px !important; right: 150px; }
+@keyframes ina-kage { from { opacity: 0; } }
+@keyframes ina-deru { from { opacity: 0; transform: scale(1.12); } 30% { opacity: 1; } }
+@keyframes ina-hikari { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ina-na { from { opacity: 0; transform: translateX(-24px); } }

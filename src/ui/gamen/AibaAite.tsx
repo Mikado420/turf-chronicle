@@ -4,15 +4,12 @@ import type { RunRecord } from "../../core/types";
 import type { World } from "../../game/types";
 import { Chijimu } from "../Chijimu";
 import { umaView, type Shutsuba, type ShutsubaUma } from "../miru";
-import { useStore } from "../store";
+import { Mon } from "../Mon";
 import { SeisekiHyo } from "./YosoMigi";
 import { YosoKekka } from "./YosoKekka";
 import { CONFIG } from "../../config";
 
-const Fuda = ({ x }: { x: ShutsubaUma }) => {
-  const friends = useStore().net?.tomo?.friends;
-  return x.kind === "hoka" ? <span /> : <span className={`ai-pl ${x.kind === "meiba" ? "qkin" : x.kind === "jibun" ? "qgb" : "qga"}`}>{x.kind === "meiba" ? "名馬" : x.kind === "jibun" ? "自分" : friends?.includes(x.no!) ? "友達" : "馬主"}</span>;
-};
+const Fuda = ({ x }: { x: ShutsubaUma }) => <span className="qmon"><Mon h={{ mine: x.kind === "jibun", ...(x.no !== undefined && x.no >= 0 && { nushi: { no: x.no, name: x.owner ?? "" } }), ...(x.gi && { gi: x.gi }) }} s={24} o /></span>;
 const Ume = ({ x }: { x: ShutsubaUma }) => <b className={x.sex === "牝" ? "qme" : "qos"}>{x.sex}{x.age}</b>;
 
 export function AiteList({ v, onUma }: { v: Shutsuba | undefined; onUma: (x: ShutsubaUma) => void }) {

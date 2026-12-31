@@ -9,6 +9,7 @@ import { markMenu } from "../bets";
 import { useOshi } from "../oshi";
 import { frame } from "../format";
 import { placeText, runsOf } from "../HorseTable";
+import { Mon } from "../Mon";
 import { Katachi } from "../Shirushi";
 
 const HEAD = 24, ROW = 44, MENU = 24 + 5 * 40 + 10; // 見出し・1頭の行・メニューの高さ
@@ -69,7 +70,7 @@ export function YosoHyou({ rows, size, high, ninki, onNinki, shown, onPick, mark
                 const at = HEAD + el.offsetTop - el.closest(".y-rows")!.scrollTop + ROW / 2 - MENU / 2; setMenu({ n: i, top: Math.min(high - MENU - 4, Math.max(4, at)) });
               }} />
               <button type="button" className="y-uma" aria-pressed={e.n === shown} onClick={() => onPick(i)}>
-                <span className="y-name"><b className={`${h.mine ? "mine" : ""}${h.name.length > 8 ? " nagai" : ""}`}>{h.name}</b><small><Ashi style={h.style} />{e.out ? <i>出走取消</i> : h.style}</small></span>
+                <span className="y-name"><b className={h.name.length > 8 ? "nagai" : ""}>{h.name}</b><small><Ashi style={h.style} />{e.out ? <i>出走取消</i> : h.style}<span className="y-mon"><Mon h={h} s={18} /></span></small></span>
                 <span className="y-odds">{e.out ? <small>取消</small> : e.odds && <><b className={e.odds.win < 10 ? "low" : ""}>{e.odds.win.toFixed(1)}</b><small>{e.odds.pop}人気</small></>}</span>
                 {[0, 1, 2].map(k => { const r = runs[k], g = r && kakuOf(r); return <span key={k} className={`y-run ${r ? iroOf(r) : ""}`}>{r && <><b>{placeText(r)}</b><i style={{ background: g![1] }}>{g![0]}</i></>}</span>; })}
               </button>

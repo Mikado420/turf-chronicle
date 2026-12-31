@@ -52,9 +52,9 @@
   .y-name { padding: 4px 0 0 7px; text-align: left; overflow: hidden; }
   .y-name b { display: block; font-size: 15.5px; line-height: 20px; }
   .y-name b.nagai { font-size: 13.5px; letter-spacing: -.03em; }
-  .y-name b.mine { color: #0b339d; }
   .y-name small { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; color: #3c4652; }
   .y-name small i { color: #9c0f16; }
+  .y-mon { margin-left: auto; padding-right: 4px; display: inline-flex; align-items: center; }
   .y-ashi { display: inline-flex; }
   .y-ashi u { width: 14px; height: 12px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #9aa4ae; border-left-width: 0; }
   .y-ashi u:first-child { border-left-width: 1px; }
@@ -89,6 +89,11 @@
   .y-who > div { flex: 1; min-width: 0; }
   .y-who p { font-size: 12.5px; line-height: 17px; color: #d9dfe5; overflow: hidden; text-overflow: ellipsis; }
   .y-who p:first-child { line-height: 26px; }
+  .y-who.ina { height: 80px; }
+  .y-who p.y-ina { margin-bottom: -1px; font: 900 15px/19px "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: .12em; color: #ffd97a; }
+  .y-who p.y-na { display: flex; align-items: center; line-height: 24px; white-space: nowrap; }
+  .y-na .mon, .y-na .gi { margin: 0 9px 0 2px; }
+  .y-na .y-nu { margin-left: 10px; color: #fff; font-weight: 700; }
   .y-who em { margin-right: 8px; font-size: 19px; color: #fff; }
   .y-who i { color: #ffc27a; }
   .y-who button { flex: none; width: 58px; height: 36px; text-align: center; font-size: 13px; background: var(--y-gin); color: #14181d; box-shadow: 0 1px 3px #000; text-shadow: none; }

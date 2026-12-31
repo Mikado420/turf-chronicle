@@ -285,6 +285,7 @@
   .ai-ai > button:active { background: #ffe9a0; }
   .ai-ai > button.qji { background: linear-gradient(90deg, #ffe07a, #fff0b8 60%, #ffe9a0); }
   .ai-ai .ai-pl, .ai-aiu .ai-pl { text-align: center; }
+  .ai-ai .qmon { display: flex; justify-content: center; }
   .ai-ai .qna { min-width: 0; line-height: 18px; }
   .ai-ai .qna > span { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 21px; }
   .ai-ai .qna > span > b { flex: none; font-size: 13px; }
