@@ -71,7 +71,6 @@ export function Seiseki({ world }: { world: World }) {
         <div style={{ display: "flex", justifyContent: "space-between" }}><span>{i ? f.name : "自分"}</span><b className="n">{pct(f.rate)}</b></div>
         <div style={{ height: 10, background: "rgba(255,255,255,.15)" }}><div style={{ height: 10, width: `${(f.rate ?? 0) / max * 100}%`, background: i ? "#c3cad1" : "#e0b64a" }} /></div>
       </div>)}
-      <div className="f12 g" style={{ marginTop: 16 }}>100% で、使った分と同じだけ戻る</div>
     </Ita>
     <Ita x={544} y={64} w={300} h={304} style={{ display: "block", padding: "10px 16px" }}>
       <div className="f12 g">高い払い戻し</div>

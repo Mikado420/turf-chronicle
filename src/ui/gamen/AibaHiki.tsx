@@ -45,13 +45,13 @@ export function Sagasu({ world, horse, jiso, go, onClose }: P) {
   );
 }
 
-export const POLICIES: [Policy, string, string][] = [["auto", "おまかせ", "厩舎が決める"], ["speed", "スピード重視", "スピード、瞬発力"], ["stamina", "スタミナ重視", "スタミナ、根性、パワー"], ["slow", "じっくり", "疲れをためない"], ["aim", "次走に仕上げる", "次のレースで調子が上がる"]];
+export const POLICIES: [Policy, string, string][] = [["auto", "おまかせ", ""], ["speed", "スピード重視", "スピード、瞬発力"], ["stamina", "スタミナ重視", "スタミナ、根性、パワー"], ["slow", "じっくり", "疲れをためない"], ["aim", "次走に仕上げる", "次のレースで調子が上がる"]];
 
 export function Shiji({ world, horse, policy, onPolicy, onClose }: P) {
   const [picked, setPicked] = useState<Policy>(policy ?? horse.policy ?? "auto"), order = canOrder(world, horse);
   return (
-    <Hikidashi t={`${dayLabel(world.week).split("月")[0]}月の指示`} s={order ? "調教師への指示" : "変えられるのは月の1週目です"} onClose={onClose} foot={<Akai disabled={!order} onClick={() => { onPolicy(picked); onClose(); }}>決める</Akai>}>
-      {POLICIES.map(([k, t, n]) => <Erabu key={k} on={k === picked} onClick={() => setPicked(k)} disabled={!order}><span className="qfuta"><b>{t}</b><small>{n}</small></span></Erabu>)}
+    <Hikidashi t={`${dayLabel(world.week).split("月")[0]}月の指示`} s={order ? "" : "変えられるのは月の1週目です"} onClose={onClose} foot={<Akai disabled={!order} onClick={() => { onPolicy(picked); onClose(); }}>決める</Akai>}>
+      {POLICIES.map(([k, t, n]) => <Erabu key={k} on={k === picked} onClick={() => setPicked(k)} disabled={!order}><span className="qfuta"><b>{t}</b>{n && <small>{n}</small>}</span></Erabu>)}
     </Hikidashi>
   );
 }
@@ -60,8 +60,8 @@ const GEARS: [Gear, string][] = [["メンコ", "気の荒い馬が落ち着く"]
 export function Bagu({ horse, onClose }: P) {
   const [picked, setPicked] = useState<Gear | null>(horse.gear ?? null);
   return (
-    <Hikidashi t="馬具" s="着けるのは1つ" onClose={onClose} foot={<Akai disabled={picked === (horse.gear ?? null)} onClick={() => { dispatch({ type: "gear", horseId: horse.id, gear: picked }); onClose(); }}>決める</Akai>}>
-      <Erabu on={picked === null} onClick={() => setPicked(null)}><span className="qfuta"><b>なし</b><small>何も着けずに走る</small></span></Erabu>
+    <Hikidashi t="馬具" onClose={onClose} foot={<Akai disabled={picked === (horse.gear ?? null)} onClick={() => { dispatch({ type: "gear", horseId: horse.id, gear: picked }); onClose(); }}>決める</Akai>}>
+      <Erabu on={picked === null} onClick={() => setPicked(null)}><span className="qfuta"><b>なし</b></span></Erabu>
       {GEARS.map(([g, n]) => <Erabu key={g} on={picked === g} onClick={() => setPicked(g)}><span className="qfuta"><b>{g}</b><small>{n}</small></span></Erabu>)}
     </Hikidashi>
   );
@@ -76,7 +76,7 @@ export function Skill({ world, horse, onClose }: P) {
     <Hikidashi t="スキル" s={`今週1つまで　${skills.length}／20個`} onClose={onClose} foot={<Akai disabled={!sel} onClick={() => { dispatch({ type: "skill", horseId: horse.id, skill: sel!.name }); setPicked(undefined); }}>{sel ? `${sel.name}を使う` : "使う"}</Akai>}>
       {horse.skillUsed ? <Bun g="厩舎から">{used?.text ?? "今週はもう使いました"}</Bun> : why && <Bun>{why}</Bun>}
       <div className="ai-sk">{names.map(s => <button type="button" key={s.name} className={s.name === picked ? "on" : ""} aria-pressed={s.name === picked} disabled={!!s.why} onClick={() => setPicked(s.name)}><b>{s.name}<i>×{s.n}</i></b><small>{effectOf(s.name)}</small></button>)}</div>
-      {!names.length && <Bun>スキルを持っていません。愛馬が走るか、馬券が当たると手に入ることがあります。</Bun>}
+      {!names.length && <Bun>スキルを持っていません</Bun>}
     </Hikidashi>
   );
 }
@@ -89,10 +89,10 @@ export function Kyuyo({ world, horse, onClose }: P) {
       {horse.ask && <Bun g="厩舎から">{horse.ask.text}</Bun>}
       {horse.ask && <div className="ai-toku">{horse.ask.weeks.map(n => <button type="button" key={n} onClick={() => rest(n)}>{n ? `${n}週休ませる` : horse.ask!.kind === "leg" ? "このまま走らせる" : "休ませない"}</button>)}</div>}
       <h5>いますぐ休ませる</h5>
-      <Bun>疲れを抜くための短い休みです。休みが明けてから走るレースは、予定に残ります。{run && `今週の${run.race.name}は取り消します。`}</Bun>
+      {run && <Bun>今週の{run.race.name}は取り消します。</Bun>}
       <div className="ai-shu"><button type="button" aria-label="1週へらす" disabled={weeks <= 1} onClick={() => setWeeks(weeks - 1)}>－</button><b><span className="n">{weeks}</span>週</b><button type="button" aria-label="1週ふやす" disabled={weeks >= CONFIG.rest.max} onClick={() => setWeeks(weeks + 1)}>＋</button><button type="button" className="qaka" disabled={paused} onClick={() => rest(weeks)}>休ませる</button></div>
       <h5>休止</h5>
-      <Bun>長く離れるときの扱いです（{CONFIG.rest.pauseMax}週まで）。年をとらず、走りません。予定は消えます。{run && `今週は${run.race.name}に出るので、来週から選べます。`}</Bun>
+      <Bun>年をとらず、走りません（{CONFIG.rest.pauseMax}週まで）。予定は消えます。{run && `今週は${run.race.name}に出るので、来週から選べます。`}</Bun>
     </Hikidashi>
   );
 }
@@ -103,7 +103,7 @@ export function Intai({ world, horse, onClose }: P) {
   const C = CONFIG.retire, roads: Road[] = horse.roads ?? ["merit"], [road, setRoad] = useState<Road>(roads[0]!), [sure, setSure] = useState(false);
   const { now, max } = kyusha(world), month = monthAt(world.week), wait = waitingView(world).filter(c => !c.name && world.year >= c.year && month >= 6).length;
   const run = !horse.resting && world.races.find(w => w.entries.some(e => e.horseId === horse.id)), from = Math.max(month <= C.breedMonth ? world.year : world.year + 1, world.year - horse.age + C.breedAge);
-  const say: Record<Road, string> = { mare: `${from}年5月から種付け（いま ${ownerAt(world).mares.length}／${CONFIG.stable.mares}頭）`, stud: `${from}年5月から種付け。友達の牝馬にも使える`, merit: "牧場でのんびり暮らす。子は残さない" };
+  const say: Record<Road, string> = { mare: `${from}年5月から種付け（いま ${ownerAt(world).mares.length}／${CONFIG.stable.mares}頭）`, stud: `${from}年5月から種付け。友達の牝馬にも使える`, merit: "子は残さない" };
   return (
     <Hikidashi t="引退" s="現役には戻せません" onClose={onClose} foot={sure && !run ? <><Kuro onClick={() => setSure(false)}>やめる</Kuro><Akai onClick={() => dispatch({ type: "retire", horseId: horse.id, road })}>本当に引退させる</Akai></> : <Akai disabled={!!run} onClick={() => setSure(true)}>引退させる</Akai>}>
       <Bun g="これまで">{horse.starts}戦{horse.wins}勝　賞金 {horse.earnings.toLocaleString()}枚</Bun>

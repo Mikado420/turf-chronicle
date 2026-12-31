@@ -46,7 +46,7 @@ export function Nyukyu({ world, left, go, aiba }: BP) {
           <input value={x.named || name} readOnly={!!x.named} maxLength={9} placeholder="名前" onChange={e => setName(e.target.value)} />
           <span className="f12">{(x.named || name).length} / 9文字</span>
         </Gin>}
-        <Ita x={456} y={134} w={388} h={24} line={0} className="kline f12"><span>{full ? "空けるなら、どの馬を引退させる？" : "預ける調教師"}</span><span className="sp g">{full ? "" : page < 0 ? "牧場長のすすめ" : `${page + 1} / ${Math.ceil(all.length / 3)}`}</span></Ita>
+        <Ita x={456} y={134} w={388} h={24} line={0} className="kline f12"><span>{full ? "空けるなら、どの馬を引退させる？" : "預ける調教師"}</span><span className="sp g">{full ? "" : page < 0 ? "" : `${page + 1} / ${Math.ceil(all.length / 3)}`}</span></Ita>
         {kouho.map((h, i) => (
           <Row key={h.id} on={false} x={470} y={164 + i * 53} w={330} h={45} className="arow" onClick={() => aiba(h.id, "intai")}>
             <span className="acol"><b className="f16">{h.name}</b><span className="f12">{h.sex}{h.age}　{h.starts}戦{h.wins}勝　{h.earnings.toLocaleString()}枚</span></span><span className="sp f13" style={{ color: "#ffb3a8" }}>引退へ ›</span>

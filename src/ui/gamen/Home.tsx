@@ -41,7 +41,7 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
   const me = ownerAt(world), v = useMemo(() => {
     const races = weekView(world), horses = stableView(world), main = races[races.length - 1], graded = races.filter(r => /^(G|Jpn)\d$/.test(r.race.grade));
     const rate = hitRate(world, world.year), list = (world.notices ?? []).map(n => noticeText(world, n)).filter(Boolean), news = list[0], fav = favorite(main);
-    return { races, horses, main, fav, others: graded.filter(r => r !== main).length, wait: waiting(world), rate, newsCount: list.length, news: news ?? (fav ? `${fav.name}が1番人気` : "今週の知らせはなし") };
+    return { races, horses, main, fav, others: graded.filter(r => r !== main).length, wait: waiting(world), rate, newsCount: list.length, news: news ?? (fav ? `${fav.name}が1番人気` : "") };
   }, [world]);
   const { horses, main, fav, wait } = v, race = main?.race;
   const [at, setAt] = useState(() => Math.max(0, horses.findIndex(h => needsAnswer(world, h.id))));
@@ -53,10 +53,10 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
   const nameless = room ? colts.filter(c => !c.name && c.ready).length : 0; // 枠が空いていなければ、入厩できない
   const first = !miru && !canClose(world, me); // まだ1頭も持ったことがない。買わなくても、準備OKは押せる
   const rows = [
-    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? (colts.length ? "買った馬の入厩を待っています" : "まだいない") : wait > 0 ? "調教師が返事を待っています" : "変わりなし" },
-    { to: "boku", name: "牧場", d: "saku", hot: first, no: nameless, off: false, text: first ? "まず1頭買うと、愛馬で遊べる" : nameless ? "名前を付けて入厩できる馬がいます" : horse ? `1歳馬と2歳馬は、あと${marketWeeks(world)}週で入れ替わる` : "馬を買える" },
+    { to: "aiba", name: "愛馬", d: "uma", hot: wait > 0, no: wait, off: false, text: !horse ? (colts.length ? "買った馬の入厩を待っています" : "まだいない") : wait > 0 ? "調教師が返事を待っています" : "" },
+    { to: "boku", name: "牧場", d: "saku", hot: first, no: nameless, off: false, text: first ? "まず1頭買うと、愛馬で遊べる" : nameless ? "名前を付けて入厩できる馬がいます" : horse ? "" : "馬を買える" },
     { to: "news", name: "ニュース", d: "news", hot: false, no: v.newsCount, off: !world.news?.length, text: world.news?.at(-1)?.articles[0]?.title ?? v.news },
-    { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: false, text: v.rate === null ? "今年の的中はまだ" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
+    { to: "kiroku", name: "記録", d: "hai", hot: false, no: 0, off: false, text: v.rate === null ? "" : <>今年の的中率　<b className="n" style={{ fontSize: 20, color: "#fff" }}>{Math.round(v.rate * 100)}</b> %</> },
   ] as const;
 
   return (
@@ -76,7 +76,7 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
         <Wa x={16} y={69} r={34} m="kin" d="maru" />
         <span className="a go" style={{ left: 60, right: 20, top: 68, height: 36, display: "flex", alignItems: "center" }}>
           <b className="t" style={{ fontSize: 23, marginRight: 14 }}>予想</b>
-          <span className="f12" style={{ lineHeight: "16px", marginRight: "auto" }}>{v.others ? `ほか重賞${v.others}つ` : "今週の重賞は1つ"}<br /><span style={{ color: "#f0dfb4" }}>{marked === 0 ? "印はまだ付けていない" : marked === v.races.length ? "印は全部済み" : `印は${marked}つまで済み`}</span></span>
+          <span className="f12" style={{ lineHeight: "16px", marginRight: "auto" }}>{v.others > 0 && <>ほか重賞{v.others}つ<br /></>}<span style={{ color: "#f0dfb4" }}>{marked === 0 ? "" : marked === v.races.length ? "印は全部済み" : `印は${marked}つまで済み`}</span></span>
         </span>
       </Kin>
 
@@ -92,7 +92,7 @@ export function Home({ world, left, friends = [], tomo, miru, done, onGo }: Home
       </Ita>
       <Ita x={66} y={314} w={356} h={34} hidari={22} style={{ padding: "0 14px 0 36px" }} onClick={() => onGo(horse ? "aiba" : race ? "yoso" : "boku", horse?.id)}>
         <b className="f20 t cut">{horse?.name ?? race?.name ?? "馬はまだいない"}</b>
-        <span className="f12 g sp" style={horse && horses.length > 1 ? { width: 56, marginRight: 16, textAlign: "center" } : { paddingLeft: 8 }}>{horse ? (horses.length > 1 ? `${at + 1} / ${horses.length}頭` : "1頭") : race ? "今週の大一番" : ""}</span>
+        <span className="f12 g sp" style={horse && horses.length > 1 ? { width: 56, marginRight: 16, textAlign: "center" } : { paddingLeft: 8 }}>{horse ? (horses.length > 1 ? `${at + 1} / ${horses.length}頭` : "1頭") : ""}</span>
       </Ita>
       {horse && horses.length > 1 && ([[-1, 312, "前の馬", "hi"], [1, 384.5, "次の馬", "mi"]] as const).map(([d, x, label, c]) => (
         <button key={c} type="button" className="a osu" aria-label={label} style={{ left: x, top: 311, width: 40, height: 40, display: "grid", placeItems: "center" }} onClick={() => turn(d)}><i className={c} /></button>

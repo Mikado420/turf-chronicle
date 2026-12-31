@@ -63,12 +63,12 @@ export function Hyo({ top, gens = 3, aka = [], oya }: { top?: KettoNode; gens?: 
     const span = rows / 2 ** g, male = i % 2 === 0, saki = g === gens ? [x?.s, x?.d].find(y => y && aka.includes(y.name))?.name : undefined; // saki=この先（5代前）で重なる先祖
     cells.push(
       <div key={`${g}-${i}`} className={`k-c g${g} ${male ? "ma" : "fe"}${x ? "" : " nai"}`} style={{ gridColumn: x ? g : `${g} / -1`, gridRow: `${i * span + 1} / span ${span}` }}>
-        <b className={x && aka.includes(x.name) ? "aka" : ""}><Chijimu>{x?.name || "記録なし"}</Chijimu></b>{!x && g === 1 && <small>血統の記録がありません</small>}{saki && <b className="aka saki">←{saki}</b>}{x && !saki && x.fuda.length > 0 && <span><Tokui list={x.fuda.slice(0, 2)} s={g === 1 ? 24 : 20} /></span>}
+        <b className={x && aka.includes(x.name) ? "aka" : ""}><Chijimu>{x?.name || "記録なし"}</Chijimu></b>{saki && <b className="aka saki">←{saki}</b>}{x && !saki && x.fuda.length > 0 && <span><Tokui list={x.fuda.slice(0, 2)} s={g === 1 ? 24 : 20} /></span>}
       </div>);
     if (x) { put(x.s, g + 1, i * 2); put(x.d, g + 1, i * 2 + 1); }
   };
   if (top?.s || top?.d) { put(top.s, 1, 0); put(top.d, 1, 1); }
-  else cells.push(<div key="nai" className="k-c g1 nai" style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}><b>記録なし</b><small>血統の記録がありません</small></div>);
+  else cells.push(<div key="nai" className="k-c g1 nai" style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}><b>記録なし</b></div>);
   return (
     <div className={`k-hyo${oya ? " oya" : ""}`}>
       {oya && <div className={`k-oya ${oya === "父" ? "chichi" : "haha"}`}><em>{oya}</em><b>{top?.name || "不明"}</b><span><Tokui list={(top?.fuda ?? []).slice(0, 2)} s={24} /></span></div>}

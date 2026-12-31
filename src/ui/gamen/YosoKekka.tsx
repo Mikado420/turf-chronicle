@@ -9,7 +9,9 @@ import { BET_LABEL } from "../bets";
 import { WAKU } from "../bu/kit";
 import { GOING, surfaceLabel } from "../format";
 import { kekkaOf } from "../miru";
+import { bashin } from "../../game/chakusa";
 import { kakuOf } from "./YosoHyou";
+import { tani } from "./YosoMigi";
 
 const YAMETA: Record<RunRecord["status"], string> = { ok: "－", stop: "中止", fall: "落馬", exclude: "除外", scratch: "取消" };
 const clock = (t: number) => (t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}` : t.toFixed(1));
@@ -30,7 +32,7 @@ export function YosoKekka({ world, horse, run, entries, full, wide, onClose }: P
     { t: "性齢", w: [0, 0, 50], e: x => x.sa || "－" },
     { t: "騎手", w: [0, 0, 104], l: true, has: x => x.jockey, e: x => x.jockey ?? "－" },
     { t: "時計", w: [0, 0, 64], has: x => x.time, e: x => (x.time ? clock(x.time) : "－") },
-    { t: "着差", w: [36, 40, 54], e: x => (x.place === 1 ? "" : x.place && x.margin !== undefined ? x.margin.toFixed(1) : "－") },
+    { t: "着差", w: [48, 52, 62], e: x => (x.place === 1 ? "" : x.place && x.margin !== undefined ? tani(bashin(x.margin)) : "－") },
     { t: "人気", w: [27, 32, 46], has: x => x.pop, e: x => x.pop ?? "－" },
     { t: "単勝", w: [0, 0, 58], has: x => x.win, e: x => x.win?.toFixed(1) ?? "－" },
     { t: "通過順", w: [68, 76, 104], has: x => x.corners.length, e: x => x.corners.join("-") || "－" },

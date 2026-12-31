@@ -100,7 +100,7 @@ export function Haigo({ world, left, go, dam: first }: BP & { dam?: string }) {
           ))}
           {!list.length && <p className="k-none">{!dam ? "まず、牧場で繁殖牝馬を買ってください" : !views ? "読み込んでいます" : all.length ? "条件に合う父がいません" : "まだいません"}</p>}
         </div>
-        <p className="k-su">{all.length}頭{list.length < all.length ? `のうち、条件に合う${list.length}頭` : ""}　選んだ父をもう一度押すと、くわしく見られます</p>
+        <p className="k-su">{all.length}頭{list.length < all.length ? `のうち、条件に合う${list.length}頭` : ""}</p>
       </div></div>
       {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
     </Waku>

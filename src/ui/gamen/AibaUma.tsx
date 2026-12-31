@@ -1,4 +1,6 @@
 // 1頭の画面。上に馬の絵と名札を残し、下を 予定・成績・能力・体調・血統 で切り替える
+import { bashin } from "../../game/chakusa";
+import { tani } from "./YosoMigi";
 import { Fragment, useState } from "react";
 import type { RunRecord } from "../../core/types";
 import type { HorseView, World } from "../../game/types";
@@ -26,7 +28,7 @@ export function UmaGamen({ world, horse: h, y, tab, onTab, go, onRow, onMove }: 
   const [run, setRun] = useState<{ id: string; r: RunRecord } | null>(null);
   const text = outlook(world, h.id), { fuda } = mitateFuda(text, h.known ?? []), kyori = kyoriOf(text), [yo, iro] = youI(h), next = y.rows[0], body = tall - BAR - ASHI - hh - 36;
   const nori = riders(world, h.id, next?.race.id)?.rows.find(x => x.main)?.name;
-  const baba = fuda[0], kuse = fuda.filter(([t]) => t !== baba?.[0] && !SEICHO.includes(t)), memo = [y.machi ? "" : "1年先まで組めます", chaku(h.records), nokori(h.starts), h.records.length ? `前走 ${h.records.at(-1)!.name}` : "まだ走っていません", "3代前まで"][tab];
+  const baba = fuda[0], kuse = fuda.filter(([t]) => t !== baba?.[0] && !SEICHO.includes(t)), memo = ["", chaku(h.records), nokori(h.starts), "", ""][tab];
   const kekka = run?.id === h.id ? run.r : null;
   return (
     <>
@@ -64,7 +66,7 @@ const hashitta = (rs: RunRecord[]) => rs.filter(r => r.status !== "scratch" && r
 const dosu = (rs: RunRecord[]): string => { const n = [0, 0, 0, 0]; for (const r of rs) n[r.place && r.place <= 3 ? r.place - 1 : 3]!++; return n.join("-"); };
 const jusho = (r: RunRecord) => /^(G|Jpn)[123]$/.test(r.grade);
 const chaku = (all: RunRecord[]): string => { const rs = hashitta(all); return rs.length ? `${dosu(rs)}　重賞 ${dosu(rs.filter(jusho))}` : "まだ走っていません"; };
-const nokori = (n: number): string => { const t = CONFIG.ratingSteps[0]![0]; return n >= t ? "能力はすべて分かっています" : `あと${t - n}走で、はっきり分かる`; };
+const nokori = (n: number): string => { const t = CONFIG.ratingSteps[0]![0]; return n >= t ? "" : `あと${t - n}走で、はっきり分かる`; };
 
 function TYotei({ world, h, y, l, r, go, onRow }: { world: World; h: HorseView; y: Yotei; l: number; r: number; go: (v: View) => void; onRow: (i: number) => void }) {
   const main = riders(world, h.id, y.rows[0]?.race.id)?.rows.find(x => x.main)?.name;
@@ -103,7 +105,7 @@ function TSeiseki({ h, l, r, onRun }: { h: HorseView; l: number; r: number; onRu
           <span>{x.pop ? <><b className="n">{x.pop}</b>番人気</> : "－"}</span>
           <span><Chijimu>{x.nori ?? "－"}</Chijimu></span>
           <span className="qg">{x.last3f ? <>上がり <b className="n">{x.last3f.toFixed(1)}</b></> : ""}</span>
-          <b className={`n qsa${x.place === 1 ? " qka" : ""}`}>{x.place === 1 ? (x.beat ? `+${x.beat.toFixed(1)}` : "勝ち") : x.place ? x.margin.toFixed(1) : "－"}</b><u>›</u>
+          <b className={`n qsa${x.place === 1 ? " qka" : ""}`}>{x.place === 1 ? (x.beat === undefined ? "勝ち" : tani(bashin(x.beat))) : x.place ? tani(bashin(x.margin)) : "－"}</b><u>›</u>
         </button>
       ))}
       <div className="ai-kei" style={{ paddingLeft: l + 10, paddingRight: r + 12 }}>{kei.map(([t, x]) => <span key={t}><small>{t}</small><b className="n">{dosu(x)}</b></span>)}</div>
@@ -132,7 +134,7 @@ function TNoryoku({ h, text, fuda, kyori, high, l, r }: { h: HorseView; text: st
       <div className="qmi">
         <small>調教師の見立て</small>{h.soshitsu ? <div className="qso"><Dan j={h.soshitsu.j} s={44} /><p><b>{h.soshitsu.t}</b><i>{h.soshitsu.toki}</i></p></div> : <p>{text}</p>}
         <span className="qfu">{fuda.map(([t, c]) => <i key={t} style={{ backgroundColor: c }}>{t}</i>)}<i style={{ backgroundColor: "#4a545f" }}>{h.style}</i></span>
-        {!hikui && <p className="qhi">{(h.known ?? []).length ? "癖は、同じ条件で3走すると分かります" : "癖は、まだ分かっていません"}</p>}
+        
       </div>
     </div>
   );
@@ -205,5 +207,5 @@ function TKetto({ world, h, l, r }: { world: World; h: HorseView; l: number; r: 
 /** 異名を付ける引き出しの中身 */
 export function Imyo({ world, horse, picked, onPick }: { world: World; horse: HorseView; picked?: string; onPick: (n: string) => void }) {
   const t = titlesOf(world, horse.id);
-  return <>{!t.rows.length && <Bun>まだ異名はありません。大きなレースを勝つなど、決まった走りをすると手に入ります。</Bun>}{t.rows.map(x => <Erabu key={x.name} on={x.name === picked} onClick={() => onPick(x.name)}><span className="qfuta"><b>{x.name}</b><small>{x.cond}</small></span><i className={`ai-re qr${x.rare}`} /></Erabu>)}</>;
+  return <>{!t.rows.length && <Bun>まだ異名はありません</Bun>}{t.rows.map(x => <Erabu key={x.name} on={x.name === picked} onClick={() => onPick(x.name)}><span className="qfuta"><b>{x.name}</b><small>{x.cond}</small></span><i className={`ai-re qr${x.rare}`} /></Erabu>)}</>;
 }

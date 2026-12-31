@@ -1,3 +1,4 @@
+import { marginText } from "./chakusa";
 import { CONFIG } from "../config";
 import { rank } from "../core/calendar";
 import { afterRun, afterStop, injuryAfterRace, stepWeek, stopRisk } from "../core/horse";
@@ -18,15 +19,8 @@ import { absWeek, seeded } from "./seed";
 import { wakePause } from "./sewa";
 import type { RaceResult, WeekRace, World } from "./types";
 
+export { marginText };
 const NOTES: Note[] = ["bleed", "fib", "demoted", "bump", "hampered", "boxed", "late", "shoe"]; // 重い順。stop と fall は status に入る
-
-/** 前の馬との秒差を着差の文字にする */
-export function marginText(sec: number): string {
-  const M = CONFIG.margins, m = M.find(x => sec < x[0]);
-  if (m) return m[1];
-  const n = 2 + Math.floor((sec - M[M.length - 1]![0]) / CONFIG.marginStep + 1e-9);
-  return n > CONFIG.marginMax ? "大差" : String(n);
-}
 
 /** 取消・除外を抜いて走らせ、番号を元の馬番に戻す。抜けた馬は order に入らず place が null */
 export function runRace(w: WeekRace, world: World): RaceResult {

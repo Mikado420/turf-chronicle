@@ -21,7 +21,7 @@ interface Base { world: World; horse: HorseView; y: Yotei; set: (s: Shitagaki) =
 export function RaceHiki({ world, horse: h, y, at, set, go, onClose, hazusu }: Base & { at: number; onClose: () => void; hazusu: () => void }) {
   const x = y.rows[at], [men, setMen] = useState(0), [uma, setUma] = useState<ShutsubaUma | null>(null), aite = x && !x.joken ? shutsuba(world, x.race.id, x.ahead) : undefined;
   if (!x) return null;
-  if (uma) return <Hikidashi t={<Chijimu>{uma.name}</Chijimu>} s={uma.ato ? `このあと ${uma.ato}` : ""} onClose={onClose} foot={<><Kuro onClick={() => setUma(null)}>‹ 出走予定馬</Kuro><span className="qhosoku">レースを押すと、結果が見られます</span></>}><AiteUma world={world} x={uma} /></Hikidashi>;
+  if (uma) return <Hikidashi t={<Chijimu>{uma.name}</Chijimu>} s={uma.ato ? `このあと ${uma.ato}` : ""} onClose={onClose} foot={<><Kuro onClick={() => setUma(null)}>‹ 出走予定馬</Kuro></>}><AiteUma world={world} x={uma} /></Hikidashi>;
   const kyori = kyoriOf(outlook(world, h.id)), room = at ? x.gap ?? 0 : x.ahead, lock = !at && y.konshu, now = !at && h.resting ? x.rest : 0; // now=もう始まっている休み
   const rests = [...new Set([...YASUMI, x.rest])].sort((a, b) => a - b), nori = !at ? riders(world, h.id, x.race.id)?.rows.find(r => r.main)?.name : undefined;
   const mato = () => set(toY(y.rows, x.mato ? null : x.race.id));
@@ -54,7 +54,7 @@ export function Tasu({ world, horse: h, y, set, go, medals, left, onBack }: Base
   const blank = sel && y.rows.filter(x => x.ahead < sel.ahead && !(x.joken && sel.joken)).length;
   return (
     <AibaWaku title={`${h.name}　レースを足す`} onBack={onBack} medals={medals} left={left} foot={<>
-      <span className="ai-memo qnaga">{sel ? <><b><Chijimu>{sel.race.name}</Chijimu></b><small>{mi?.warn ? "このままだと疲れが残りそうです。前に休養を入れられます。" : `厩舎から　${sel.text}`}</small></> : "レースを選んでください"}</span>
+      <span className="ai-memo qnaga">{sel ? <><b><Chijimu>{sel.race.name}</Chijimu></b><small>{mi?.warn ? "このままだと疲れが残りそうです。前に休養を入れられます。" : `厩舎から　${sel.text}`}</small></> : ""}</span>
       <Akai disabled={!sel || aru.has(sel.race.id)} onClick={() => { set(kari!); go("uma"); }}>{sel && y.rows.some(x => x.ahead === sel.ahead && x.race.id !== at) ? "入れ替える »" : "予定に入れる »"}</Akai></>}>
       <div className="ai-tasu" style={{ paddingLeft: Math.max(8, l), paddingRight: Math.max(8, r) }}>
         <div className="qima ai-kami"><h4>いまの予定</h4>
@@ -85,7 +85,7 @@ export function Tasu({ world, horse: h, y, set, go, medals, left, onBack }: Base
                   </button>
                 );
               })}
-              {!list.length && <p className="ai-kara">{all.length ? "条件に合うレースがありません。絞り込みを外してみてください。" : h.paused ? "休止中です" : "読み込んでいます"}</p>}
+              {!list.length && <p className="ai-kara">{all.length ? "条件に合うレースがありません" : h.paused ? "休止中です" : "読み込んでいます"}</p>}
             </div>
           </div>
         </div>
@@ -105,11 +105,11 @@ export function Rosen({ world, horse: h, y, set, go, medals, left, onBack }: Bas
       {sel?.ban.startsWith("o") && <Kuro onClick={() => { dispatch({ type: "rosen", drop: +sel.ban.slice(1) }); setBan(undefined); }}>この路線を消す</Kuro>}
       <Akai disabled={!v?.rows.length} onClick={() => { set(d!); go("uma"); }}>この路線で組む »</Akai></>}>
       <div className="ai-rosen" style={{ paddingLeft: Math.max(8, l), paddingRight: Math.max(8, r) }}>
-        <div className="ai-kami"><h4>路線<small>この馬に合う順</small></h4><div className="ai-suberu">
-          {list.map(x => <button type="button" key={x.ban} className={x.ban === sel?.ban ? "on" : ""} aria-pressed={x.ban === sel?.ban} onClick={() => setBan(x.ban)}><Shirushi a={x.au} /><span><b>{x.name}</b><small>{x.note}</small></span></button>)}
-          {!list.length && <p className="ai-kara">{h.paused ? "休止中です" : "出られる重賞がありません。まず1勝をめざしましょう。"}</p>}
+        <div className="ai-kami"><h4>路線</h4><div className="ai-suberu">
+          {list.map(x => <button type="button" key={x.ban} className={x.ban === sel?.ban ? "on" : ""} aria-pressed={x.ban === sel?.ban} onClick={() => setBan(x.ban)}><Shirushi a={x.au} /><span><b>{x.name}</b></span></button>)}
+          {!list.length && <p className="ai-kara">{h.paused ? "休止中です" : "出られる重賞がありません"}</p>}
         </div></div>
-        <div className="ai-kami"><h4>{sel?.name ?? "路線"}<small>休養は、疲れに合わせて自動で入ります</small></h4><div className="ai-suberu">
+        <div className="ai-kami"><h4>{sel?.name ?? "路線"}</h4><div className="ai-suberu">
           {v?.rows.map((x, i) => (
             <div key={x.race.id} className="qr">
               {(i > 0 || !!x.rest) && <div className="qma">{i ? <b className="n">中{x.gap}週</b> : <b>いまから</b>}{x.rest ? <span className="ai-kyu">休養 {x.rest}週</span> : <small>厩舎で調整</small>}{x.warn && <em>疲れが残りそう</em>}</div>}

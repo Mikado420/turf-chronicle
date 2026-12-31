@@ -25,7 +25,7 @@ export function Shisetsu({ world, left, go }: BP) {
   useStore();
   const [ask, setAsk] = useState<Ask | null>(null);
   return (
-    <Screen bg="./gamen/bgb_boku.jpg" kurai title="施設" sub="馬の能力は変わらない" titleW={276} onBack={() => go("top")} medals={me.medals} left={left}>
+    <Screen bg="./gamen/bgb_boku.jpg" kurai title="施設" titleW={206} onBack={() => go("top")} medals={me.medals} left={left}>
       {FACILITIES.map((f, i) => {
         const lv = me.facilities[f], x = 44 + i * 152.6;
         return (

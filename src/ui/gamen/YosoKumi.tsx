@@ -73,7 +73,6 @@ export function YosoKumi({ raceId, entries, table, marks, bets, medals, limit, a
             <div className="y-bets">
               {list.slice(0, 60).map(h => <div key={h.join()}><Kumi bet={{ type, horses: h }} size={entries.length} /><em><b>{odds(h)}</b>倍</em></div>)}
               {list.length > 60 && <p>ほか{list.length - 60}点</p>}
-              {!list.length && <p>左の欄を押して選びます</p>}
             </div>
             <Amounts amount={amount} onAmount={onAmount} />
             <p className={`y-total${over ? " over" : ""}`}>1点 <b>{amount.toLocaleString()}</b>枚　全部で <strong>{total.toLocaleString()}</strong>枚{over && `（上限${limit.toLocaleString()}）`}</p>

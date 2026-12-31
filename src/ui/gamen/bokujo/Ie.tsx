@@ -56,12 +56,12 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
       <div className="k-kami">
         <div className="k-ie th">
           <span>母</span>
-          {([["今年の種付け", `${B.breedMonth}月`, month === B.breedMonth], ["当歳", `${B.birthMonth}月に誕生`, month === B.birthMonth], ["1歳", `${B.seri.month}月 セリに出せる`, month === B.seri.month], ["2歳", "6月から入厩", month === 6]] as const).map(([a, b, now]) => <span key={a} className={now ? "ima" : ""}>{a}<small>{b}{now ? "　いま" : ""}</small></span>)}
+          {([["今年の種付け", month === B.breedMonth], ["当歳", month === B.birthMonth], ["1歳", month === B.seri.month], ["2歳", month === 6]] as const).map(([a, now]) => <span key={a} className={now ? "ima" : ""}>{a}{now && <small>いま</small>}</span>)}
         </div>
         <div className="k-suberu">
           {mares.map(m => row(m.id))}
           {rent.map(p => <div key={`${p.dam}${p.year}`} className="k-ie"><div className="k-ha"><div><b>{kettoView(world, p.dam)?.name ?? "借りた牝馬"}</b><small>1年だけ借りた牝馬</small></div></div>{p.year === world.year ? <div className="k-ta"><b className="ok">✓ 決まり</b><b>父 {p.name}</b><small>来年4月に誕生</small></div> : <div className="k-ta nashi">なし</div>}<div className="k-ta nashi">{p.year < world.year ? "4月に誕生" : "なし"}</div><div className="k-ta nashi">なし</div><div className="k-ta nashi">なし</div></div>)}
-          {(others.length > 0 || !mares.length) && <div className="k-ie"><div className="k-ha"><div><b>{mares.length ? "ほかの若駒" : "繁殖牝馬はいません"}</b><small>{mares.length ? "買った馬・母がいない馬" : "下の「牝馬を買う」から"}</small></div></div><div className="k-ta nashi" />{young(age(others, 0))}{young(age(others, 1))}{young(age(others, 2))}</div>}
+          {(others.length > 0 || !mares.length) && <div className="k-ie"><div className="k-ha"><div><b>{mares.length ? "ほかの若駒" : "繁殖牝馬はいません"}</b></div></div><div className="k-ta nashi" />{young(age(others, 0))}{young(age(others, 1))}{young(age(others, 2))}</div>}
         </div>
       </div>
     </Waku>

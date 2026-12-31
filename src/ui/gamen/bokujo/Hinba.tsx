@@ -36,7 +36,7 @@ export function Hinba({ world, left, go, tab }: BP & { tab: Tab }) {
   const umare = monthAt(world.week) >= MONTH ? "来年4月" : "今年4月";
   return (
     <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={0} onTab={bokuTab(go)} onBack={() => (ku ? setKu(false) : go("top"))} left={left} medals={me.medals} narabi
-      why={why || (x ? <><span>{ku ? "牧場の牝馬は、1月に入れ替わる" : `${x.bms ? `母の父 ${x.bms}　` : ""}${x.ko ? `${umare}に、${x.ko}の子が生まれる` : ""}`}</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></> : y ? <><span>1年に1人だけ借りられる。重なったら抽選</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></> : "")}
+      why={why || (x ? ku ? "" : x.bms ? `母の父 ${x.bms}` : "" : y ? "重なったら抽選" : "")}
       foot={x ? <button type="button" className="aka" disabled={!!why} onClick={() => setAsk({ text: <><b>{x.name}を{num(x.price)}枚{iruText(x.iru)}で買う</b><span className="f12 g">{x.ko ? `${umare}に、${x.ko}の子も生まれます` : `種付けは${MONTH}月です`}</span></>, ok: "買う", run: () => { dispatch({ type: "buyMare", id: x.id }); erabu(); } })}>買う　{num(x.price)}枚{iruText(x.iru)}</button>
         : y && <button type="button" className="aka" onClick={() => go("haigo", y.id)}>配合を組む　{num(y.rent)}枚{iruText(y.iru)}</button>}>
       <div className="k-migi">
@@ -82,7 +82,7 @@ export function Hinba({ world, left, go, tab }: BP & { tab: Tab }) {
 function Meihin({ world, m, ok, zan, onClose }: { world: World; m: Mare; ok: boolean; zan: string; onClose: () => void }) {
   const k = kettoView(world, m.id), b = k?.baba;
   return <Kuwashiku world={world} name={m.name} fuda={<><Satei dan={m.dan} /><span className="u-fu" style={{ background: "#5b6670" }}>{m.tag}</span></>} coat={coatOf(world, m.id)} onClose={onClose} dam={m.id} price={m.rent} iru={m.iru} ok={ok} zan={zan.replace("買うと", "借りると")} itsu={`${MONTH}月に種付け、来年4月に生まれる`}
-    say="1年だけ借りて、好きな父を付ける。種付け料は別にかかる" rows={[["実績", <b>{m.g1.length ? `子のGⅠ馬 ${m.g1.length}頭` : m.tag === "繁殖" ? "子はまだ活躍していない" : m.tag === "名牝" ? "子が重賞を勝った" : "自分の成績で選ばれた"}</b>], m.g1.length > 0 && ["GⅠ馬の子", <Chijimu><b>{m.g1.slice(0, 3).join("、")}</b></Chijimu>], ["伝わる力", <Chikaras up={m.up} />],
+    say="借りるのは1年。種付け料は別" rows={[["実績", <b>{m.g1.length ? `子のGⅠ馬 ${m.g1.length}頭` : m.tag === "繁殖" ? "子はまだ活躍していない" : m.tag === "名牝" ? "子が重賞を勝った" : "自分の成績で選ばれた"}</b>], m.g1.length > 0 && ["GⅠ馬の子", <Chijimu><b>{m.g1.slice(0, 3).join("、")}</b></Chijimu>], ["伝わる力", <Chikaras up={m.up} />],
       b && ["馬場・距離", <><u className={`k-ba ${b.dirt === "◎" && b.turf !== "◎" ? "d" : "t"}`}>{b.dirt === "◎" && b.turf !== "◎" ? "ダ" : "芝"}</u><b className="n">{Math.max(1000, b.min)}〜{b.max}m</b></>], ["借りられる", <b>{m.to}年まで</b>]]}
     chi={[["父", m.sire, k?.s?.s ? `その父 ${k.s.s.name}` : ""], ["母", k?.d?.name ?? (k ? "" : "調べています"), ""], ["母の父", k?.d?.s?.name ?? (k ? "" : "調べています"), ""]]} />;
 }

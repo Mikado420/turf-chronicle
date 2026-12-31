@@ -86,7 +86,7 @@ export function News({ world, left, onBack }: { world: World; left: number; onBa
           </div>
         </Kami>
         <Ita x={458} y={270} w={342} h={108} style={{ display: "block", padding: "5px 12px" }}>
-          <div className="nw-stars"><div className="f12">注目の馬<span className="g">　前の週とくらべて</span></div>
+          <div className="nw-stars"><div className="f12">注目の馬</div>
             {(issue?.stars ?? []).map((s, i) => <div key={s.id}><b className={`n ${i === 0 ? "kin" : "gin"}`}>{i + 1}</b><b>{s.name}</b><small className="g">{s.reason}</small><em style={{ color: MOVE[s.move][1] }}>{MOVE[s.move][0]}</em></div>)}
           </div>
         </Ita>

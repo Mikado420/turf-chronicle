@@ -43,7 +43,7 @@ export function Kau({ world, left, go }: BP) {
   const th = (shi: boolean) => <div className="u-r th" style={G}><span /><span>馬・父</span><span>{shi ? "母・母の父" : "母の成績"}</span><span>{shi ? "査定" : "馬体"}</span>{MUKI_TH}<span className="ne">値段</span></div>;
   return (
     <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={1} onTab={bokuTab(go)} onBack={() => (ku ? setKu(false) : go("top"))} left={left} medals={me.medals} narabi
-      why={why || (x ? <><span>{ku ? "牧場の馬は、月の始めに入れ替わる" : `牧場長　${x.opinion}`}</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></> : y ? (me.moshi ? `${me.moshi.name}に申し込んでいます。月の終わりに決まります` : <><span>重なったら、月の終わりに抽選</span><span>{ku ? "" : "もう一度押すと、くわしく見られる"}</span></>) : "")}
+      why={why || (x ? ku ? "" : `牧場長　${x.opinion}` : y ? (me.moshi ? `${me.moshi.name}に申し込んでいます。月の終わりに決まります` : "重なったら、月の終わりに抽選") : "")}
       foot={x ? <button type="button" className="aka" disabled={!!why} onClick={buy}>買う　{num(x.price)}枚{iruText(x.iru)}</button>
         : me.moshi ? <button type="button" onClick={() => dispatch({ type: "moshi", id: "" })}>申し込みをやめる</button>
           : y && <button type="button" className="aka" disabled={!!why} onClick={buy}>申し込む　{num(y.price)}枚{iruText(y.iru)}</button>}>
@@ -69,8 +69,8 @@ export function Kau({ world, left, go }: BP) {
           {ku && x && <Kuwashiku world={world} name={x.label} sei={x.sex} sub={`${RANCH[at]?.name}　${x.coatName}`} coat={x.coatName} say={x.opinion} onClose={() => setKu(false)} price={x.price} iru={x.iru} ok={tariru(me, x.iru)} zan={zanText(free(me), x.price)}
             itsu={x.age === 2 ? (ready ? "すぐ入厩できる" : "今年の6月に入厩") : nyukyu(world.year, x.age)} rows={[["母の成績", <b>{x.rec || "不明"}</b>], ...miruRows(x.miru!, { tashika: false })]}
             chi={[["父", x.sire, { id: x.oya?.[0] }], ["母", x.dam || "", x.rec || "記録なし"], ["母の父", x.bms, { id: x.oya?.[1] }]]} />}
-          {ku && y && <Kuwashiku world={world} name={y.name} sei={y.sex} sub={`${toshi(y.age)}　${y.coatName}`} coat={y.coatName} say="史実の馬。強さは決まっていて、素質のぶれは無い" onClose={() => setKu(false)} price={y.price} iru={y.iru} ok={y.moshi || tariru(me, y.iru)} zan={y.moshi ? "申し込んでいます" : zanText(free(me), y.price).replace("買うと", "申し込むと")}
-            itsu={nyukyu(world.year, y.age)} rows={[["査定", <><Satei dan={y.iru[0]} /><small>能力で決まる（{y.dan + 1}段目／{CONFIG.satei.price.length}段）</small></>], ...miruRows(y.miru)]}
+          {ku && y && <Kuwashiku world={world} name={y.name} sei={y.sex} sub={`${toshi(y.age)}　${y.coatName}`} coat={y.coatName} onClose={() => setKu(false)} price={y.price} iru={y.iru} ok={y.moshi || tariru(me, y.iru)} zan={y.moshi ? "申し込んでいます" : zanText(free(me), y.price).replace("買うと", "申し込むと")}
+            itsu={nyukyu(world.year, y.age)} rows={[["査定", <><Satei dan={y.iru[0]} /><small>{y.dan + 1}段目／{CONFIG.satei.price.length}段</small></>], ...miruRows(y.miru)]}
             chi={[["父", y.sire, { id: y.oya[0] }], ["母", y.dam, ""], ["母の父", y.bms, { id: y.oya[1] }]]} />}
         </div>
       </div>

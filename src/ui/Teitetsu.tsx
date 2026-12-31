@@ -62,7 +62,7 @@ export function TeiMoti({ world }: { world: World }) {
             <div key={k} className="tei-gyo"><Tei k={k} s={36} /><b className="n">×{n}</b><i>→</i><Tei k={k + 1} s={36} /><b className="n">×1</b><small>いま {tei[k]}個</small>
               <button type="button" disabled={tei[k]! < n} onClick={() => dispatch({ type: "kaeru", k })}>交換</button></div>
           ))}
-          <p className={error ? "ng" : ""}>{error || "蹄鉄は、良い幼駒や牝馬を手に入れるときに使います"}</p></>}
+          {error && <p className="ng">{error}</p>}</>}
         </div>
       </div>, sc)}
     </>
@@ -78,7 +78,7 @@ function Moratta({ world, k, title, rows }: { world: World; k: string; title?: s
       <span className="tei-ita morau"><Tei k={n[0]![0]} s={122} />
         <span>{title && <small>{title}</small>}{rows.length > 1 || title ? <span className="mo-r">{rows.map(([t, i]) => <span key={t}>{t}<IruMark iru={i} /></span>)}</span> : <small>{rows[0]![0]}</small>}
           <b>{n.map(([c, x]) => `${IRO[c]}${n.length > 1 || x > 1 ? `${x}個` : "の蹄鉄"}`).join("と")}を手に入れた</b>
-          <em>良い幼駒や牝馬を手に入れるときに使えます</em><span className="tei-moti"><Kazu tei={teiOf(ownerAt(world))} /></span></span></span>
+          <span className="tei-moti"><Kazu tei={teiOf(ownerAt(world))} /></span></span></span>
     </button>
   );
 }

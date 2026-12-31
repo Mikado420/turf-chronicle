@@ -46,9 +46,9 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
       </Ita> : sheet?.kind === "data" ? <>
         {button(272, 100, 300, "記録を保存する", save, !started)}
         {button(272, 144, 300, "記録を読み込む", () => file.current!.click())}
-        {button(272, 188, 300, "遊んだ結果をJSONで書き出す", () => void give("turf-chronicle-log.json", logOf(world!)), !started)}
+        {button(272, 188, 300, "遊んだ結果を書き出す", () => void give("turf-chronicle-log.json", logOf(world!)), !started)}
         {button(272, 232, 300, "最初からやり直す", () => setSheet({ kind: "reset" }), !started)}
-        <Ita x={172} y={290} w={500} h={46} style={{ ...mid, fontSize: 12 }}>{message || `別の端末へ続きを移せます　この版：${BUILT}`}</Ita>
+        <Ita x={172} y={290} w={500} h={46} style={{ ...mid, fontSize: 12 }}>{message || `この版：${BUILT}`}</Ita>
       </> : sheet ? <>
         <Ita x={172} y={110} w={500} h={120} style={{ display: "block", padding: "16px 24px", lineHeight: "26px" }}>
           {sheet.kind === "load" ? <><b>この記録を読み込みますか。</b><div>{who(sheet.found)}</div>{started && <div className="f12 g">今の記録は消えます：{who(world!)}</div>}</> : <b>今の記録はすべて消えます。やり直しますか。</b>}
@@ -72,13 +72,12 @@ export function Settei({ world, net, first, close }: { world: World | null; net?
 
         <Ita x={440} y={60} w={360} h={28} style={{ padding: "0 16px" }}><b>画質</b></Ita>
         <Seg items={[["auto", "自動"], ["light", "軽い"], ["high", "高画質"]]} on={sound.quality} x={440} y={94} w={116} h={34} onPick={v => setSound({ quality: v as typeof sound.quality })} />
-        <Ita x={440} y={134} w={360} h={28} style={{ padding: "0 14px", fontSize: 11 }}>自動は、動きがなめらかになるように調整する</Ita>
-        <Ita x={440} y={176} w={360} h={28} style={{ padding: "0 16px" }}><b>引き継ぎ</b><span className="f12 g sp">{net ? "機種を替えるときに使う" : "この版では「記録の保存」で移します"}</span></Ita>
-        {button(440, 210, 177, "コードを見る", () => setSheet({ kind: "hikitsugi" }), !net)}
-        {button(623, 210, 177, "コードを入れる", () => setSheet({ kind: "hikitsugi" }), !net)}
-        <Ita x={440} y={260} w={360} h={28} style={{ padding: "0 16px" }}><b>このゲームについて</b></Ita>
-        {button(440, 294, 360, `使った${CONFIG.koe ? "音声・" : ""}音源・書体　»`,() => setSheet({ kind: "credit" }))}
-        {!net && button(440, 334, 360, "記録の保存・やり直し", () => setSheet({ kind: "data" }))}
+        <Ita x={440} y={144} w={360} h={28} style={{ padding: "0 16px" }}><b>引き継ぎ</b><span className="f12 g sp">{!net && "この版では「記録の保存」で移します"}</span></Ita>
+        {button(440, 178, 177, "コードを見る", () => setSheet({ kind: "hikitsugi" }), !net)}
+        {button(623, 178, 177, "コードを入れる", () => setSheet({ kind: "hikitsugi" }), !net)}
+        <Ita x={440} y={228} w={360} h={28} style={{ padding: "0 16px" }}><b>このゲームについて</b></Ita>
+        {button(440, 262, 360, `使った${CONFIG.koe ? "音声・" : ""}音源・書体　»`,() => setSheet({ kind: "credit" }))}
+        {!net && button(440, 302, 360, "記録の保存・やり直し", () => setSheet({ kind: "data" }))}
       </>}
       <input ref={file} type="file" accept=".txt,text/plain" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ""; }} />
     </Gamen>

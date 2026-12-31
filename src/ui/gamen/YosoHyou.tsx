@@ -59,7 +59,7 @@ export function YosoHyou({ rows, size, high, ninki, onNinki, shown, onPick, mark
   const [menu, setMenu] = useState<{ n: number; top: number } | null>(null);
   return (
     <>
-      <div className="y-th hyou"><span>枠</span><span>印</span><span className="l">馬名・脚質</span><button type="button" aria-pressed={ninki} onClick={onNinki}>{ninki ? "人気順▼" : "単勝"}</button><span>前走</span><span>2走</span><span>3走</span></div>
+      <div className="y-th hyou"><span>枠</span><span>印</span><span className="l">馬名</span><button type="button" aria-pressed={ninki} onClick={onNinki}>{ninki ? "人気順▼" : "単勝"}</button><span>前走</span><span>2走</span><span>3走</span></div>
       <div className="y-rows">
         {rows.map(e => {
           const h = e.horse, i = e.n - 1, runs = runsOf(h).slice(-3).reverse();
@@ -70,7 +70,7 @@ export function YosoHyou({ rows, size, high, ninki, onNinki, shown, onPick, mark
                 const at = HEAD + el.offsetTop - el.closest(".y-rows")!.scrollTop + ROW / 2 - MENU / 2; setMenu({ n: i, top: Math.min(high - MENU - 4, Math.max(4, at)) });
               }} />
               <button type="button" className="y-uma" aria-pressed={e.n === shown} onClick={() => onPick(i)}>
-                <span className="y-name"><b className={h.name.length > 8 ? "nagai" : ""}>{h.name}</b><small><Ashi style={h.style} />{e.out ? <i>出走取消</i> : h.style}<span className="y-mon"><Mon h={h} s={18} /></span></small></span>
+                <span className="y-name"><b className={h.name.length > 8 ? "nagai" : ""}>{h.name}</b><small><Ashi style={h.style} />{e.out && <i>出走取消</i>}<span className="y-mon"><Mon h={h} s={18} /></span></small></span>
                 <span className="y-odds">{e.out ? <small>取消</small> : e.odds && <><b className={e.odds.win < 10 ? "low" : ""}>{e.odds.win.toFixed(1)}</b><small>{e.odds.pop}人気</small></>}</span>
                 {[0, 1, 2].map(k => { const r = runs[k], g = r && kakuOf(r); return <span key={k} className={`y-run ${r ? iroOf(r) : ""}`}>{r && <><b>{placeText(r)}</b><i style={{ background: g![1] }}>{g![0]}</i></>}</span>; })}
               </button>

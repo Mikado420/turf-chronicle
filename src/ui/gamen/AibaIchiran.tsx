@@ -46,7 +46,7 @@ function Narabi({ world, horses, go, mada }: Props) {
               <small><b className={h.sex === "牝" ? "qme" : "qos"}>{h.sex}{h.age}</b>{h.starts}戦{h.wins}勝{mada(h.id) ? <em className="qmi2">まだ伝えていません</em> : <em className={iro}>{yo}</em>}</small>
             </span>
             <span className="qyo" style={{ paddingRight: r }}>
-              {rows.length ? rows.slice(0, 3).map(y => <Fuda key={y.id} y={y} />) : <span className="qnashi"><b>予定がありません</b><small>{h.paused ? "休止中です" : "押して次走を決める"}</small></span>}
+              {rows.length ? rows.slice(0, 3).map(y => <Fuda key={y.id} y={y} />) : <span className="qnashi"><b>予定がありません</b>{h.paused && <small>休止中です</small>}</span>}
               <span className="qato">{rows.length > 3 && <small>ほか{rows.length - 3}走</small>}{need && <b className="qno">！</b>}<u>›</u></span>
             </span>
           </button>

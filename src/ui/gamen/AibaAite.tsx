@@ -24,7 +24,6 @@ export function AiteList({ v, onUma }: { v: Shutsuba | undefined; onUma: (x: Shu
         </button>
       ))}
       {!v.rows.length && <p className="ai-kara">{v.tooi ? "まだ、出る馬は分かりません" : "いま予定している馬はいません"}</p>}
-      {!v.kimari && <p className="qhosoku">{v.tooi && `名馬の予定は、${CONFIG.yotei.meiba}週前から分かります。`}ほかの馬は、その週の始めに決まります。</p>}
     </div>
   );
 }
@@ -35,7 +34,7 @@ export function AiteUma({ world, x }: { world: World; x: ShutsubaUma }) {
   if (h && run) return <div className="ai-aiu"><YosoKekka world={world} horse={h} run={run} entries={[]} full={false} wide onClose={() => setRun(null)} /></div>;
   return (
     <div className="ai-aiu">
-      <p className="qpro"><Fuda x={x} /><Ume x={x} />{h && <span>{h.coatName}</span>}<span><b className="n">{x.starts}</b>戦<b className="n">{x.wins}</b>勝</span><span>{x.style}</span>{x.kind === "hito" && <Chijimu>{`${x.owner}さん`}</Chijimu>}{h?.title && <Chijimu className="qim">{h.title}</Chijimu>}</p>
+      <p className="qpro"><Fuda x={x} /><Ume x={x} />{h && <span>{h.coatName}</span>}<span><b className="n">{x.starts}</b>戦<b className="n">{x.wins}</b>勝</span>{x.kind === "hito" && <Chijimu>{`${x.owner}さん`}</Chijimu>}{h?.title && <Chijimu className="qim">{h.title}</Chijimu>}</p>
       {h ? <SeisekiHyo h={h} full={false} wide onRun={setRun} /> : <p className="ai-kara">読み込んでいます</p>}
     </div>
   );

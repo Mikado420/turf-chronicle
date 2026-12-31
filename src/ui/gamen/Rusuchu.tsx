@@ -32,7 +32,7 @@ export function Rusuchu({ world, rusu, prep }: { world: World; rusu: Rusu; prep:
           <Ita key={first.id} x={44} y={y} w={466} h={48} line={.9} style={{ padding: "0 8px 0 16px", gap: 8 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: "18px" }}>
               <div className="cut"><b>{first.name}</b><span className="f12 g">　{first.now}歳　{h ? "休止中" : "戻しました"}{first.run && `　${first.run}`}</span></div>
-              <div className="f12 cut">{!h ? "次走は「愛馬」で決めます" : !h.wait ? `いま戻すと${h.age}歳` : <><span className="kin">いま戻すと{h.age}歳になります</span>　{backWeek(h.wait)}からなら年をとりません</>}</div>
+              <div className="f12 cut">{!h ? "" : !h.wait ? `いま戻すと${h.age}歳` : <><span className="kin">いま戻すと{h.age}歳になります</span>　{backWeek(h.wait)}からなら年をとりません</>}</div>
             </div>
             {h && <button className="modosu" disabled={!prep || asked.includes(first.id)} onClick={() => back(first.id)}>戻す</button>}
           </Ita>
@@ -45,7 +45,7 @@ export function Rusuchu({ world, rusu, prep }: { world: World; rusu: Rusu; prep:
       <Ita x={530} y={196} w={270} h={26} line={0} style={{ padding: "0 14px" }}><span className="f12 g">話題</span></Ita>
       <Note x={530} y={224} w={270} h={84}><div className="f12" style={{ lineHeight: "18px" }}>{rusu.news.length ? rusu.news.map((t, i) => <div key={i} className="cut">{t}</div>) : "ありません"}</div></Note>
 
-      <Note x={44} y={340} w={466} h={36}><span className="f12">{prep || !horses.length ? `戻さない馬は休止のまま（${CONFIG.rest.pauseMax}週まで）。「休養」からも戻せます` : "いまは週の途中です。準備になったら「休養」から戻せます"}</span></Note>
+      <Note x={44} y={340} w={466} h={36}><span className="f12">{prep || !horses.length ? `戻さない馬は休止のまま（${CONFIG.rest.pauseMax}週まで）` : "いまは週の途中です。準備になったら「休養」から戻せます"}</span></Note>
       <Red x={530} y={328} w={314} h={48} onClick={() => online()?.seen()}>{rest.size ? "休止のまま進む" : "進む"}</Red>
     </Gamen>
   );
