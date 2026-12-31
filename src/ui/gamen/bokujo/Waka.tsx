@@ -3,18 +3,20 @@ import { useState } from "react";
 import { kettoView, koView, kyusha, waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { dispatch, useStore } from "../../store";
+import { chiisai, Engi, namaeOf, type Ban } from "../../Tanjo";
+import { weekLabel } from "../../format";
 import { Confirm, owner, type Ask, type BP } from "./parts";
 import { Baba, Hyo, Tokui, Uma, Waku } from "./Seisan";
 
 type Colt = ReturnType<typeof waitingView>[number];
-const MIRU = ["血統表", "見立て"] as const;
+const MIRU = ["血統表", "見立て", "日誌"] as const;
 export const canEnter = (c: Colt, year: number, month: number): boolean => year > c.year || (year === c.year && month >= 6);
 /** 次の予定 */
 export const yotei = (c: Colt, year: number, month: number): string => canEnter(c, year, month) ? "入厩できる" : year >= c.year ? (month === 5 ? "来月 入厩" : "6月 入厩") : c.age === 0 ? "来年 1歳" : "来年6月 入厩";
 
 export function Waka({ world, left, go, uma }: BP & { uma?: string }) {
   const me = owner(world), list = waitingView(world), month = monthAt(world.week);
-  const [at, setAt] = useState(() => Math.max(0, list.findIndex(c => c.id === uma))), [miru, setMiru] = useState(0), [ask, setAsk] = useState<Ask | null>(null);
+  const [at, setAt] = useState(() => Math.max(0, list.findIndex(c => c.id === uma))), [miru, setMiru] = useState(0), [ask, setAsk] = useState<Ask | null>(null), [engi, setEngi] = useState<Ban | null>(null);
   useStore();
   const x = list[at % Math.max(1, list.length)];
   if (!x) return <Waku title="若駒" onBack={() => go("top")} left={left} medals={me.medals} narabi foot={<button type="button" onClick={() => go("kau")}>馬を買う</button>}><div className="k-kami"><p className="k-none">待っている若駒はいません</p></div></Waku>;
@@ -41,13 +43,25 @@ export function Waka({ world, left, go, uma }: BP & { uma?: string }) {
         </div>
       </div>
       <div className="k-migi">
-        {miru === 0 ? <><Hyo top={ketto?.s ?? (ketto && { name: x.sire, fuda: [] })} oya="父" /><Hyo top={ketto?.d ?? (ketto && { name: "", fuda: [] })} oya="母" /></> : <>
+        {miru === 0 ? <><Hyo top={ketto?.s ?? (ketto && { name: x.sire, fuda: [] })} oya="父" /><Hyo top={ketto?.d ?? (ketto && { name: "", fuda: [] })} oya="母" /></> : miru === 2 ? <Nisshi x={x} onMiru={setEngi} /> : <>
           <div className="k-kami k-mt"><h4>牧場長の見立て</h4><p className="big">「{x.opinion}」</p></div>
           <div className="k-kami k-mt"><h4>血統から見ると</h4>{ketto?.baba && <p><Tokui list={ketto.fuda} ji s={24} />　<Baba {...ketto.baba} />　{Math.max(1000, ketto.baba.min)}〜{ketto.baba.max}mが合いそうです</p>}</div>
           <div className="k-kami k-mt"><h4>これからの流れ</h4><div className="k-nagare">{steps.map(([a, b, on]) => <span key={a} className={on ? "ima" : ""}>{a}{on ? "　いま" : ""}<small>{b}</small></span>)}</div></div>
         </>}
       </div>
       {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
+      {engi && <Engi again list={[engi]} onClose={() => setEngi(null)} />}
     </Waku>
+  );
+}
+
+/** 牧場日誌。新しい順。押すと、そのときの絵をもう一度見られる */
+function Nisshi({ x, onMiru }: { x: Colt; onMiru: (b: Ban) => void }) {
+  const list = (x.nisshi ?? []).slice().reverse();
+  return (
+    <div className="nz">
+      {list.map(p => <button type="button" key={`${p.year}-${p.week}`} data-oto="mekuru" onClick={() => onMiru({ p, name: namaeOf(x, p) })}><small>{weekLabel(p.year, p.week)}</small><span>{p.title && <b>{p.title}</b>}<span>{p.say}</span></span><i style={{ backgroundImage: `url(${chiisai(p)})` }} /></button>)}
+      {!list.length && <p>まだ何も書かれていません</p>}
+    </div>
   );
 }

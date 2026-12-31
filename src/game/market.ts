@@ -77,7 +77,7 @@ export function buy(world: World, o: Owner, index: number, name: string): void {
   else need(waiting(o) < B.colts, "これ以上は待たせられません");
   harau(o, iruOf(x!.price));
   o.medals -= x!.price;
-  const colt: Colt = { horse: { ...x!.horse, name: two ? name : "" }, price: x!.price, sire: x!.sire, year: world.year + 2 - age };
+  const colt: Colt = { horse: { ...x!.horse, name: two ? name : "" }, price: x!.price, sire: x!.sire, year: world.year + 2 - age, got: absWeek(world) };
   const book = foalBook(world);
   o.market[index] = offer(world, o, index, usedNames(world).add(name), book, stallions(world, book)); // 売れたら、すぐ次の馬が来る
   if (two && ripe(world, colt)) join(world, o, colt);

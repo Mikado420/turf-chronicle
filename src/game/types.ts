@@ -21,7 +21,7 @@ export interface Miru { grade: "A" | "B" | "C"; muki: "芝" | "ダ"; min: number
 /** 史実の幼駒への申し込み。お金と蹄鉄は先に受け取り、外れたら返す */
 export interface Moshi { id: string; born: number; name: string; price: number; iru: Iru }
 /** 入厩を待つ馬（1歳・生まれた仔・5月までに買った2歳）。year=その年の6月から入厩できる。名前が空なら入厩のときに付ける */
-export interface Colt { horse: Horse; price: number; sire: string; year: number }
+export interface Colt { horse: Horse; price: number; sire: string; year: number; /** 買った週（通しの週）。牧場日誌は、ここから先だけ書く */ got?: number }
 /** 種付け・借りた牝馬の予定。6月に抽選、翌年4月に生まれる */
 export interface Plan { sire: string; dam: string; name: string; fee: number; rent: number; year: number; drawn?: boolean; iru?: Iru; /** 種付け料を受け取る馬主（友達の愛馬を付けたとき） */ to?: string }
 /** セリの1頭。limits=馬主ごとの上限額、cpu=CPUの上限（画面に渡さない）、sold=落札した馬主（"cpu"・""=買い手なし） */

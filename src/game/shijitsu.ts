@@ -5,7 +5,7 @@ import { calendarOf, monthAt } from "./koyomi";
 import { komaDan } from "./hanshoku";
 import { lookupOf, MEIBA_BY_ID, yomi } from "./kettou";
 import { free, waiting } from "./owner";
-import { seeded } from "./seed";
+import { absWeek, seeded } from "./seed";
 import { need } from "./sewa";
 import { harau, modosu } from "./teitetsu";
 import type { Iru, Owner, World } from "./types";
@@ -57,7 +57,7 @@ export function chusen(world: World): void {
         const { breed: _b, titles: _t, title: _n, ...h } = toHorse(m), sire = h.sireId ? yomi(lookupOf(world)(h.sireId)?.name ?? "") : "";
         o.kaiYear = world.year;
         (world.kai ??= {})[kaiKey(id, x.born)] = o.id;
-        (o.colts ??= []).push({ horse: { ...h, id: `${KAI}${x.born}-${id}`, kind: "player", birthYear: x.born, titles: [] }, price: x.price, sire, year: x.born + 2 });
+        (o.colts ??= []).push({ horse: { ...h, id: `${KAI}${x.born}-${id}`, kind: "player", birthYear: x.born, titles: [] }, price: x.price, sire, year: x.born + 2, got: absWeek(world) });
       }
       (world.pending ??= []).push({ owner: o.id, kind: "kai", name: x.name, text: o === win ? `${x.name}を手に入れました。入厩は${x.born + 2}年の6月です` : `${x.name}は抽選で外れました。お金と蹄鉄は戻りました` });
     }

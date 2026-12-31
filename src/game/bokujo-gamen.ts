@@ -1,6 +1,7 @@
 // 牧場の画面が使う見せる形。素質などの隠す値は入れない
 import { CONFIG } from "../config";
 import { calendarOf } from "./koyomi";
+import { nisshiOf, type Page } from "./nisshi";
 import type { Horse } from "../core/types";
 import { komaDan, foalBook, stallions, tsutawaru } from "./hanshoku";
 import { miruOf } from "./mitate";
@@ -54,8 +55,8 @@ export function shijitsuView(world: World, no = ME): ShijitsuView[] {
 }
 
 /** 入厩を待つ馬。ready=6月以降で入厩できる */
-export const waitingView = (world: World, no = ME): (YoungView & { name: string; year: number })[] =>
-  (world.owners[no]?.colts ?? []).map((c, i) => ({ ...young(world, c.horse, c.sire, c.price, mitateText(c.horse, CONFIG.bokujo.facility.miss[world.owners[no]!.facilities.育成厩舎]!), i, no), name: c.horse.name, year: c.year }));
+export const waitingView = (world: World, no = ME): (YoungView & { name: string; year: number; /** 牧場日誌。古い順 */ nisshi: Page[] })[] =>
+  (world.owners[no]?.colts ?? []).map((c, i) => ({ ...young(world, c.horse, c.sire, c.price, mitateText(c.horse, CONFIG.bokujo.facility.miss[world.owners[no]!.facilities.育成厩舎]!), i, no), name: c.horse.name, year: c.year, nisshi: nisshiOf(world, c) }));
 
 /** 調教師を選べる厩舎の馬（まだ走っていない、または調教師が引退した） */
 export const trainerChoice = (world: World, no = ME): HorseView[] => Object.values(world.horses)

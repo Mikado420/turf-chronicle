@@ -4,7 +4,7 @@ import { free, waiting } from "./owner";
 import { usedNames } from "./market";
 import { foalBook, stallions } from "./hanshoku";
 import { urimono, worth } from "./ichiba";
-import { seeded } from "./seed";
+import { absWeek, seeded } from "./seed";
 import { need } from "./sewa";
 import { mitame } from "./mitate";
 import { KAI } from "./shijitsu";
@@ -75,7 +75,7 @@ function hammer(world: World, seri: Seri, lot: Lot): void {
   if (buyer) {
     buyer.medals -= lot.price;
     harau(buyer, iruOfLot(lot));
-    (buyer.colts ??= []).push({ horse: { ...lot.horse, name: "" }, price: lot.price, sire: lot.sire, year: world.year + 1 });
+    (buyer.colts ??= []).push({ horse: { ...lot.horse, name: "" }, price: lot.price, sire: lot.sire, year: world.year + 1, got: absWeek(world) });
   }
   const seller = world.owners.find(o => o.id === lot.consignor);
   if (seller) {

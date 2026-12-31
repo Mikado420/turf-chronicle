@@ -124,6 +124,9 @@ export const CONFIG = {
   // 共通の競馬界（server/）。秒と回数の上限。stay=切れても参加中とみなす、idle=触らないと人数から外す（60+20）、result=結果の画面、back=1人から2人に戻ったときの最低の残り、slack=レース1つの前後の余裕、share=ほかの人へまとめて配る間
   // people=馬主、conns=同時の接続、same=同じ所からの同時の接続、bytes=1つの文、bets=1レースの点数、mute=ping が来ない接続を切れたとみなす秒、rate・burst=1秒とまとめての回数、wrong=引き継ぎの間違いを待たせない回数、wait=待つ秒（倍に増える、最大 waitMax）、joins=同じ所から1日の登録、keep=控えの日数、acts=二重を防ぐために覚える操作の数、retry=失敗したときにやり直すまで（倍に増える、最大 retryMax）
   server: { stay: 120, idle: 80, mute: 75, result: 60, back: 30, slack: 20, share: 1.5, people: 50, conns: 120, same: 20, bytes: 262144, bets: 5000, rate: 20, burst: 60, wrong: 5, wait: 30, waitMax: 3600, joins: 5, keep: 7, acts: 30, retry: 5, retryMax: 300, tomo: 30, koto: 30, kotoKeep: 100, tsuho: 100 },
+  // 牧場日誌の演出（game/nisshi.ts）。それぞれ [銀, 金, 虹] の境目。yoake=5つの力の平均（先頭の景色も同じ）、hoshi=いちばん高い力、inazuma=気性が激しい子の瞬発力か根性、mangetsu=遅咲きの子の平均（long=成長力の足し）、sakura=体質、kan=虹に要る父と母のGⅠの数
+  // yuhi・kogarashi・ame=スタミナ・瞬発力・根性、natsu=早く仕上がる子の平均、yuki=素直な子の平均。rate=生まれた週に出す割合（出なかった子は1歳で出る）、weak=体が弱いとみる体質、ushiro=後ろから行くとみる前へ行く好み
+  nisshi: { rate: 0.7, yoake: [72, 75, 78], hoshi: [78, 80, 82], inazuma: [71, 74, 77], mangetsu: [70, 73, 76], long: 1.5, sakura: [85, 90, 95], kan: 3, yuhi: [75, 78, 81], kogarashi: [73, 76, 79], ame: [74, 77, 80], natsu: [70, 73, 76], yuki: [66.5, 69, 71], weak: 66, ushiro: 1, month: { umare: 4, aki: 10, fuyu: 12 } },
   kekka: { years: 6 }, // 終わったレースの結果を残す年数
   hitokoto: ["これは来る", "穴で狙う", "応援してる", "楽しみ", "すごい", "悔しい"], // 一言の決まった言葉
   // 端末からサーバーへのつなぎ方（ui/tsushin.ts）。秒。retry=つなぎ直すまで（倍に増える、最大 retryMax）、ping=生きているか確かめる間、dead=何も届かなければ切れたとみなす、quick=画面に戻ったときの返事の期限、touch=さわっている印の間（server.idle より短く）、asks=同時に聞く数

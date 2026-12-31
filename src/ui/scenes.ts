@@ -152,6 +152,7 @@ export function openScene(name: string): Scene | null {
     const { world, horseId } = aibaWorld();
     return { screen: "game", world, start: { left: 130, page: { ...(typeof view === "string" ? { view } : view), horseId } } };
   }
+  if (name === "誕生") { const world = bokujoWorld("top", SILK); world.week = weekOf(4, 1); planWeek(world); return { screen: "game", world }; } // ?engi=yoake.2 で、演出を選んで見る（ui/Tanjo.tsx）
   if (name === "準備") return { screen: "game", world: threeHorses() };
   const boku = BOKUJO[name.replace("-いっぱい", "")];
   if (boku) return { screen: "game", world: bokujoWorld(boku, SILK, name.endsWith("-いっぱい")), start: { left: 130, page: { view: "ranch", boku } } };
