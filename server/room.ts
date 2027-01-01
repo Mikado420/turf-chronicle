@@ -15,6 +15,7 @@ import { mado, open, phaseOf, state, text } from "./mado";
 import { waits } from "./rusu";
 import { no, Seki, type Conn, type Deps } from "./seki";
 import { hosei } from "./hosei";
+import { kesu } from "./kesu";
 import { Store, type Saved } from "./store";
 import { active, iru, newStage, nextAt, setLimit, stageKey, step, yearsFor } from "./susumu";
 
@@ -51,6 +52,7 @@ export class Room {
       }
       await this.restore(now);
       hosei(this.now);
+      this.keshi();
       const here = this.seki.here();
       this.now.meta.members.forEach((m, i) => { if (!here.has(i) && m.gone === undefined) m.gone = now; });
       this.save();
@@ -59,6 +61,13 @@ export class Room {
     }
     const need = yearsFor(this.now.world);
     if (need.length) await this.deps.years(need);
+  }
+  /** 馬主を消す（kesu.ts）。後ろの人は番号がずれるので、いったん切る（端末が自動でつなぎ直す） */
+  private keshi(): boolean {
+    const at = kesu(this.now);
+    if (at === undefined) return false;
+    for (const c of this.deps.conns()) { const seat = c.get(); if ((seat.no ?? -1) >= at) { c.set({ ...seat, no: undefined }); c.close(4010, "つなぎ直します"); } }
+    return true;
   }
   /** 種は53ビット。短いと、見えている結果から総当たりで当てられる */
   private seed(): number {
@@ -269,6 +278,7 @@ export class Room {
       } else if (!next.closing) this.shareAt ??= now + S.share * 1000;
       this.save();
     }
+    if (this.keshi()) { const here = this.seki.here(); this.now.meta.members.forEach((m, i) => { if (!here.has(i)) m.gone ??= now; }); this.save(); this.shareAt = now; }
     if (hosei(this.now)) { this.save(); this.shareAt = now; } // 読み込みのときに当てられなかった手直し
     const all = this.shareAt !== undefined && now >= this.shareAt;
     if (all) this.shareAt = undefined;

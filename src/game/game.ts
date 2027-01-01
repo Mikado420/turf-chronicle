@@ -31,7 +31,7 @@ export const isLastWeek = (world: World): boolean => world.week >= 52 || monthAt
 
 function newGame(world: World, name: string, silk: Owner["silk"], no: number): void {
   need(no === world.owners.length, "もう始まっています");
-  const owner = newOwner(`o${no + 1}`, name, silk);
+  const owner = newOwner(`o${Math.max(0, ...world.owners.map(o => +o.id.slice(1) || 0)) + 1}`, name, silk); // 途中の人が消えていても、番号が重ならない
   if (no > 0) { // 2人目からは、進んでいる競馬界に加わる
     need(world.phase === "prep", "今はできません");
     world.owners.push(owner);
