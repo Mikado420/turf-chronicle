@@ -42,9 +42,12 @@ vec3 coat(vec3 r,float dark,float warm,float lod,out float gl){vec4 a=pc(0),b=pc
  float dp=smoothstep(.42,.62,texture(uNo,q*2.1+a.w*3.).g)*k.z*smoothstep(.7,1.1,r.y);c=mix(c,c*1.55+.03,dp);
  float legs=1.-smoothstep(.55,.95,r.y);c=mix(c,m.rgb,clamp(dark*m.a+legs*k.z*.35,0.,1.));gl=1.;
  vec2 e=r.xy-vec2(1.115,1.955);float S=dot(e,vec2(.6428,-.7660))/1.055,Hh=dot(e,vec2(.7660,.6428))/1.055,wd=0.;
- wd=max(k.x*(1.-smoothstep(.0,.030,abs(S-.135)))*.032,k.y*smoothstep(.10,.16,S)*(1.-smoothstep(.49,.55,S)));
- if(r.x>1.){float t=smoothstep(.004,-.004,az-wd-(n1.r-.5)*.02)*step(.015,Hh)*step(.004,wd);c=mix(c,vec3(.70,.67,.63),t);}
- float sk=r.x>0.?(r.z<0.?s.x:s.y):(r.z<0.?s.z:s.w);if(r.y<.75){float t=smoothstep(.012,-.012,r.y-sk-(n1.g-.5)*.05)*step(.05,sk);c=mix(c,vec3(.76,.73,.69),t);
+ float vv=a.w*6.2832,es=(S-.135)/(.032*max(k.x,1.)*(S>.135&&k.y>0.?2.4+1.6*fract(a.w*7.3):1.+.35*fract(a.w*5.1))),me=1.+.26*sin(S*15.+vv*7.)+.16*sin(S*34.+vv*3.);float azs=abs(r.z-.007*sin(vv*3.)-.007*sin(S*10.+vv*5.)*smoothstep(.16,.3,S));
+ wd=max(max(k.x,0.)*pow(max(1.-es*es,0.),.7)*.031*(k.y>0.?.78:1.)*(1.+.22*sin(vv*5.)+.12*sin(S*60.+vv*9.)),me*max(k.y*smoothstep(.07,.19,S)*sqrt(1.-smoothstep(.40,.55,S)),fract(k.w)*smoothstep(.32,.45,S)*sqrt(1.-smoothstep(.50,.60,S))));   // k.x 額の星（負の数は三日月）、k.y 鼻すじ、k.w の小数 鼻の白
+ if(r.x>1.){float t=smoothstep(.0045,-.0045,azs-wd-(n1.r-.5)*.018-(n2.b-.5)*.014)*step(.015,Hh)*step(.004,wd);
+  if(k.x<0.){float R=-.036*k.x;vec2 p=vec2(S-.135,r.z);t=max(t,smoothstep(R,R-.004,length(p))*smoothstep(R*.90-.004,R*.90,length(p-R*vec2(-.30,-.38)))*step(.015,Hh));}
+  c=mix(c,vec3(.70,.67,.63),t);}
+ float sk=r.x>0.?(r.z<0.?s.x:s.y):(r.z<0.?s.z:s.w);if(r.y<.75){float t=smoothstep(.012,-.012,r.y-sk*(1.+.10*sin(r.z*55.+r.x*40.+a.w*9.))-(n1.g-.5)*.06-(n2.b-.5)*.016)*step(.05,sk);c=mix(c,vec3(.76,.73,.69),t);
   float bd=smoothstep(.232,.240,r.y)*smoothstep(.462,.454,r.y);if(k.w>.5){c=mix(c,w.rgb*(.90+.10*sin(r.y*330.)),bd);gl=mix(1.,.15,bd);}}
  return c;}`;
 const GIRTH=`bool girth(vec3 r,inout vec3 c){if(r.x<.183||r.x>.277||r.y>1.215||r.y<.78)return false;c=r.x<.197||r.x>.263?vec3(.62,.52,.36):vec3(.02,.05,.20);return true;}`;   // 腹帯は形を足さず、体の表面に色で描く
@@ -138,7 +141,7 @@ export class Horses{
     const bg=new T.InstancedBufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute([-1,0,-1,1,0,-1,1,0,1,-1,0,1],3));bg.setIndex([0,2,1,0,3,2]);this.bi=new T.InstancedBufferAttribute(new Float32Array(max*4),4);bg.setAttribute('iA',this.bi);this.bo=new T.Mesh(bg,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,vertexShader:'in vec4 iA;uniform highp sampler2D uC;out vec2 q;void main(){int i=int(iA.w+.5);vec4 g=texelFetch(uC,ivec2(11,i),0);float c=cos(iA.z),s=sin(iA.z);vec2 p=position.xz*vec2(1.75,.80);q=position.xz;vec3 w=vec3(iA.x+p.x*c+p.y*s,0.,iA.y-p.x*s+p.y*c);w.y=g.z+g.x*w.x+g.y*w.z+.012;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:'in vec2 q;void main(){float r=dot(q,q);gl_FragColor=vec4(.008,.012,.006,.46*pow(max(0.,1.-r),1.6));}',polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));this.bo.frustumCulled=false;this.bo.renderOrder=1;this.group.add(this.bo);
     this.h=[];this.fr=new T.Frustum();this.m4=new T.Matrix4();this.sp=new T.Sphere(new T.Vector3(),1.75);this.lodBias=1;this.v=new T.Vector3()}
   add(o){const i=this.h.length,p=this.pal,W=(k,a)=>p.set(a,(i*12+k)*4),c=COATS[o.coat];
-    W(0,[...hex(c[0]),i*.37%1]);W(1,[...hex(c[1]),c[2]]);W(2,[...hex(c[3]),c[4]]);W(3,[o.star||0,o.stripe||0,c[6],o.wrap?1:0]);W(4,o.socks||[0,0,0,0]);W(5,[...hex(o.wrap||'#fff'),0]);W(6,[...hex(c[5]),0]);
+    W(0,[...hex(c[0]),o.kata??i*.37%1]);W(1,[...hex(c[1]),c[2]]);W(2,[...hex(c[3]),c[4]]);W(3,[o.star||0,o.stripe||0,c[6],(o.wrap?1:0)+(o.hana||0)]);W(4,o.socks||[0,0,0,0]);W(5,[...hex(o.wrap||'#fff'),0]);W(6,[...hex(c[5]),0]);
     W(7,[...hex(o.silk[0]),o.silk[2]]);W(8,[...hex(o.silk[1]),o.silk[3]||0]);W(9,[...hex(o.cap),0]);W(10,[...hex(o.cloth),i]);this.P.needsUpdate=true;
     const h={i,phase:(i*.618)%1,v:o.v??16.5,lead:o.lead||1,time:0,seed:i*1.7,x:o.x||0,y:0,z:o.z||0,yaw:o.yaw||0,look:0};this.h.push(h);return h}
   /** 次のレースの馬に入れ替える */

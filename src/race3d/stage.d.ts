@@ -1,6 +1,6 @@
 import type { Race } from "../core/types";
 export type Shot = "gate" | "tv" | "low" | "win" | "me" | "jk" | "sky";
-export interface StageHorse { no: number; name: string; coat: string; cap: string; silk: [string, string, number]; star?: number; stripe?: number; socks?: number[] }
+export interface StageHorse { no: number; name: string; coat: string; cap: string; silk: [string, string, number]; star?: number; stripe?: number; /** 鼻の白 */ hana?: number; /** 模様のゆらぎ（0〜1） */ kata?: number; socks?: number[] }
 export interface Frame { s: number[]; d: number[]; v: number[]; out: (0 | 1 | 2)[]; shot: Shot }
 export class Stage {
   static load(): Promise<Stage>;

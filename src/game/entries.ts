@@ -72,9 +72,10 @@ function planRace(world: World, race: Race, taken: Set<string>, index: number): 
   const skip = Math.max(0, Math.min(free.length - need, Math.round(free.length * (C.pickFrom[rank(race.grade)] ?? 0)))), order = [...free.slice(skip), ...free.slice(0, skip).reverse()];
   for (const h of [...shuffle(others.filter(right), r).sort(entryOrder(race)), ...order]) if (field.length < size) add(h);
 
-  if (field.length < least) {
+  // 出られる馬が足りない（春の3歳牝馬など）ときは、その場で足す
+  if (field.length < size) {
     const used = new Set([...Object.values(world.horses), ...MEIBA].map(h => h.name));
-    for (let k = 0; field.length < least; k++) {
+    for (let k = 0; field.length < size; k++) {
       const h = makeFictional({
         age: ages[Math.floor(r() * ages.length)]!, id: `x${abs}-${index}-${k}`, used, year, surface: race.surface, distance: race.distance,
         sex: race.sex === "female" ? "female" : race.sex === "maleFemale" ? "male" : undefined,

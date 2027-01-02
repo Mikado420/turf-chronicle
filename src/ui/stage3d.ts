@@ -1,6 +1,7 @@
 // 3Dの舞台の読み込みと、馬の見た目。3Dを使うときだけ、部品をあとから読む
 import type { StageHorse } from "../race3d/stage";
 import { mix } from "../game/seed";
+import { shirushi3d } from "../game/shirushi";
 import type { EntryView } from "../game/view";
 import type { Owner } from "../game/types";
 import { frame } from "./format";
@@ -24,6 +25,6 @@ export function silkOf(e: Pick<EntryView, "horse">, owner: Owner | undefined): S
 }
 
 export function stageHorse(e: Pick<EntryView, "n" | "horse">, size: number, owner: Owner | undefined): StageHorse {
-  const k = silkOf(e, owner), m = mix(e.horse.id, "mark"), sock = (i: number) => ((m >>> (i * 3)) & 3) === 0 ? 0.16 + ((m >>> (12 + i)) & 3) * 0.05 : 0;
-  return { no: e.n, name: e.horse.name, coat: e.horse.coatName, cap: CAPS[frame(e.n, size) - 1]!, silk: [k.base, k.accent, k.pattern], star: (m >>> 20) & 1, stripe: (m >>> 21) % 4 === 0 ? 0.014 : 0, socks: [sock(0), sock(1), sock(2), sock(3)] };
+  const k = silkOf(e, owner);
+  return { no: e.n, name: e.horse.name, coat: e.horse.coatName, cap: CAPS[frame(e.n, size) - 1]!, silk: [k.base, k.accent, k.pattern], ...shirushi3d(e.horse.shirushi) };
 }

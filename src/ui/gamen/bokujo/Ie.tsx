@@ -52,7 +52,7 @@ export function Ie({ world, left, go, onBack }: BP & { onBack: () => void }) {
   };
   return (
     <Waku title="牧場" head={<TeiMoti world={world} />} tabs={BOKU_TABS} tab={0} onTab={bokuTab(go)} onBack={onBack} left={left} medals={me.medals} narabi why={`厩舎 ${waku.now}／${waku.max}頭　繁殖牝馬 ${mares.length}／${CONFIG.stable.mares}頭`}
-      foot={<><button type="button" onClick={() => go("ranch")}>牝馬を買う</button><button type="button" onClick={() => go("meihin")}>名牝を借りる</button><button type="button" disabled={!retiredView(world).length} onClick={() => go("intai")}>引退した愛馬</button></>}>
+      foot={<><button type="button" onClick={() => go("ranch")}>牝馬を買う</button><button type="button" onClick={() => go("meihin")}>名牝を借りる</button><button type="button" disabled={!retiredView(world).length} onClick={() => go("intai")}>引退した愛馬</button><button type="button" onClick={() => go("kabe")}>事務所の壁</button></>}>
       <div className="k-kami">
         <div className="k-ie th">
           <span>母</span>

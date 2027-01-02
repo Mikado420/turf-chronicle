@@ -43,7 +43,7 @@ export class Stage {
   setRace({ race, month, going, horses, sel }) {
     const v = venue(race), tk = this.tk; this.time = timeOf(race, month, going); this.sel = sel; this.list = horses; this.tm = 0;
     this.hs.reset(clothAtlas(horses.map(h => h ?? { no: "", name: "" })));
-    this.H = horses.map(h => { const x = this.hs.add({ coat: h?.coat ?? "鹿毛", star: h?.star, stripe: h?.stripe, socks: h?.socks, silk: h?.silk ?? ["#fff", "#fff", 0], cap: h?.cap ?? "#fff", cloth: "#2a2468" }); x.off = !h; return x; });
+    this.H = horses.map(h => { const x = this.hs.add({ coat: h?.coat ?? "鹿毛", star: h?.star, stripe: h?.stripe, hana: h?.hana, kata: h?.kata, socks: h?.socks, silk: h?.silk ?? ["#fff", "#fff", 0], cap: h?.cap ?? "#fff", cloth: "#2a2468" }); x.off = !h; return x; });
     if (tk.key !== v.key) tk.build(v);
     this.setTime(); this.shot = ""; this.bo = ""; this.bt = 9; this.eye = {};
     const { K } = this; K.mem = {}; K.lim = {}; K.ok = {}; K.skip = .6;

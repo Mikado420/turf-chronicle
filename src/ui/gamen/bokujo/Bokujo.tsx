@@ -9,6 +9,7 @@ import { Haigo } from "./Haigo";
 import { Hinba } from "./Hinba";
 import { Intai, Shisetsu } from "./Hoka";
 import { Ie } from "./Ie";
+import { Kabe } from "./Kabe";
 import { Kau } from "./Kau";
 import { Nyukyu } from "./Nyukyu";
 import type { BokuView, BP } from "./parts";
@@ -28,6 +29,7 @@ export function Bokujo({ world, left, page, onBack, aiba }: { world: World; left
     : view === "shitami" ? <Shitami {...p} />
     : view === "seri" ? <Seri {...p} />
     : view === "shisetsu" ? <Shisetsu {...p} />
+    : view === "kabe" ? <Kabe {...p} />
     : view === "intai" ? <Intai {...p} />
     : <Ie {...p} onBack={onBack} />;
   return <Kirikae id={view === "ranch" || view === "meihin" ? "hinba" : view}>{body}</Kirikae>;

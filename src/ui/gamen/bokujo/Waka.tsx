@@ -3,7 +3,8 @@ import { useState } from "react";
 import { kettoView, koView, kyusha, waitingView } from "../../miru";
 import { monthAt } from "../../../game/koyomi";
 import { dispatch, useStore } from "../../store";
-import { chiisai, Engi, namaeOf, type Ban } from "../../Tanjo";
+import { chiisai, Engi, type Ban } from "../../Engi";
+import { namaeOf } from "../../Tanjo";
 import { weekLabel } from "../../format";
 import { Confirm, owner, type Ask, type BP } from "./parts";
 import { Baba, Hyo, Tokui, Uma, Waku } from "./Seisan";
@@ -60,7 +61,7 @@ function Nisshi({ x, onMiru }: { x: Colt; onMiru: (b: Ban) => void }) {
   const list = (x.nisshi ?? []).slice().reverse();
   return (
     <div className="nz">
-      {list.map(p => <button type="button" key={`${p.year}-${p.week}`} data-oto="mekuru" onClick={() => onMiru({ p, name: namaeOf(x, p) })}><small>{weekLabel(p.year, p.week)}</small><span>{p.title && <b>{p.title}</b>}<span>{p.say}</span></span><i style={{ backgroundImage: `url(${chiisai(p)})` }} /></button>)}
+      {list.map(p => <button type="button" key={`${p.year}-${p.week}`} data-oto="mekuru" onClick={() => onMiru({ p, name: namaeOf(x, p) })}><small>{weekLabel(p.year, p.week)}</small><span className={p.kind}><span>{p.say}</span>{p.hint && <span>{p.hint}</span>}</span><i style={chiisai(p)} /></button>)}
       {!list.length && <p>まだ何も書かれていません</p>}
     </div>
   );

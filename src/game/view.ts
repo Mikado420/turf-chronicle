@@ -1,6 +1,7 @@
 // 画面に渡す形。隠す値（能力、個性、調子、疲れ、成長）はここで言葉と評価に変える
 import { oddsNow } from "./baken";
 import { coatOf } from "./keiro";
+import { shirushiOf } from "./shirushi";
 import { jockeyName, riderView, trainerName } from "./hito";
 import lines from "../data/lines.json";
 import { raceById, wins } from "../core/calendar";
@@ -41,7 +42,7 @@ export function horseView(world: World, h: Horse, full = false, no = ME): HorseV
   const ina = inaOf(h), gi = giOf(h), nushi = nushiOf(world, h);
   const view: HorseView = {
     id: h.id, name: h.name, sex: SEX[h.sex], age: ageNow(world, h), style: styleOf(h), body: h.body, bodyDiff: h.bodyDiff,
-    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }), ...(mine && r.jockey && { nori: jockeyName(r.jockey) }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }), ...(ina && { ina }), ...(gi && { gi }), ...(nushi && { nushi }),
+    coat: coatOf(h) === "芦毛" || coatOf(h) === "白毛" ? 3 : /[黒青]/.test(coatOf(h)) ? 2 : 1, coatName: coatOf(h), shirushi: shirushiOf(h), records: h.records.map(r => ({ ...r, ...(r.winner && r.place !== 1 && world.horses[r.winner] && { won: world.horses[r.winner]!.name }), ...(mine && r.jockey && { nori: jockeyName(r.jockey) }) })), starts, wins: wins(h), earnings: h.earnings, mine, ...(h.title && { title: h.title }), ...(ina && { ina }), ...(gi && { gi }), ...(nushi && { nushi }),
   };
   if (!full && !mine) return view;
   const s = statsNow(h, ...clockOf(world, h));

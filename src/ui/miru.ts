@@ -13,6 +13,7 @@ import { soraKeiro } from "../game/data";
 import { coatOf as keiro } from "../game/keiro";
 import * as kekka from "../game/kekka";
 import * as kiroku from "../game/kiroku";
+import * as nisshi from "../game/nisshi";
 import * as owner from "../game/owner";
 import { yearRecord as record } from "../game/record";
 import type { Replay } from "../game/replay";
@@ -122,6 +123,8 @@ export const mareView = (w: World) => { const m = motoOf(w); return m ? m.parts.
 export const ranchMareView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.ranchMares ?? [] : bokujo.ranchMareView(w); };
 export const seriView = (w: World) => { const m = motoOf(w); return m ? m.parts.seri ?? undefined : bokujo.seriView(w); };
 export const waitingView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.waiting ?? [] : gamen.waitingView(w); };
+export const atoView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.ato ?? [] : nisshi.atoView(w); };
+export const kabeView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.kabe ?? [] : nisshi.kabeView(w); };
 export const offerView = (w: World) => { const m = motoOf(w); return m ? m.parts.market?.offers ?? [] : gamen.offerView(w); };
 export const shijitsuView = (w: World) => { const m = motoOf(w); return m ? m.parts.market?.shijitsu ?? [] : gamen.shijitsuView(w); };
 export const retiredView = (w: World) => { const m = motoOf(w); return m ? m.parts.farm?.retired ?? [] : gamen.retiredView(w); };

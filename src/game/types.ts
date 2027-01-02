@@ -2,6 +2,7 @@ import type { Runner } from "../core/sim"; import type { Fate } from "./settle";
 // 画面と計算をつなぐ約束。変えるときは、使っている所をすべて直してから NOTES.md に書く
 import type { Bet, BetType, Sex, Gear, Horse, Policy, Race, Road, RunRecord, Style, TraitKey } from "../core/types"; import type { Settled } from "../core/money"; import type { SimEvent } from "../core/sim";
 import type { YoteiKun } from "./yotei";
+import type { Shirushi } from "./shirushi";
 export type Phase = "prep" | "vote" | "race" | "result";
 export type Watch = "skip" | "digest" | "full";
 export type Mark = "◎" | "○" | "▲" | "△" | "";
@@ -61,7 +62,7 @@ export interface NewsIssue { year: number; week: number; articles: NewsArticle[]
 export type Mood = "退屈" | "ふつう" | "面白い"
 export { STYLES, type Style } from "../core/types";
 /** 画面に渡してよい馬の情報。peak・traits・wave・fatigue・growth は決して入れない */
-export interface HorseView { id: string; name: string; sex: string; age: number; style: Style; body: number; bodyDiff: number; coat: 1 | 2 | 3; coatName: string; records: RunRecord[]; starts: number; wins: number; earnings: number; mine: boolean; title?: string /* 異名・二つ名 */; /** 画面に出す異名と、めずらしさ（mon.ts） */ ina?: [string, number]; /** 史実馬の札 */ gi?: "名馬" | "史実"; /** 馬主の番号と名前 */ nushi?: { no: number; name: string }; /** 調教師の見立てた素質（自分の馬だけ） */ soshitsu?: { j: string; t: string; toki: string }; rating?:Record<"speed" | "stamina" | "burst" | "guts" | "power", string>; known?: { text: string }[]; report?: string; opinion?: string; policy?: Policy; next?: string; restUntil?: number; price?: number; sire?: string; trainer?: string
+export interface HorseView { id: string; name: string; sex: string; age: number; style: Style; body: number; bodyDiff: number; coat: 1 | 2 | 3; coatName: string; /** 顔と脚の白い模様 */ shirushi: Shirushi; records: RunRecord[]; starts: number; wins: number; earnings: number; mine: boolean; title?: string /* 異名・二つ名 */; /** 画面に出す異名と、めずらしさ（mon.ts） */ ina?: [string, number]; /** 史実馬の札 */ gi?: "名馬" | "史実"; /** 馬主の番号と名前 */ nushi?: { no: number; name: string }; /** 調教師の見立てた素質（自分の馬だけ） */ soshitsu?: { j: string; t: string; toki: string }; rating?:Record<"speed" | "stamina" | "burst" | "guts" | "power", string>; known?: { text: string }[]; report?: string; opinion?: string; policy?: Policy; next?: string; restUntil?: number; price?: number; sire?: string; trainer?: string
   gear?: Gear; resting?: boolean; paused?: boolean; skillUsed?: boolean; ask?: Sodan; roads?: Road[]; yousu?: { tsukare: string; ashi: boolean }; yotei?: YoteiKun[]; kuzure?: { name: string; why: string }[] } // skillUsed=今週スキルを使った、ask=休養の相談、roads=引退したら選べる道、yousu=疲れの言葉と脚元の不安（報告の文と同じ中身）、yotei=次走からの予定、kuzure=出られなくなった予定
 /** owner=持ち主の番号（owners の位置）。書かなければ 0 */
 export type Action = { sec?: number; owner?: number } & ({ type: "newGame"; name: string; silk: Owner["silk"] } | { type: "buy"; offer: number; name: string } | { type: "mark"; raceId: string; n: number; mark: Mark } | { type: "bet"; raceId: string; bets: Bet[] } | { type: "answer"; horseId: string; next: string | null; policy?: Policy; /** 次走のあとの予定 */ yotei?: { id: string; rest?: number }[]; /** 次走の前に、いまから休ませる週 */ rest?: number; mato?: string | null } | { type: "rosen"; name?: string; ids?: string[]; drop?: number }

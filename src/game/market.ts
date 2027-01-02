@@ -49,7 +49,7 @@ const taken = (world: World, o: Owner): number => mine(world, o).length + (o.col
 
 /** 入厩。放牧地があると、体質の弱い若い馬が丈夫になりやすい */
 export function join(world: World, o: Owner, c: Colt): void {
-  const h: Horse = { ...c.horse, ownerId: o.id, price: c.price, policy: "auto", lastRun: absWeek(world) - CONFIG.ikusei.afterWeeks - 1 };
+  const h: Horse = { ...c.horse, ownerId: o.id, price: c.price, ...(c.got && { got: c.got }), policy: "auto", lastRun: absWeek(world) - CONFIG.ikusei.afterWeeks - 1 };
   const I = CONFIG.ikusei.build, r = seeded(world.seed, h.id, "build"), [lo, hi] = I.gain as [number, number];
   if (h.healthYoung < I.weak && r() < I.rate * B.facility.pasture[o.facilities.放牧地]!) h.health = Math.min(100, Math.round(h.healthYoung + lo + r() * (hi - lo)));
   world.horses[h.id] = h;

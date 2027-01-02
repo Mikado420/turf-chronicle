@@ -21,6 +21,7 @@
 - `shuboba.json`：`{kaigai,nihon:[{name,from,to,fee,kodashi,…}],kodashi:{id:0〜5}}`（0ランダム 1低い 2やや低い 3ふつう 4高い 5とても高い）
 - `hinba.json`：390頭 `{id?,name,kind:"haha"(母として有名)|"meiba"(名馬の牝馬),meihin,from?,to?(ない馬は meiba の breed),kodashi,foals:{子の名前:1 GⅠ馬|0 重賞馬など},rentFirst,rent}`
 - `coats.json`：史実の馬の毛色 `{馬の名前:毛色}`（8種類）。名馬1,227頭（記事のないレジェーロだけ無い）・名牝・種牡馬。出どころは Wikipedia日本語版の「競走馬」の表と血統表。作るのは `tools/keiro.py`。引くときは `coatOf`（`keiro.ts`）か、競馬界にいない馬は `soraKeiro`（`data.ts`）
+- `shirushi.json`：史実の馬のマーキング `{馬の名前:"顔・左前・右前・左後・右後"}`（5字。顔 0なし〜6三日月、脚 0なし〜3長白、`-` は分からない）。266頭。公式の記録と記事の言葉を先に、残りは写真を読んだ結果（`tools/legends/shirushi.tsv`）。作るのは `tools/shirushi.py`。引くときは `shirushiOf`（`src/game/shirushi.ts`）
 - `ketto.json`：史実の父と母 `{馬の名前:[父,母]}`。約6,000頭。分からない所は空の文字。引くときは `kinOf`（`src/game/data.ts`）を使う
 - `hito.json`：`{kishu,chokyoshi:[{id,name,from,to(9999 今も),only?(1なら海外から来た騎手。使える年は from〜to のまま),st[5],rank(SABC×5),good}]}`
 - `imyo.json`：`{id,name,female(空なら王→女王),cond,rare 1〜4,cat}`、`hitokoto.json`：`{レース:[言葉]}`、`styles.json`・`calls.json`：実況の文

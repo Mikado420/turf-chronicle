@@ -1,5 +1,6 @@
 // その人に見せてよい分だけを作る。通信に出す物は、必ずここか ask.ts を通す
 import { coltView, mareView, ranchMareView, seriView } from "../src/game/bokujo-view";
+import { atoView, kabeView } from "../src/game/nisshi";
 import { nameOfHorse, offerView, retiredView, shijitsuView, trainerChoice, waitingView } from "../src/game/bokujo-gamen";
 import { cmLeft } from "../src/game/cm";
 import { canClose, free, prepSec, slotsOf } from "../src/game/owner";
@@ -74,7 +75,7 @@ export function mado(world: World, meta: Meta, no: number) {
       ...(meta.members[no]?.record !== undefined && { recordSeen: meta.members[no]!.record }),
     },
     market: { list: marketView(world, no), offers: offerView(world, no), shijitsu: shijitsuView(world, no) },
-    farm: { colts: coltView(world, no), waiting: waitingView(world, no), mares: mareView(world, no), ranchMares: ranchMareView(world, no), retired: retiredView(world, no), plans: o.plans ?? [], trainers: trainerChoice(world, no) },
+    farm: { colts: coltView(world, no), waiting: waitingView(world, no), ato: atoView(world, no), kabe: kabeView(world, no), mares: mareView(world, no), ranchMares: ranchMareView(world, no), retired: retiredView(world, no), plans: o.plans ?? [], trainers: trainerChoice(world, no) },
     notices: notices(world, no), rusu: rusuOf(world, meta, no),
     ledger: over(world) ? o.ledger ?? null : null,
     condition: over(world) ? world.condition.filter(c => world.horses[c.horseId]?.ownerId === o.id).map(c => ({ ...c, horse: nameOfHorse(world, c.horseId) })) : [],

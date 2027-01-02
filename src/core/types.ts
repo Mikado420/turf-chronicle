@@ -48,7 +48,7 @@ export interface Horse {
   breed?: { from: number; to: number | null }; // 繁殖の始まりと終わりの年。null は今も続く
   // 愛馬の育成（gear と road のほかは隠す）。drill=調教の上乗せ、hurt=今のケガ、leg=脚部不安の元、tendon=屈腱炎の経験、boost=次の月末の調教の倍率、tune=次走の調子、skillWeek・asked=スキルを使った週と休養の返事をした週
   drill?: Partial<Stats>; hurt?: { type: string; weeks: number; healed?: number; clinic?: boolean }; leg?: { type: string; from: number }; tendon?: boolean; boost?: number; tune?: number; skillWeek?: number; asked?: number; road?: Road;
-  price?: number; policy?: Policy; nextRace?: string; yotei?: Yotei[]; mato?: string; kuzure?: { id: string; why: "kega" | "joken" | "waku" | "kyuyo" }[]; /* 次走のあとの予定、目標のレース、出られなくなった予定（game/yotei.ts） */ noAccident?: boolean; retired?: boolean; ranchPrice?: number /* 牧場で買った繁殖牝馬の買値 */; /** 牧場で買った牝馬の種類と、現役のときの成績。ko=お腹の子の父、kids=[子の数, 重賞を勝った子] */ ichi?: { kind: string; n: number; w: number; g: number; g1: number; ko?: string; kids?: [number, number] };
+  got?: number; /* 買った週（通しの週）。牧場日誌は、ここから先だけ */ price?: number; policy?: Policy; nextRace?: string; yotei?: Yotei[]; mato?: string; kuzure?: { id: string; why: "kega" | "joken" | "waku" | "kyuyo" }[]; /* 次走のあとの予定、目標のレース、出られなくなった予定（game/yotei.ts） */ noAccident?: boolean; retired?: boolean; ranchPrice?: number /* 牧場で買った繁殖牝馬の買値 */; /** 牧場で買った牝馬の種類と、現役のときの成績。ko=お腹の子の父、kids=[子の数, 重賞を勝った子] */ ichi?: { kind: string; n: number; w: number; g: number; g1: number; ko?: string; kids?: [number, number] };
   serious?: number[]; // 重いケガをした週（通しの週）
 }
 export type BetType = "win" | "place" | "quinella" | "wide" | "exacta" | "trio" | "trifecta";

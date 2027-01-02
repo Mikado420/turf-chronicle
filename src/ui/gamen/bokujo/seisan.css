@@ -83,6 +83,8 @@
   .k-why { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; color: #ffe08a; overflow: hidden; text-overflow: ellipsis; }
   .k-why.ng { color: #ff9a8c; }
   .k-ashi > button, .k-bt { position: relative; height: 34px; padding: 0 18px; font-size: 14px; color: #fff; text-align: center; background: var(--y-kuro); box-shadow: inset 0 1px 0 #fff5, 0 1px 3px #0008; }
+  .k-ashi:has(> button:nth-of-type(4)) { gap: 7px; }
+  .k-ashi:has(> button:nth-of-type(4)) > button { padding: 0 9px; }
   .k-ashi > button::after, .k-bt::after { content: ""; position: absolute; inset: -4px 0; }
   .k-ashi > button.aka, .k-bt.aka { background: linear-gradient(#f0604f, #c8211d 46%, #9c0f12 54%, #c9231f); }
   .k-ashi > button:disabled, .k-bt:disabled { opacity: 1; background: linear-gradient(#2a323b, #12171d); box-shadow: inset 0 1px 0 #59636f; color: #9aa5af; text-shadow: none; }

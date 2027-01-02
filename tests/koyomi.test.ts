@@ -94,3 +94,9 @@ describe("名馬の暦", () => {
     expect((await playYear(world)).bad).toEqual(CLEAN);
   }, 60000);
 });
+
+it("出られる馬が足りない年でも、桜花賞は史実の頭数で走る", () => {
+  const w = makeWorld(1); while (w.year < 1981) {
+    for (const r of autoWeek(w)) if (r.race.name === "桜花賞") expect(r.entries.length, `${w.year}`).toBe(Math.min(r.race.max, Math.max(CONFIG.rivals.minField, planOf(w.year).races.get(r.race.id)!.n!)));
+  }
+});

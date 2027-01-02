@@ -10,7 +10,7 @@ import { useStore } from "../../store";
 import { Sub } from "../aiba-bu";
 import "./bokujo.css";
 
-export type BokuView = "top" | "kau" | "waka" | "nyukyu" | "hinba" | "ranch" | "meihin" | "haigo" | "shitami" | "seri" | "shisetsu" | "intai";
+export type BokuView = "top" | "kau" | "waka" | "nyukyu" | "hinba" | "ranch" | "meihin" | "haigo" | "shitami" | "seri" | "shisetsu" | "intai" | "kabe";
 export interface BP { world: World; left: number; go: (v: BokuView, dam?: string) => void; aiba: (horseId: string, view?: "intai") => void }
 
 /** 牧場の上の札 */
